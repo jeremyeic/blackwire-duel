@@ -1,0 +1,24 @@
+{
+  "name": "Blackwire",
+  "short_name": "Blackwire",
+  "description": "A two-player cyberpunk card duel: the Syndicate guards its servers, the Ghost breaks in. One phone, two phones online, or by sound.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0e18",
+  "theme_color": "#0a0e18",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

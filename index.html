@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<!-- Blackwire: single source file. Sections are marked /*@@NAME-BEGIN@@*/ ... /*@@NAME-END@@*/. build.py writes the site next to the repo root. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blackwire</title>
+<meta name="description" content="Blackwire: a two-player cyberpunk card duel. The Syndicate guards its servers; the Ghost breaks in. One phone, two phones online, or by sound.">
+<meta name="theme-color" content="#0a0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackwire">
+<meta name="build" content="20261201-2348-153fc5ab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a tense, stylish duel between a corporation and a hacker; terse terminal voice, plain words for rules.
+IDEA: a dark network map lit by neon; the Syndicate's servers glow amber, the Ghost's rig glows cyan.
+PICTURE: server columns with stacked firewalls, a cyan cursor diving through them during a run.
+COLOUR and TYPE: near-black blue ground, amber (Syndicate) vs cyan (Ghost), magenta for danger. Chakra Petch titles and numbers, Barlow body.
+LAYOUT: one phone-first column (max 600px): rival strip, coach, network, Ghost rig, your hand, action bar, turn bar.
+*/
+:root{color-scheme:dark;
+--bg:#0a0e18;--bg2:#0e1424;--panel:#131b2e;--panel2:#1a2440;--line:rgba(120,160,255,.22);
+--ink:#e8f1ff;--dim:rgba(232,241,255,.66);--faint:rgba(232,241,255,.4);
+--syn:#ffb648;--syn2:#ffd28a;--gh:#3ee6ff;--gh2:#9ff3ff;--mag:#ff3ea5;--ok:#48f0a0;--bad:#ff4d6d;
+--k-project:#b07cff;--k-asset:#2fd3b5;--k-wall:#6f8cff;--k-lock:#ffb648;--k-hunter:#ff4d6d;--k-op:#7dff8a;
+--k-prog:#3ee6ff;--k-gear:#ff8a3d;--k-contact:#c6ff4d;--k-event:#ff4fd8;
+--paper:#121a2c;--pink:#e8f1ff;--r:12px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(100% 50% at 50% 0%,#15204a 0%,var(--bg2) 45%,var(--bg) 100%) fixed;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+ background:linear-gradient(rgba(62,230,255,.05) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,rgba(62,230,255,.04) 1px,transparent 1px) 0 0/28px 100%}
+html,body,*{touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gh);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:0 10px 104px;position:relative;z-index:1}
+h1,h2,h3,.cp{font-family:"Chakra Petch",sans-serif;letter-spacing:.02em}
+.scan{height:2px;background:linear-gradient(90deg,transparent,var(--gh) 20%,var(--mag) 50%,var(--syn) 80%,transparent);opacity:.7;margin:0 -10px}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+.cr{display:inline-flex;align-items:center;gap:2px;font:700 1em "Chakra Petch";color:var(--syn2)}
+.cr .ic{color:var(--syn)}
+.num{font-family:"Chakra Petch";font-weight:700}
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg) 70%,transparent)}
+.top h1{font-size:18px;margin:0;flex:1;min-width:0;line-height:1.1;color:var(--gh2);text-shadow:0 0 12px rgba(62,230,255,.5)}
+.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 13px Barlow;color:var(--dim);letter-spacing:0;text-shadow:none}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(62,230,255,.06);box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.iconbtn svg{width:22px;height:22px}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.3);white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);min-height:36px}
+.syncw{display:flex;align-items:center;gap:6px}
+.iconbtn.qrs{width:36px;height:36px}.iconbtn.qrs svg{width:18px;height:18px}.iconbtn.qrs.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{width:9px;height:9px;border-radius:50%;background:#59607a}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--mag)}
+.turnflash{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(62,230,255,.45),rgba(62,230,255,.18) 55%,rgba(255,62,165,.12));box-shadow:inset 0 0 0 6px var(--gh);opacity:0;animation:tflash 1.3s ease-out}
+.turnflash.calm{animation:tflashc 1.3s ease-out}
+@keyframes tflash{0%{opacity:0}12%{opacity:1}35%{opacity:.15}52%{opacity:.9}100%{opacity:0}}
+@keyframes tflashc{0%{opacity:0}25%{opacity:.6}100%{opacity:0}}
+/* player strips */
+.pstrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:6px 0;border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.pstrip.A{--sc:var(--syn)}.pstrip.B{--sc:var(--gh)}
+.pstrip.active{box-shadow:inset 0 0 0 2px var(--sc),0 0 18px color-mix(in srgb,var(--sc) 30%,transparent)}
+.pname{font:700 16px "Chakra Petch";flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.side{font:600 11px "Chakra Petch";letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--sc) 22%,transparent);color:var(--sc);box-shadow:inset 0 0 0 1px var(--sc)}
+.stats{display:flex;gap:10px;align-items:center;font-size:15px;flex-wrap:wrap}
+.st{display:inline-flex;align-items:center;gap:3px;font:700 15px "Chakra Petch"}
+.st .ic{opacity:.9}.st.zero{opacity:.45}.st.tag{color:var(--mag)}
+.pts{display:inline-flex;gap:2px;align-items:center}
+.pts i{width:8px;height:12px;border-radius:2px;background:rgba(255,255,255,.12)}.pts i.on{background:var(--sc);box-shadow:0 0 6px var(--sc)}
+.clicks{display:inline-flex;gap:3px}.clicks i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--sc)}.clicks i.on{background:var(--sc);box-shadow:0 0 6px var(--sc)}
+.turnpip{font:700 11px "Chakra Petch";background:var(--sc);color:#071019;border-radius:10px;padding:1px 8px;animation:pip 1.6s ease-in-out infinite;letter-spacing:.05em}
+@keyframes pip{50%{box-shadow:0 0 12px var(--sc)}}
+/* coach */
+.coach{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:linear-gradient(135deg,#17213d,#121a2f);box-shadow:inset 0 0 0 1px rgba(62,230,255,.35),0 6px 18px rgba(0,0,0,.3);position:relative;animation:pop .35s ease-out}
+.coach .bot{width:42px;height:42px;flex:none}
+.coach h3{margin:0;font-size:15px;color:var(--gh2)}.coach p{margin:3px 0 0;font-size:15px;line-height:1.35;color:var(--ink)}
+.coach .warn{color:#ff8fb8;font-weight:700}
+.coach .x{position:absolute;right:4px;top:2px;min-width:44px;height:36px;color:var(--faint);font-size:13px}
+.sug{margin-top:7px;display:block;text-align:left;width:100%;padding:8px 10px;border-radius:9px;background:rgba(62,230,255,.08);box-shadow:inset 0 0 0 1.5px rgba(62,230,255,.5);font-size:14px;color:var(--ink);min-height:44px}
+.sug b{color:var(--gh2)}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+/* network */
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 4px;gap:8px}
+.sechead h2{margin:0;font-size:16px;color:var(--syn2);letter-spacing:.06em;text-transform:uppercase}
+.sechead.gh h2{color:var(--gh2)}
+.sechead .mini{font-size:13px;color:var(--dim);text-align:right}
+.netwrap{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -10px;padding:0 10px 6px;scrollbar-width:thin}
+.net{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);gap:6px;min-width:100%;align-items:start}
+.srv{display:grid;grid-template-rows:auto auto auto;gap:4px;padding:5px 4px 6px;border-radius:10px;background:rgba(255,182,72,.04);box-shadow:inset 0 0 0 1px rgba(255,182,72,.2);position:relative;transition:box-shadow .3s,background .3s}
+.srv.running{background:rgba(62,230,255,.07);box-shadow:inset 0 0 0 2px var(--gh),0 0 20px rgba(62,230,255,.35)}
+.srv.target{box-shadow:inset 0 0 0 2px var(--mag);animation:tgt 1.2s ease-in-out infinite}
+@keyframes tgt{50%{box-shadow:inset 0 0 0 2px var(--mag),0 0 18px rgba(255,62,165,.5)}}
+.srvh{font:600 11px "Chakra Petch";text-transform:uppercase;letter-spacing:.06em;color:var(--syn2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px;display:grid;place-items:center;border-radius:6px}
+.srvh small{display:block;font:500 10px Barlow;color:var(--faint);letter-spacing:0;text-transform:none}
+.icestack{display:grid;gap:4px;min-height:10px}
+.icestack:empty::before{content:"no firewall";font-size:10px;color:var(--faint);text-align:center;padding:2px 0}
+.fw{position:relative;border-radius:7px;height:44px;padding:3px 5px;font-size:11px;line-height:1.1;text-align:left;width:100%;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 28%,#0d1322),#0d1322 80%);box-shadow:inset 0 0 0 1.5px var(--kc);color:var(--ink);overflow:hidden}
+.fw b{display:block;font:600 11px "Chakra Petch";white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px}
+.fw .fsub{display:flex;gap:2px;margin-top:3px;align-items:center}
+.fw .fsub .ic{width:13px;height:13px}
+.fw .fstr{position:absolute;right:3px;top:2px;font:700 12px "Chakra Petch";color:var(--kc)}
+.fw.down{--kc:#5a6788;background:repeating-linear-gradient(135deg,#141c31 0 6px,#18223b 6px 12px);box-shadow:inset 0 0 0 1.5px #3a4769}
+.fw.down.mine{opacity:.88}
+.fw.down .q{position:absolute;inset:0;display:grid;place-items:center;font:700 18px "Chakra Petch";color:#5d6c92}
+.fw .tagm{position:absolute;right:3px;bottom:3px;font:700 9px "Chakra Petch";padding:0 4px;border-radius:4px;background:#0008;color:var(--dim)}
+.fw .tagm.arm{color:var(--ok)}.fw .tagm.hold{color:var(--mag)}
+.fw.cur{animation:curfw 1s ease-in-out infinite;z-index:2}
+@keyframes curfw{50%{box-shadow:inset 0 0 0 2px var(--gh),0 0 16px var(--gh)}}
+.fw.broke{opacity:.55}
+.k-wall{--kc:var(--k-wall)}.k-lock{--kc:var(--k-lock)}.k-hunter{--kc:var(--k-hunter)}.k-project{--kc:var(--k-project)}.k-asset{--kc:var(--k-asset)}.k-op{--kc:var(--k-op)}
+.k-prog{--kc:var(--k-prog)}.k-gear{--kc:var(--k-gear)}.k-contact{--kc:var(--k-contact)}.k-event{--kc:var(--k-event)}
+.core{border-radius:8px;min-height:62px;padding:5px;font-size:11px;line-height:1.15;text-align:center;display:grid;place-items:center;gap:2px;
+ background:linear-gradient(180deg,rgba(255,182,72,.14),rgba(255,182,72,.04));box-shadow:inset 0 0 0 1.5px rgba(255,182,72,.45);color:var(--ink);width:100%;position:relative}
+.core b{font:600 11px "Chakra Petch"}
+.core .big{font:700 20px "Chakra Petch";color:var(--syn2);line-height:1}
+.core.root{background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 30%,#0d1322),#0d1322);box-shadow:inset 0 0 0 1.5px var(--kc)}
+.core.rootdown{background:repeating-linear-gradient(135deg,#1b1a2a 0 6px,#211f33 6px 12px);box-shadow:inset 0 0 0 1.5px #5b4a7a}
+.core.empty{background:none;box-shadow:inset 0 0 0 1px dashed;border:1px dashed rgba(255,182,72,.3);color:var(--faint)}
+.prog{display:inline-flex;align-items:center;gap:2px;font:700 13px "Chakra Petch";color:var(--ok);background:#0009;border-radius:8px;padding:0 6px}
+.prog .ic{width:13px;height:13px}
+.ghostmark{position:absolute;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;z-index:4;pointer-events:none;filter:drop-shadow(0 0 6px var(--gh));transition:top .45s cubic-bezier(.3,1.3,.5,1)}
+.ghostmark svg{width:100%;height:100%}
+/* rig + hand */
+.rig{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:4px 0}
+.rigc{text-align:left;border-radius:9px;padding:6px 7px;min-height:52px;font-size:12px;line-height:1.15;background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 22%,#0d1322),#0d1322);box-shadow:inset 0 0 0 1.5px var(--kc);position:relative}
+.rigc b{display:block;font:600 12px "Chakra Petch";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigc span{color:var(--dim);font-size:11px}
+.rigc .load{position:absolute;right:5px;top:4px}
+.rigempty{font-size:13px;color:var(--faint);padding:6px 2px}
+.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}
+.mc{position:relative;aspect-ratio:5/7;border-radius:9px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;
+ background:linear-gradient(180deg,#141d33,#0b1120);box-shadow:inset 0 0 0 1.5px var(--kc),0 3px 10px rgba(0,0,0,.4);transition:transform .15s}
+.mc:active{transform:scale(.97)}
+.mc .mh{display:flex;justify-content:space-between;align-items:center;padding:3px 4px;background:color-mix(in srgb,var(--kc) 30%,transparent);font:700 11px "Chakra Petch";gap:2px}
+.mc .mh .kd{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--kc);white-space:nowrap;overflow:hidden}
+.mc .mg{flex:1;display:grid;place-items:center;color:var(--kc)}
+.mc .mg svg{width:52%;height:auto;max-height:70%;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--kc) 60%,transparent))}
+.mc .mn{font:600 10.5px/1.1 "Chakra Petch";padding:3px 4px 5px;text-align:center;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.mc.can{box-shadow:inset 0 0 0 2px var(--kc),0 0 14px color-mix(in srgb,var(--kc) 45%,transparent)}
+.mc.no{filter:saturate(.5) brightness(.75)}
+.mc.back{background:repeating-linear-gradient(135deg,#141c31 0 6px,#18223b 6px 12px);box-shadow:inset 0 0 0 1.5px #3a4769}
+.actbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin:8px 0}
+.abtn{min-height:48px;border-radius:12px;padding:6px 8px;font:600 14px "Chakra Petch";background:rgba(62,230,255,.08);box-shadow:inset 0 0 0 1.5px rgba(62,230,255,.45);color:var(--gh2);display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.1;text-align:center}
+.abtn.syn{background:rgba(255,182,72,.08);box-shadow:inset 0 0 0 1.5px rgba(255,182,72,.5);color:var(--syn2)}
+.abtn.hot{background:linear-gradient(135deg,rgba(255,62,165,.25),rgba(62,230,255,.18));box-shadow:inset 0 0 0 1.5px var(--mag);color:#fff}
+.abtn[disabled]{opacity:.35;cursor:not-allowed}
+.abtn small{display:block;font:500 11px Barlow;color:var(--dim)}
+.zones{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:13px}
+.zbtn{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);min-height:40px;color:var(--dim)}
+.ticker{margin:6px 0;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--dim);display:flex;gap:8px;align-items:center;cursor:pointer;min-height:40px}
+.ticker b{color:var(--ink)}.ticker .tk{font:700 11px "Chakra Petch";color:var(--gh);letter-spacing:.08em;flex:none}
+.runbar{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:linear-gradient(135deg,rgba(62,230,255,.15),rgba(255,62,165,.12));box-shadow:inset 0 0 0 2px var(--gh);font-size:15px}
+.runbar>div{flex:1}.runbar b{color:var(--gh2)}
+/* turn bar */
+.turnbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);display:flex;justify-content:center}
+.turnbar .in{max-width:600px;width:100%;display:flex;gap:6px;align-items:center;background:#111a30;border-radius:16px;padding:6px 6px 6px 14px;box-shadow:inset 0 0 0 1.5px var(--line),0 6px 20px rgba(0,0,0,.5)}
+.turnbar .msg{flex:1;font-weight:700;font-size:15px;line-height:1.2;min-width:0}
+.turnbar .msg small{display:block;font-weight:500;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{min-height:44px;padding:0 14px;border-radius:12px;background:var(--gh);color:#04121a;font:700 14px "Chakra Petch";white-space:nowrap;flex:none}
+.pill.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.pill.syn{background:var(--syn);color:#1b1103}
+/* sheets & modals */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(2,5,12,.65);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.scrim.center{align-items:center;padding:12px}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:linear-gradient(180deg,#141e36,#0f1628);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(62,230,255,.4)}
+.scrim.center .sheet{border-radius:20px;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.6),inset 0 0 0 1.5px rgba(62,230,255,.35)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1;padding-right:48px}
+.sheet h3{margin:16px 0 6px;font-size:15px;color:var(--gh2)}
+.sheet p{margin:6px 0}
+.sub{color:var(--dim);font-size:14px}
+.sx{position:sticky;top:-8px;height:0;z-index:6;display:flex;justify-content:flex-end;margin:-8px -8px 0 0}
+.close{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:800;color:var(--ink);background:#1e2a4a;box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 0 0 1.5px var(--line);flex:none}
+.lines{margin:6px 0;padding-left:20px}.lines li{margin:3px 0}
+.box{background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--line);margin:10px 0}
+.box.good{box-shadow:inset 0 0 0 1.5px var(--ok)}.box.bad{box-shadow:inset 0 0 0 1.5px var(--bad)}.box.info{box-shadow:inset 0 0 0 1.5px var(--gh)}
+.actions{display:grid;gap:8px;margin-top:12px}
+.btn{min-height:50px;border-radius:14px;padding:8px 14px;font:700 16px "Chakra Petch";display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;flex-direction:column;line-height:1.15}
+.btn.main{background:linear-gradient(135deg,#1ec8e6,#3ee6ff);color:#04121a;box-shadow:0 0 18px rgba(62,230,255,.35)}
+.btn.syn{background:linear-gradient(135deg,#f39b1f,#ffb648);color:#1b1103;box-shadow:0 0 18px rgba(255,182,72,.3)}
+.btn.alt{background:rgba(255,255,255,.06);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.danger{background:linear-gradient(135deg,#c9246f,#ff3ea5);color:#fff}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn small{font:500 13px Barlow;opacity:.85}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.05);border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;font-weight:700}.seg button.on{background:var(--gh);color:#04121a}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--line)}
+.switch{width:52px;height:30px;border-radius:15px;background:#2a3554;position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--ok)}.switch.on::after{left:25px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:#0b1120;padding:8px 12px;color:var(--ink)}
+details{border-bottom:1px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;font-family:"Chakra Petch";color:var(--gh2)}
+.glossary{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:15px}
+.clist{display:grid;gap:6px}
+.citem{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:inset 4px 0 0 var(--kc);text-align:left;width:100%;min-height:44px}
+.citem b{flex:1;font-size:15px}.citem .e{font-size:13px;color:var(--dim);text-align:right}
+.citem.sel{box-shadow:inset 4px 0 0 var(--kc),inset 0 0 0 2px var(--kc)}
+/* big card */
+.bigcard{display:flex;gap:12px;align-items:stretch;margin:6px 0 10px}
+.bigcard .art{width:92px;flex:none;aspect-ratio:5/7;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 30%,#0d1322),#0b1120);box-shadow:inset 0 0 0 2px var(--kc),0 0 18px color-mix(in srgb,var(--kc) 35%,transparent);display:grid;place-items:center;color:var(--kc)}
+.bigcard .art svg{width:60%}
+.bigcard .meta{flex:1;display:flex;flex-direction:column;gap:4px}
+.kind{font:600 12px "Chakra Petch";letter-spacing:.08em;text-transform:uppercase;color:var(--kc)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.subs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.subs li{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
+.subs li .ic{color:var(--mag)}
+.subs label{display:flex;gap:10px;align-items:center;width:100%;cursor:pointer;min-height:30px}
+.subs input{width:22px;height:22px;accent-color:var(--gh);flex:none}
+.subs li.on{box-shadow:inset 0 0 0 1.5px var(--gh);background:rgba(62,230,255,.07)}
+.subs li.fired{opacity:.5;text-decoration:line-through}
+.bpick{display:grid;gap:6px}
+.bpick button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1.5px var(--line);min-height:48px;text-align:left}
+.bpick button.on{box-shadow:inset 0 0 0 2px var(--gh);background:rgba(62,230,255,.08)}
+.bpick button[disabled]{opacity:.45}
+.pathrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin:6px 0}
+.pathrow .pn{padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
+.pathrow .pn.cur{box-shadow:inset 0 0 0 1.5px var(--gh);color:var(--gh2)}
+.pathrow .pn.done{opacity:.45}
+.srvpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.srvpick button{text-align:left;border-radius:12px;padding:10px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1.5px rgba(255,182,72,.35);min-height:72px}
+.srvpick button b{display:block;font-family:"Chakra Petch";font-size:15px;color:var(--syn2)}
+.srvpick button span{font-size:13px;color:var(--dim)}
+.srvpick button.on{box-shadow:inset 0 0 0 2px var(--gh)}
+table.score{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+table.score td,table.score th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.score td:first-child,table.score th:first-child{text-align:left}
+table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0;font-family:"Chakra Petch"}
+.banner{text-align:center;padding:6px 0 4px}
+.banner svg{width:110px;height:80px}
+.banner h2{font-size:26px;padding:0}
+/* home */
+.home{text-align:center;padding:10px 0 40px}
+.home svg.hero{width:100%;max-width:460px;height:auto;display:block;margin:6px auto 0;border-radius:18px}
+.home h1{font-size:clamp(36px,10vw,54px);margin:10px 0 0;line-height:1;color:var(--gh2);text-shadow:0 0 18px rgba(62,230,255,.6),0 0 2px #fff;letter-spacing:.08em}
+.home .tag2{color:var(--dim);margin:6px 0 18px}
+.panel{background:linear-gradient(180deg,#141e36,#0f1628);border-radius:18px;padding:16px;text-align:left;box-shadow:inset 0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.4)}
+.panel label{font-size:14px;font-weight:700;color:var(--dim);display:block;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.joinbox{margin:8px 0 4px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.08em;background:rgba(62,230,255,.15);color:var(--gh2);padding:0 5px;border-radius:5px}
+.grow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.grow:last-child{border-bottom:0}
+.gi{flex:1;display:flex;flex-direction:column;gap:1px;font-size:14px}.gi b{font-family:"Chakra Petch";font-size:15px}
+.bar2{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:#111a30;box-shadow:inset 0 0 0 1.5px var(--gh);font-size:14px;line-height:1.35}
+.bar2>div{flex:1}.bar2.bad{box-shadow:inset 0 0 0 1.5px var(--mag)}
+.shash{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:8px 12px;border-radius:12px;background:rgba(62,230,255,.06);box-shadow:inset 0 0 0 1.5px rgba(62,230,255,.35)}
+.shash b{flex:none;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:var(--gh2)}
+.alertbox{margin:2px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.alertbox .btn{min-height:44px;padding:8px}
+.meter{height:10px;border-radius:5px;background:#1e2a4a;overflow:hidden;margin:10px 0 4px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--syn),var(--mag));transition:width .08s}
+.diag{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--dim);word-break:break-word;background:#0b1120;border-radius:8px;padding:6px 8px}
+select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:#0b1120;color:var(--ink);padding:6px 10px}
+input[type=range]{width:100%;accent-color:var(--gh);min-height:36px}
+.adv{border:0;margin-top:8px}.adv summary{font-size:14px}
+/* fx */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80}
+.fly{position:fixed;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.6);display:grid;place-items:center;z-index:81}
+.float{position:fixed;font:700 20px "Chakra Petch";text-shadow:0 0 8px currentColor,0 2px 4px #000;animation:floatup 1.3s ease-out forwards;white-space:nowrap}
+@keyframes floatup{to{transform:translateY(-46px);opacity:0}}
+.splash{position:fixed;inset:0;display:grid;place-items:center;z-index:85;pointer-events:none}
+.splash div{font:700 clamp(40px,12vw,76px) "Chakra Petch";color:var(--gh2);text-shadow:0 0 20px var(--gh),0 0 2px #fff;animation:splash 1.8s ease-out forwards;text-align:center;line-height:1;letter-spacing:.05em}
+.splash.syn div{color:var(--syn2);text-shadow:0 0 20px var(--syn),0 0 2px #fff}
+.splash.bad div{color:#ff9cc8;text-shadow:0 0 20px var(--mag),0 0 2px #fff}
+.splash small{display:block;font-size:.3em;color:var(--ink);letter-spacing:.12em;margin-top:8px}
+@keyframes splash{0%{transform:scale(.4);opacity:0;filter:blur(6px)}22%{transform:scale(1.08);opacity:1;filter:none}70%{transform:scale(1);opacity:1}100%{transform:scale(1.15);opacity:0}}
+.glitch{position:fixed;inset:0;z-index:84;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,62,165,.12) 0 2px,transparent 2px 5px);animation:glitch .5s steps(4) forwards}
+@keyframes glitch{0%{opacity:1;transform:translateX(-6px)}50%{transform:translateX(6px)}100%{opacity:0;transform:none}}
+.confetti{position:fixed;top:-20px;width:8px;height:14px;border-radius:2px;animation:fall linear forwards;z-index:90}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.spark{position:fixed;width:7px;height:7px;border-radius:50%;background:var(--c,var(--gh));box-shadow:0 0 10px var(--c,var(--gh));animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:70;width:min(560px,calc(100% - 24px));background:#111a30;color:var(--ink);border-radius:16px;padding:12px 14px;animation:up .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gh),0 10px 30px rgba(0,0,0,.6)}
+.toast.top{bottom:auto;top:calc(10px + env(safe-area-inset-top));z-index:95}
+.toast b{color:var(--gh2);font-family:"Chakra Petch"}
+.toast .tx{display:flex;gap:10px;align-items:flex-start}.toast .tx>div{flex:1}.toast button{flex:none}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,#16224a,var(--bg));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto}
+.gate h2{font-size:30px;color:var(--gh2);margin:10px 0;text-shadow:0 0 14px rgba(62,230,255,.5)}
+.gate.A h2{color:var(--syn2);text-shadow:0 0 14px rgba(255,182,72,.5)}
+.recap{position:fixed;left:50%;transform:translateX(-50%);top:66px;z-index:72;width:min(560px,calc(100% - 20px));background:#111a30;color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.65),inset 0 0 0 2px var(--gh);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%)}
+@keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
+.recap.ingate{animation:pop .45s ease-out}
+.rtitle{font:700 13px "Chakra Petch";color:var(--gh);letter-spacing:.1em;text-transform:uppercase}
+.rhead{font-size:14px;line-height:1.3;margin:3px 0;color:var(--dim)}.rhead b{color:var(--ink)}
+.rrow{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.rname{font:700 14px "Chakra Petch";margin-bottom:4px}
+.rchips{display:flex;flex-wrap:wrap;gap:5px}
+.rc{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;font-weight:700;animation:chip .5s cubic-bezier(.2,1.5,.4,1) both}
+.rc.good{background:rgba(72,240,160,.15);color:#8dffc9}.rc.bad{background:rgba(255,77,109,.16);color:#ff9cb0}.rc.gold{background:rgba(176,124,255,.2);color:#d9c2ff}
+@keyframes chip{from{transform:scale(.3) translateY(8px);opacity:0}}
+.rtap{font-size:12px;color:var(--faint);text-align:right;margin-top:6px}
+.pulse{animation:pulse 1s ease-in-out 2}
+@keyframes pulse{50%{transform:scale(1.18);filter:brightness(1.6)}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="layer"></div>
+<div id="fx"></div>
+<script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js" integrity="sha384-Z08g0if/ofBBnqD1tu9zVGV6b7eQlOKZ8isQ5WYoAFKD7hfw94w6HUbaXk8lgioE" crossorigin="anonymous"></script>
+<script>
+/*@@ENGINE-BEGIN@@*/
+// ===== ENGINE: pure game rules, no DOM =====
+// Seat A is always the Syndicate (the corporation), seat B is always the Ghost (the hacker).
+const E = (() => {
+const SIDE = {A:'Syndicate', B:'Ghost'};
+const opp = s => s==='A'?'B':'A';
+const clone = o => JSON.parse(JSON.stringify(o));
+const WIN = 7, HAND = 5, BASEMEM = 4, MAXSITES = 5, LOGMAX = 160;
+const FWT = {wall:'Wall', lock:'Lock', hunter:'Hunter'};
+const KIND = {project:'Project', asset:'Asset', fw:'Firewall', op:'Operation', prog:'Program', gear:'Gear', contact:'Contact', event:'Event'};
+const C = {
+  // ---- Syndicate (seat A)
+  failsafe:{s:'A',k:'project',n:'Fail-Safe Protocol',req:2,pts:1,d:'A small project that is quick to finish.'},
+  harvest:{s:'A',k:'project',n:'Quiet Harvest',req:3,pts:2,d:'The steady work of a ruthless syndicate.'},
+  uplink:{s:'A',k:'project',n:'Orbital Uplink',req:4,pts:2,bonus:4,d:'When scored, the Syndicate gains 4 credits.'},
+  census:{s:'A',k:'project',n:'Neural Census',req:5,pts:3,d:'Slow to finish, worth the most.'},
+  bond:{s:'A',k:'asset',n:'Bond Issue',rez:2,trash:2,load:9,take:3,d:'When activated, load 9 credits onto it. At the start of each Syndicate turn, take 3 of them. Trashed when empty.'},
+  recruit:{s:'A',k:'asset',n:'Recruiting Office',rez:1,trash:3,inc:1,d:'While active, the Syndicate gains 1 credit at the start of each of its turns.'},
+  honey:{s:'A',k:'asset',n:'Honeypot Server',rez:0,trash:0,adv:true,trap:2,d:'A trap. It can be advanced like a project. When the Ghost accesses it, it deals 2 damage for each progress counter on it. It works face-down; it never needs activating.'},
+  tower:{s:'A',k:'asset',n:'Signal Tower',rez:2,trash:3,draw:1,d:'While active, the Syndicate draws 1 extra card at the start of each of its turns.'},
+  brick:{s:'A',k:'fw',t:'wall',n:'Brick',rez:1,str:2,subs:[['end']]},
+  rampart:{s:'A',k:'fw',t:'wall',n:'Rampart',rez:4,str:5,subs:[['end'],['end']]},
+  cipher:{s:'A',k:'fw',t:'lock',n:'Cipher Lock',rez:2,str:3,subs:[['lose',1],['end']]},
+  toll:{s:'A',k:'fw',t:'lock',n:'Tollgate',rez:3,str:4,subs:[['lose',3],['end']]},
+  snare:{s:'A',k:'fw',t:'hunter',n:'Snare',rez:2,str:2,subs:[['tag',1],['dmg',1]]},
+  reaper:{s:'A',k:'fw',t:'hunter',n:'Reaper',rez:4,str:4,subs:[['trash'],['dmg',2],['end']]},
+  surge:{s:'A',k:'op',n:'Market Surge',cost:4,gain:8,d:'Gain 8 credits.'},
+  quick:{s:'A',k:'op',n:'Quick Cash',cost:0,gain:3,d:'Gain 3 credits.'},
+  overtime:{s:'A',k:'op',n:'Overtime',cost:3,clicks:2,d:'Gain 2 actions this turn.'},
+  manhunt:{s:'A',k:'op',n:'Manhunt',cost:2,needRun:true,tag:1,d:'Play only if the Ghost made a successful run during their last turn. Give the Ghost 1 tag.'},
+  kill:{s:'A',k:'op',n:'Kill Switch',cost:3,needTag:true,dmg:4,d:'Play only if the Ghost has at least 1 tag. Deal 4 damage.'},
+  // ---- Ghost (seat B)
+  sledge:{s:'B',k:'prog',n:'Sledgehammer',cost:3,mem:1,brk:'wall',str:1,bc:1,boost:[1,1]},
+  pick:{s:'B',k:'prog',n:'Lockpick',cost:3,mem:1,brk:'lock',str:2,bc:1,boost:[1,1]},
+  decoy:{s:'B',k:'prog',n:'Decoy',cost:2,mem:1,brk:'hunter',str:1,bc:1,boost:[1,1]},
+  skel:{s:'B',k:'prog',n:'Skeleton Key',cost:5,mem:2,brk:'any',str:2,bc:2,boost:[2,1]},
+  mole:{s:'B',k:'prog',n:'Data Mole',cost:2,mem:1,mole:1,d:'Whenever you make a successful run on Research, gain 1 credit.'},
+  coolant:{s:'B',k:'gear',n:'Coolant Rig',cost:2,mem:2,d:'+2 memory, so you can run more programs.'},
+  suit:{s:'B',k:'gear',n:'Insulated Suit',cost:2,shield:1,d:'Prevents the first 1 damage you would take each turn.'},
+  probe:{s:'B',k:'gear',n:'Deep Probe',cost:3,probe:1,d:'Your successful runs on Research access 1 extra card.'},
+  fixer:{s:'B',k:'contact',n:'Fixer',cost:2,inc:1,d:'Gain 1 credit at the start of each of your turns.'},
+  market:{s:'B',k:'contact',n:'Grey Market',cost:3,load:12,take:2,d:'When installed, load 12 credits onto it. At the start of each of your turns, take 2. Trashed when empty.'},
+  insider:{s:'B',k:'contact',n:'Insider',cost:2,insider:1,d:'Your first successful Boardroom run each turn accesses 1 extra card.'},
+  cash:{s:'B',k:'event',n:'Cash Grab',cost:5,gain:9,d:'Gain 9 credits.'},
+  shift:{s:'B',k:'event',n:'Double Shift',cost:0,extra:2,gain:6,d:'Costs 2 extra actions (3 in all). Gain 6 credits.'},
+  blitz:{s:'B',k:'event',n:'Blitz Run',cost:2,run:'any',bypass:1,d:'Run any server. You bypass the first active firewall you meet on this run.'},
+  dive:{s:'B',k:'event',n:'Data Dive',cost:2,run:'R',more:2,d:'Run Research. If successful, access 2 extra cards.'},
+  smash:{s:'B',k:'event',n:'Smash & Grab',cost:1,run:'H',more:2,d:'Run the Boardroom. If successful, access 2 extra cards.'},
+  lucky:{s:'B',k:'event',n:'Lucky Find',cost:1,drawN:3,d:'Draw 3 cards.'},
+  laylow:{s:'B',k:'event',n:'Lay Low',cost:1,untag:2,d:'Remove up to 2 tags.'},
+  pocket:{s:'B',k:'event',n:'Pocket Change',cost:0,gain:3,d:'Gain 3 credits.'},
+};
+for (const [id,c] of Object.entries(C)) c.id=id;
+const DECK = {
+  A:['failsafe','harvest','harvest','uplink','census','census','bond','bond','recruit','honey','honey','tower',
+     'brick','brick','brick','rampart','cipher','cipher','toll','snare','snare','reaper',
+     'surge','surge','quick','quick','overtime','manhunt','manhunt','kill'],
+  B:['sledge','sledge','pick','pick','decoy','decoy','skel','mole','coolant','suit','probe','fixer','fixer','market','insider',
+     'cash','cash','cash','shift','shift','blitz','blitz','dive','dive','smash','smash','lucky','lucky','laylow','pocket'],
+};
+const UID = [...DECK.A, ...DECK.B];            // card instance number -> card id (0-29 Syndicate, 30-59 Ghost)
+const cardOf = u => C[UID[u]];
+const uSide = u => u<30?'A':'B';
+const SUBTXT = (s) => s[0]==='end'?'End the run':s[0]==='lose'?`The Ghost loses ${s[1]} credit${s[1]>1?'s':''}`:s[0]==='tag'?`Give the Ghost ${s[1]} tag`:s[0]==='dmg'?`Deal ${s[1]} damage`:'Trash 1 of the Ghost’s programs';
+
+// ---- seeded random numbers (state lives in S.rng so both phones agree)
+function rnd(S){ let t=(S.rng=(S.rng+0x6D2B79F5)|0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
+function shuffle(a,S){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd(S)*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function seedOf(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); } return h|0; }
+
+// ---- servers
+const CENTRAL = ['R','H','X'];
+const SRVN = {R:'Research', H:'Boardroom', X:'Archive'};
+function site(S,k){ return CENTRAL.includes(k)?null:S.sites[+k]||null; }
+function iceOf(S,k){ return CENTRAL.includes(k)?S.srv[k]:(S.sites[+k]||{}).ice; }
+function srvName(S,k){ if(CENTRAL.includes(k)) return SRVN[k]; const s=S.sites[+k]; return s?'Site '+s.no:'a new site'; }
+function servers(S){ return [...CENTRAL, ...S.sites.map((_,i)=>String(i))]; }
+
+function log(S,w,t){ S.log.push({w,t,v:S.v,n:S.turn}); if(S.log.length>LOGMAX) S.log.splice(0,S.log.length-LOGMAX); }
+const actor = S => S.phase!=='play' ? null : S.pend.length ? S.pend[0].who : S.cur;
+const memMax = S => BASEMEM + S.B.rig.filter(x=>cardOf(x.u).id==='coolant').length*2;
+const memUsed = S => S.B.rig.reduce((n,x)=>n+(cardOf(x.u).k==='prog'?cardOf(x.u).mem:0),0);
+const rigHas = (S,id) => S.B.rig.some(x=>cardOf(x.u).id===id);
+const plural = (n,w) => n+' '+w+(n===1?'':'s');
+
+function newGame(o){
+  const S={id:o.gid, v:0, rng:seedOf('bw:'+o.gid), phase:'play', cur:'A', clicks:0, turn:0, siteNo:0,
+    A:{cred:5, hand:[], deck:[], arch:[], scored:[], pts:0},
+    B:{cred:5, hand:[], deck:[], heap:[], scored:[], pts:0, tags:0, rig:[]},
+    srv:{R:[],H:[],X:[]}, sites:[], run:null, pend:[], winner:null, log:[], fx:[], by:null,
+    flags:{ok:false, lastOk:false, suit:false, insider:false}};
+  S.A.deck=shuffle([...Array(30).keys()],S); S.B.deck=shuffle([...Array(30).keys()].map(i=>i+30),S);
+  for(let i=0;i<5;i++){ S.A.hand.push(S.A.deck.shift()); S.B.hand.push(S.B.deck.shift()); }
+  log(S,null,'The Syndicate and the Ghost each draw 5 cards. First to 7 points wins.');
+  startTurn(S,'A');
+  return S;
+}
+function win(S,who,how){ if(S.winner) return; S.winner={who,how}; S.phase='over'; S.run=null; S.pend=[];
+  log(S,who,{points:'reaches 7 points and wins!',flatline:'wins: the Ghost is flatlined.',drain:'wins: the Syndicate’s Research is empty.'}[how]); S.fx.push({k:'win',who,how}); }
+function gain(S,w,n,why){ if(!n) return; S[w].cred+=n; S.fx.push({k:'cred',who:w,d:n}); if(why) log(S,w,why); }
+function pay(S,w,n){ if(S[w].cred<n) throw new Error('Not enough credits'); S[w].cred-=n; if(n) S.fx.push({k:'cred',who:w,d:-n}); }
+function drawCard(S,w){ const p=S[w]; if(!p.deck.length) return false; const u=p.deck.shift(); p.hand.push(u); S.fx.push({k:'draw',who:w,u}); return true; }
+
+function startTurn(S,w){
+  S.cur=w; S.turn++; S.clicks=w==='A'?3:4; S.flags.suit=false; S.flags.insider=false;
+  S.fx.push({k:'turn',who:w,n:S.turn});
+  if(w==='A'){
+    let extra=0;
+    for(const st of S.sites){ const r=st.root; if(!r||!r.rez) continue; const c=cardOf(r.u);
+      if(c.take){ const t=Math.min(c.take,r.cred); r.cred-=t; gain(S,'A',t,`takes ${t} credits from ${c.n} (${r.cred} left).`);
+        if(r.cred<=0){ S.A.arch.push(r.u); st.root=null; log(S,'A',`${c.n} is empty and goes to the Archive.`); } }
+      if(c.inc) gain(S,'A',c.inc,`gains ${c.inc} credit from ${c.n}.`);
+      if(c.draw) extra+=c.draw;
+    }
+    pruneSites(S);
+    for(let i=0;i<1+extra;i++){ if(!drawCard(S,'A')){ win(S,'B','drain'); return; } }
+    log(S,'A',`starts turn ${Math.ceil(S.turn/2)} and draws ${plural(1+extra,'card')}${extra?' (Signal Tower)':''}.`);
+  } else {
+    S.flags.ok=false;
+    for(const x of [...S.B.rig]){ const c=cardOf(x.u);
+      if(c.inc) gain(S,'B',c.inc,`gains ${c.inc} credit from ${c.n}.`);
+      if(c.take){ const t=Math.min(c.take,x.cred); x.cred-=t; gain(S,'B',t,`takes ${t} credits from ${c.n} (${x.cred} left).`);
+        if(x.cred<=0){ S.B.rig=S.B.rig.filter(y=>y!==x); S.B.heap.push(x.u); log(S,'B',`${c.n} is empty and goes to the heap.`); } }
+    }
+    log(S,'B',`starts their turn with 4 actions.`);
+  }
+}
+function endTurn(S){
+  const w=S.cur, p=S[w];
+  if(p.hand.length>HAND){ S.pend.push({k:'disc',who:w}); return; }
+  if(w==='B') S.flags.lastOk=S.flags.ok;
+  startTurn(S,opp(w));
+}
+function after(S){ if(S.phase==='play' && !S.run && !S.pend.length && S.clicks<=0) endTurn(S); }
+function pruneSites(S){ S.sites=S.sites.filter(s=>s.root||s.ice.length); }
+function useClick(S,n=1){ if(S.clicks<n) throw new Error('No actions left'); S.clicks-=n; }
+
+// ---- damage, tags, scoring
+function damage(S,n,src){
+  if(n>0 && rigHas(S,'suit') && !S.flags.suit){ S.flags.suit=true; n--; log(S,'B','’s Insulated Suit prevents 1 damage.'); S.fx.push({k:'prevent'}); }
+  if(n<=0) return;
+  const h=S.B.hand;
+  if(n>h.length){ log(S,'A',`deals ${n} damage${src?' with '+src:''}, more than the Ghost’s ${plural(h.length,'card')} in hand.`); S.B.heap.push(...h.splice(0)); S.fx.push({k:'dmg',n}); win(S,'A','flatline'); return; }
+  const lost=[]; for(let i=0;i<n;i++){ const j=Math.floor(rnd(S)*h.length); lost.push(h.splice(j,1)[0]); }
+  S.B.heap.push(...lost); S.fx.push({k:'dmg',n,lost});
+  log(S,'A',`deals ${n} damage${src?' with '+src:''}: the Ghost discards ${lost.map(u=>cardOf(u).n).join(', ')}.`);
+}
+function addTag(S,n,src){ S.B.tags+=n; S.fx.push({k:'tag',n}); log(S,'A',`gives the Ghost ${plural(n,'tag')}${src?' ('+src+')':''}.`); }
+function checkWin(S,w){ if(S[w].pts>=WIN) win(S,w,'points'); }
+function score(S,i){
+  const st=S.sites[i], r=st.root, c=cardOf(r.u); st.root=null;
+  S.A.scored.push(r.u); S.A.pts+=c.pts; S.fx.push({k:'score',who:'A',u:r.u,site:st.no});
+  log(S,'A',`scores ${c.n} for ${plural(c.pts,'point')} (${S.A.pts} of 7).`);
+  if(c.bonus) gain(S,'A',c.bonus,`gains ${c.bonus} credits from ${c.n}.`);
+  pruneSites(S); checkWin(S,'A');
+}
+
+// ---- runs
+function startRun(S,k,o={}){
+  if(!servers(S).includes(k)) throw new Error('No such server');
+  S.run={k, pos:iceOf(S,k).length, bypass:o.bypass||0, more:o.more||0, acc:null, ai:0, n:iceOf(S,k).length};
+  log(S,'B',`runs on ${srvName(S,k)}${o.ev?' ('+o.ev+')':''}.`); S.fx.push({k:'run',srv:k});
+  approach(S);
+}
+function approach(S){
+  const R=S.run, ice=iceOf(S,R.k);
+  if(R.pos<=0){ success(S); return; }
+  const I=ice[R.pos-1], c=cardOf(I.u);
+  if(!I.rez && I.arm && S.A.cred>=c.rez){ pay(S,'A',c.rez); I.rez=true; log(S,'A',`activates ${c.n} for ${plural(c.rez,'credit')}.`); S.fx.push({k:'rez',u:I.u}); }
+  if(I.rez){
+    if(R.bypass){ R.bypass=0; log(S,'B',`bypasses ${c.n} (Blitz Run).`); S.fx.push({k:'bypass',u:I.u}); passIce(S); return; }
+    S.pend.push({k:'enc',who:'B'}); return;
+  }
+  log(S,'B',`slips past a dormant firewall${!I.arm?'':' (the Syndicate couldn’t afford to activate it)'}.`);
+  passIce(S);
+}
+function passIce(S){ S.run.pos--; S.pend.push({k:'jack',who:'B'}); }
+function breakCost(S,bu,fu,count){
+  const b=cardOf(bu), f=cardOf(fu); if(b.k!=='prog'||!b.brk) return null;
+  if(b.brk!=='any' && b.brk!==f.t) return null;
+  const need=Math.max(0,f.str-b.str), steps=Math.ceil(need/b.boost[1]);
+  return steps*b.boost[0] + b.bc*count;
+}
+function fireSubs(S,mask){
+  const R=S.run, I=iceOf(S,R.k)[R.pos-1], c=cardOf(I.u);
+  for(let i=0;i<c.subs.length;i++){
+    if(mask & (1<<i)) continue;
+    const s=c.subs[i];
+    if(s[0]==='end'){ log(S,'A',`${c.n}: the run ends.`); S.fx.push({k:'sub',u:I.u,i}); endRun(S,false); return; }
+    S.fx.push({k:'sub',u:I.u,i});
+    if(s[0]==='lose'){ const n=Math.min(s[1],S.B.cred); S.B.cred-=n; if(n) S.fx.push({k:'cred',who:'B',d:-n}); log(S,'A',`${c.n}: the Ghost loses ${plural(n,'credit')}.`); }
+    if(s[0]==='tag') addTag(S,s[1],c.n);
+    if(s[0]==='dmg') damage(S,s[1],c.n);
+    if(s[0]==='trash'){ const progs=S.B.rig.filter(x=>cardOf(x.u).k==='prog').sort((a,b)=>cardOf(b.u).cost-cardOf(a.u).cost);
+      if(progs.length){ const x=progs[0]; S.B.rig=S.B.rig.filter(y=>y!==x); S.B.heap.push(x.u); S.fx.push({k:'trashp',u:x.u}); log(S,'A',`${c.n}: trashes the Ghost’s ${cardOf(x.u).n}.`); }
+      else log(S,'A',`${c.n}: no program to trash.`); }
+    if(S.winner) return;
+  }
+  passIce(S);
+}
+function success(S){
+  const R=S.run, k=R.k; S.flags.ok=true;
+  log(S,'B',`breaks into ${srvName(S,k)}.`); S.fx.push({k:'success',srv:k});
+  let list=[];
+  if(k==='R'){ const n=1+R.more+(rigHas(S,'probe')?1:0); list=S.A.deck.slice(0,n);
+    if(rigHas(S,'mole')) gain(S,'B',1,'gains 1 credit from Data Mole.'); }
+  else if(k==='H'){ let n=1+R.more; if(rigHas(S,'insider') && !S.flags.insider){ n++; S.flags.insider=true; }
+    list=shuffle([...S.A.hand],S).slice(0,n); }
+  else if(k==='X') list=[...S.A.arch];
+  else { const st=site(S,k); if(st&&st.root) list=[st.root.u]; }
+  if(!list.length){ log(S,'B',`finds nothing to access.`); endRun(S,true); return; }
+  R.acc=list; R.ai=0; S.pend.push({k:'acc',who:'B'}); onAccess(S);
+}
+function where(S,u){
+  if(S.A.hand.includes(u)) return 'H'; if(S.A.deck.includes(u)) return 'R'; if(S.A.arch.includes(u)) return 'X';
+  const i=S.sites.findIndex(s=>s.root&&s.root.u===u); return i>=0?String(i):null;
+}
+function removeCard(S,u){
+  const w=where(S,u);
+  if(w==='H') S.A.hand.splice(S.A.hand.indexOf(u),1); else if(w==='R') S.A.deck.splice(S.A.deck.indexOf(u),1);
+  else if(w==='X') S.A.arch.splice(S.A.arch.indexOf(u),1); else if(w!=null) S.sites[+w].root=null;
+  return w;
+}
+function onAccess(S){
+  const R=S.run, u=R.acc[R.ai], c=cardOf(u);
+  log(S,'B',`accesses ${c.n}${R.acc.length>1?` (card ${R.ai+1} of ${R.acc.length})`:''}.`); S.fx.push({k:'access',u});
+  if(c.trap){ const w=where(S,u), st=w&&!CENTRAL.includes(w)?S.sites[+w]:null, prog=st&&st.root?st.root.prog:0;
+    if(prog>0){ log(S,'A',`springs the Honeypot Server (${plural(prog,'progress counter')}).`); S.fx.push({k:'trap'}); damage(S,c.trap*prog,c.n); } }
+}
+function nextAccess(S){
+  const R=S.run; R.ai++;
+  if(R.ai>=R.acc.length){ S.pend.shift(); endRun(S,true); return; }
+  onAccess(S);
+}
+function endRun(S,ok){
+  if(!S.run) return; const k=S.run.k;
+  S.pend=S.pend.filter(p=>!['enc','jack','acc'].includes(p.k)); S.run=null; pruneSites(S);
+  S.fx.push({k:'runend',ok,srv:k});
+  if(!ok) log(S,'B',`leaves ${srvName(S,k)}: the run is over.`);
+  after(S);
+}
+
+// ---- legality helpers (used by the UI, coach and tests)
+function canOp(S,c){ if(S.A.cred<c.cost) return false; if(c.needRun&&!S.flags.lastOk) return false; if(c.needTag&&!S.B.tags) return false; return true; }
+function installCost(S,u,to){
+  const c=cardOf(u); if(c.k==='fw'){ if(to==='n') return S.sites.length<MAXSITES?0:null; const ice=iceOf(S,to); return ice?ice.length:null; }
+  if(c.k==='project'||c.k==='asset'){ if(to==='n') return S.sites.length<MAXSITES?0:null; if(CENTRAL.includes(to)) return null; return site(S,to)?0:null; }
+  return null;
+}
+function ghostInstallOK(S,u){ const c=cardOf(u); if(S.B.cred<c.cost) return 'Not enough credits';
+  if(c.k==='prog' && memUsed(S)+c.mem>memMax(S)) return 'Not enough memory'; return null; }
+function eventOK(S,u){ const c=cardOf(u); if(S.B.cred<c.cost) return 'Not enough credits'; if(c.extra && S.clicks<1+c.extra) return `Needs ${1+c.extra} actions`; if(c.untag && !S.B.tags) return 'You have no tags'; if(c.drawN && !S.B.deck.length) return 'Your deck is empty'; return null; }
+function breakers(S,fu){ return S.B.rig.filter(x=>breakCost(S,x.u,fu,0)!=null).map(x=>x.u); }
+
+function legal(S){
+  const out=[], w=actor(S); if(!w) return out;
+  const pd=S.pend[0];
+  if(pd){
+    if(pd.k==='disc') S[w].hand.forEach(u=>out.push({t:'disc',u}));
+    else if(pd.k==='jack'){ out.push({t:'go'}); out.push({t:'jack'}); }
+    else if(pd.k==='acc'){ const u=S.run.acc[S.run.ai], c=cardOf(u);
+      if(c.k==='project') out.push({t:'take'}); else { out.push({t:'leave'}); if(c.k==='asset' && where(S,u)!=='X' && S.B.cred>=c.trash) out.push({t:'trash'}); } }
+    else if(pd.k==='enc'){ out.push({t:'fire'}); const I=iceOf(S,S.run.k)[S.run.pos-1], f=cardOf(I.u), all=(1<<f.subs.length)-1;
+      for(const bu of breakers(S,I.u)){ for(let m=1;m<=all;m++){ const n=m.toString(2).replace(/0/g,'').length; if(S.B.cred>=breakCost(S,bu,I.u,n)) out.push({t:'brk',u:bu,m}); } } }
+    return out;
+  }
+  if(S.clicks<1) return out;
+  out.push({t:'credit'}); if(S[w].deck.length) out.push({t:'draw'}); out.push({t:'end'});
+  if(w==='A'){
+    for(const u of S.A.hand){ const c=cardOf(u);
+      if(c.k==='op'){ if(canOp(S,c)) out.push({t:'op',u}); continue; }
+      for(const to of [...servers(S),'n']){ const cost=installCost(S,u,to); if(cost!=null && S.A.cred>=cost) out.push({t:'install',u,to}); } }
+    S.sites.forEach((st,i)=>{ const r=st.root; if(r && (cardOf(r.u).k==='project'||cardOf(r.u).adv) && S.A.cred>=1) out.push({t:'adv',s:String(i)}); });
+    for(const k of servers(S)){ iceOf(S,k).forEach((I,p)=>{ if(!I.rez){ if(S.A.cred>=cardOf(I.u).rez) out.push({t:'rez',k,p:String(p)}); out.push({t:'arm',k,p:String(p)}); } });
+      const st=site(S,k); if(st&&st.root&&!st.root.rez&&cardOf(st.root.u).k==='asset'&&!cardOf(st.root.u).adv&&S.A.cred>=cardOf(st.root.u).rez) out.push({t:'rez',k,p:'r'}); }
+    if(S.B.tags && S.A.cred>=2) S.B.rig.forEach(x=>{ if(cardOf(x.u).k==='contact') out.push({t:'trashc',u:x.u}); });
+  } else {
+    for(const u of S.B.hand){ const c=cardOf(u);
+      if(c.k==='event'){ if(eventOK(S,u)) continue; if(c.run==='any') servers(S).forEach(k=>out.push({t:'event',u,k})); else out.push({t:'event',u}); }
+      else if(!ghostInstallOK(S,u)) out.push({t:'install',u}); }
+    servers(S).forEach(k=>out.push({t:'run',k}));
+    if(S.B.tags && S.B.cred>=2) out.push({t:'untag'});
+  }
+  return out;
+}
+
+// ---- apply one move: returns a new state
+function apply(S0,a){
+  const w=actor(S0); if(!w) throw new Error('Game over');
+  const S=clone(S0); S.fx=[]; S.v++; S.by=w;
+  const pd=S.pend[0];
+  const needMain=()=>{ if(pd) throw new Error('Finish the current choice first'); if(S.clicks<1) throw new Error('No actions left'); };
+  switch(a.t){
+    case 'credit': needMain(); useClick(S); gain(S,w,1); log(S,w,'takes 1 credit.'); break;
+    case 'draw': needMain(); if(!S[w].deck.length) throw new Error('Deck is empty'); useClick(S); drawCard(S,w); log(S,w,'draws a card.'); break;
+    case 'end': needMain(); log(S,w,`ends the turn with ${plural(S.clicks,'action')} unused.`); S.clicks=0; break;
+    case 'install': {
+      needMain(); const u=a.u, c=cardOf(u); if(!S[w].hand.includes(u)) throw new Error('Not in hand');
+      if(w==='A'){
+        const cost=installCost(S,u,a.to); if(cost==null) throw new Error('Can’t install there'); if(S.A.cred<cost) throw new Error('Not enough credits');
+        useClick(S); pay(S,'A',cost); S.A.hand.splice(S.A.hand.indexOf(u),1);
+        let k=a.to; if(k==='n'){ S.sites.push({no:++S.siteNo, ice:[], root:null}); k=String(S.sites.length-1); }
+        if(c.k==='fw'){ iceOf(S,k).push({u,rez:false,arm:true}); log(S,'A',`installs a firewall in front of ${srvName(S,k)}${cost?` (paying ${plural(cost,'credit')} for the ones already there)`:''}.`); }
+        else { const st=site(S,k); if(st.root){ S.A.arch.push(st.root.u); log(S,'A',`trashes ${cardOf(st.root.u).n} from ${srvName(S,k)} to make room.`); }
+          st.root={u,rez:false,prog:0,cred:0}; log(S,'A',`installs a face-down card in ${srvName(S,k)}.`); }
+        S.fx.push({k:'install',who:'A',u,srv:k});
+      } else {
+        const why=ghostInstallOK(S,u); if(why) throw new Error(why); if(c.k==='event') throw new Error('Events are played, not installed');
+        useClick(S); pay(S,'B',c.cost); S.B.hand.splice(S.B.hand.indexOf(u),1); S.B.rig.push({u,cred:c.load||0});
+        log(S,'B',`installs ${c.n}${c.load?` with ${c.load} credits on it`:''}.`); S.fx.push({k:'install',who:'B',u});
+      }
+      break; }
+    case 'op': {
+      needMain(); if(w!=='A') throw new Error('Not yours'); const u=a.u, c=cardOf(u);
+      if(!S.A.hand.includes(u)||c.k!=='op') throw new Error('Not an operation in hand'); if(!canOp(S,c)) throw new Error('Can’t play that now');
+      useClick(S); pay(S,'A',c.cost); S.A.hand.splice(S.A.hand.indexOf(u),1); S.A.arch.push(u);
+      log(S,'A',`plays ${c.n}.`); S.fx.push({k:'play',who:'A',u});
+      if(c.gain) gain(S,'A',c.gain,`gains ${c.gain} credits.`);
+      if(c.clicks){ S.clicks+=c.clicks; log(S,'A',`gains ${c.clicks} actions.`); }
+      if(c.tag) addTag(S,c.tag,c.n);
+      if(c.dmg) damage(S,c.dmg,c.n);
+      break; }
+    case 'adv': {
+      needMain(); if(w!=='A') throw new Error('Not yours'); const st=S.sites[+a.s]; if(!st||!st.root) throw new Error('Nothing there');
+      const c=cardOf(st.root.u); if(c.k!=='project'&&!c.adv) throw new Error('Can’t advance that');
+      useClick(S); pay(S,'A',1); st.root.prog++; S.fx.push({k:'adv',site:+a.s});
+      log(S,'A',`advances the card in ${srvName(S,a.s)} (${plural(st.root.prog,'progress counter')}).`);
+      if(c.k==='project' && st.root.prog>=c.req) score(S,+a.s);
+      break; }
+    case 'rez': {
+      if(w!=='A'||pd||S.cur!=='A') throw new Error('Only on your own turn');
+      let I; if(a.p==='r'){ const st=site(S,a.k); I=st&&st.root; if(!I) throw new Error('Nothing there'); const c=cardOf(I.u); if(c.k!=='asset'||c.adv) throw new Error('Can’t activate that'); }
+      else { I=(iceOf(S,a.k)||[])[+a.p]; if(!I) throw new Error('No firewall there'); }
+      if(I.rez) throw new Error('Already active'); const c=cardOf(I.u); pay(S,'A',c.rez); I.rez=true; if(c.load) I.cred=c.load;
+      log(S,'A',`activates ${c.n}${c.rez?' for '+plural(c.rez,'credit'):''}${c.load?` and loads ${c.load} credits onto it`:''}.`); S.fx.push({k:'rez',u:I.u}); break; }
+    case 'arm': {
+      if(w!=='A'||pd||S.cur!=='A') throw new Error('Only on your own turn');
+      const I=(iceOf(S,a.k)||[])[+a.p]; if(!I||I.rez) throw new Error('No dormant firewall there'); I.arm=!I.arm; S.fx.push({k:'arm'}); break; }
+    case 'trashc': {
+      needMain(); if(w!=='A') throw new Error('Not yours'); if(!S.B.tags) throw new Error('The Ghost has no tags');
+      const x=S.B.rig.find(y=>y.u===a.u); if(!x||cardOf(x.u).k!=='contact') throw new Error('Not a contact');
+      useClick(S); pay(S,'A',2); S.B.rig=S.B.rig.filter(y=>y!==x); S.B.heap.push(x.u); S.fx.push({k:'trashc',u:x.u});
+      log(S,'A',`tracks down the tagged Ghost and trashes their ${cardOf(x.u).n}.`); break; }
+    case 'untag': needMain(); if(w!=='B'||!S.B.tags) throw new Error('No tags'); useClick(S); pay(S,'B',2); S.B.tags--; log(S,'B',`pays 2 credits to remove a tag (${S.B.tags} left).`); S.fx.push({k:'untag'}); break;
+    case 'event': {
+      needMain(); if(w!=='B') throw new Error('Not yours'); const u=a.u, c=cardOf(u);
+      if(!S.B.hand.includes(u)||c.k!=='event') throw new Error('Not an event in hand'); const why=eventOK(S,u); if(why) throw new Error(why);
+      if(c.run==='any' && !servers(S).includes(a.k)) throw new Error('Pick a server');
+      useClick(S,1+(c.extra||0)); pay(S,'B',c.cost); S.B.hand.splice(S.B.hand.indexOf(u),1); S.B.heap.push(u);
+      log(S,'B',`plays ${c.n}.`); S.fx.push({k:'play',who:'B',u});
+      if(c.gain) gain(S,'B',c.gain,`gains ${c.gain} credits.`);
+      if(c.drawN){ let n=0; for(let i=0;i<c.drawN;i++) if(drawCard(S,'B')) n++; log(S,'B',`draws ${plural(n,'card')}.`); }
+      if(c.untag){ const n=Math.min(c.untag,S.B.tags); S.B.tags-=n; log(S,'B',`removes ${plural(n,'tag')}.`); S.fx.push({k:'untag'}); }
+      if(c.run) startRun(S,c.run==='any'?a.k:c.run,{bypass:c.bypass,more:c.more,ev:c.n});
+      break; }
+    case 'run': needMain(); if(w!=='B') throw new Error('Not yours'); if(!servers(S).includes(a.k)) throw new Error('No such server'); useClick(S); startRun(S,a.k); break;
+    case 'go': case 'jack': {
+      if(!pd||pd.k!=='jack') throw new Error('No run choice'); S.pend.shift();
+      if(a.t==='jack'){ log(S,'B','jacks out.'); endRun(S,false); } else approach(S);
+      break; }
+    case 'fire': case 'brk': {
+      if(!pd||pd.k!=='enc') throw new Error('Not encountering a firewall'); S.pend.shift();
+      const I=iceOf(S,S.run.k)[S.run.pos-1], f=cardOf(I.u); let mask=0;
+      if(a.t==='brk'){ const all=(1<<f.subs.length)-1; mask=a.m&all; if(!mask) throw new Error('Choose subroutines');
+        if(!S.B.rig.some(x=>x.u===a.u)) throw new Error('Not installed');
+        const n=mask.toString(2).replace(/0/g,'').length, cost=breakCost(S,a.u,I.u,n); if(cost==null) throw new Error('That program can’t break this firewall');
+        pay(S,'B',cost); log(S,'B',`uses ${cardOf(a.u).n} to break ${plural(n,'subroutine')} on ${f.n} for ${plural(cost,'credit')}.`); S.fx.push({k:'brk',u:I.u,b:a.u,m:mask}); }
+      else log(S,'B',`faces ${f.n} without breaking anything.`);
+      fireSubs(S,mask); break; }
+    case 'take': case 'leave': case 'trash': {
+      if(!pd||pd.k!=='acc') throw new Error('Not accessing'); const u=S.run.acc[S.run.ai], c=cardOf(u);
+      if(a.t==='take'){ if(c.k!=='project') throw new Error('Only projects can be stolen'); const from=removeCard(S,u);
+        S.B.scored.push(u); S.B.pts+=c.pts; S.fx.push({k:'steal',u,from}); log(S,'B',`steals ${c.n} for ${plural(c.pts,'point')} (${S.B.pts} of 7).`);
+        checkWin(S,'B'); if(S.winner) break; }
+      else if(a.t==='trash'){ if(c.k!=='asset'||where(S,u)==='X') throw new Error('Can’t trash that'); pay(S,'B',c.trash); removeCard(S,u); S.A.arch.push(u);
+        S.fx.push({k:'trasha',u}); log(S,'B',`pays ${plural(c.trash,'credit')} to trash ${c.n}.`); }
+      else { if(c.k==='project') throw new Error('Projects must be stolen'); }
+      nextAccess(S); break; }
+    case 'disc': {
+      if(!pd||pd.k!=='disc') throw new Error('No discard needed'); const p=S[w]; if(!p.hand.includes(a.u)) throw new Error('Not in hand');
+      p.hand.splice(p.hand.indexOf(a.u),1); (w==='A'?p.arch:p.heap).push(a.u); S.fx.push({k:'disc',who:w,u:a.u});
+      log(S,w,`discards ${cardOf(a.u).n} (hand limit 5).`);
+      if(p.hand.length<=HAND){ S.pend.shift(); endTurn(S); }
+      break; }
+    default: throw new Error('Unknown move');
+  }
+  after(S);
+  return S;
+}
+
+return { SIDE, FWT, KIND, C, DECK, UID, WIN, HAND, MAXSITES, CENTRAL, SRVN, SUBTXT, opp, clone, seedOf, newGame, apply, actor, legal,
+  cardOf, uSide, iceOf, site, srvName, servers, memMax, memUsed, rigHas, breakCost, breakers, installCost, ghostInstallOK, eventOK, canOp, where, plural };
+})();
+/*@@ENGINE-END@@*/
+/*@@PROTO-BEGIN@@*/
+// ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
+const P = (() => {
+const b36 = (n,w) => n.toString(36).padStart(w,'0');
+const UNDO_DEPTH = 20;
+// FNV-1a over a canonical snapshot of everything that matters for play (not names, log or UI state)
+function canon(S){ return JSON.stringify([S.A, S.B, S.srv, S.sites, S.run, S.pend, S.phase, S.cur, S.clicks, S.turn, S.rng, S.flags, S.winner, S.siteNo]); }
+function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
+const check = S => (fnv(canon(S))%36).toString(36);
+const shortHash = s => b36(fnv('bw:'+s)%1679616,4);
+const stateHash = S => b36(fnv(canon(S))%1679616,4).toUpperCase();
+function newGid(){ let g=''; const a=new Uint8Array(5); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
+function rand3(){ let g=''; const a=new Uint8Array(3); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
+const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8);
+
+// action <-> code (1-4 chars). Card numbers are absolute, so codes don't depend on the state.
+const u2 = u => b36(u,2);
+const SIMPLE = {credit:'c', draw:'d', end:'e', untag:'g', go:'n', jack:'j', fire:'f', take:'k', trash:'x', leave:'l'};
+const SIMPLE_R = Object.fromEntries(Object.entries(SIMPLE).map(([k,v])=>[v,k]));
+function encode(a){
+  if(SIMPLE[a.t]) return SIMPLE[a.t];
+  switch(a.t){
+    case 'install': return 'i'+u2(a.u)+(a.to||'');
+    case 'op': return 'o'+u2(a.u);
+    case 'event': return 'v'+u2(a.u)+(a.k||'');
+    case 'adv': return 'a'+a.s;
+    case 'rez': return 'z'+a.k+a.p;
+    case 'arm': return 'm'+a.k+a.p;
+    case 'trashc': return 't'+u2(a.u);
+    case 'run': return 'r'+a.k;
+    case 'brk': return 'b'+u2(a.u)+a.m.toString(36);
+    case 'disc': return 'h'+u2(a.u);
+  }
+  throw new Error('Unencodable move');
+}
+function decode(c){
+  if(SIMPLE_R[c]) return {t:SIMPLE_R[c]};
+  const k=c[0], r=c.slice(1), U=()=>parseInt(r.slice(0,2),36);
+  switch(k){
+    case 'i': return r.length>2?{t:'install',u:U(),to:r[2]}:{t:'install',u:U()};
+    case 'o': return {t:'op',u:U()};
+    case 'v': return r.length>2?{t:'event',u:U(),k:r[2]}:{t:'event',u:U()};
+    case 'a': return {t:'adv',s:r};
+    case 'z': return {t:'rez',k:r[0],p:r[1]};
+    case 'm': return {t:'arm',k:r[0],p:r[1]};
+    case 't': return {t:'trashc',u:U()};
+    case 'r': return {t:'run',k:r};
+    case 'b': return {t:'brk',u:U(),m:parseInt(r.slice(2),36)};
+    case 'h': return {t:'disc',u:U()};
+  }
+  throw new Error('Unknown move code '+c);
+}
+// A game is replayed as a short stack of states so 'u' (take back) can pop the last one.
+function fresh(G){ return E.newGame({gid:G.gid}); }
+function step(stack, code){
+  const top=stack[stack.length-1];
+  if(code==='u'){
+    if(stack.length<2) return stack;                       // nothing to take back: ignored on both phones
+    const gone=stack.pop(), back=E.clone(stack[stack.length-1]);
+    back.v=gone.v+1; back.fx=[{k:'undo',by:gone.by}]; back.log.push({w:gone.by,t:'takes back a move.',v:back.v,n:back.turn});
+    stack[stack.length-1]=back; return stack;
+  }
+  stack.push(E.apply(top, decode(code)));
+  if(stack.length>UNDO_DEPTH+1) stack.splice(0, stack.length-UNDO_DEPTH-1);
+  return stack;
+}
+function replay(G, upto){
+  let st=[fresh(G)]; const n=upto==null?G.moves.length:upto;
+  for(let i=0;i<n;i++) st=step(st,G.moves[i]);
+  return st;
+}
+// ---- messages (each <= 16 chars)
+const msgN = (G) => 'N'+G.gid+'1'+G.hostSeat+cleanName(G.names[G.hostSeat]);
+const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
+const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
+const msgX = (G,seat) => 'X'+G.gid+seat;
+const msgY = (G,seat) => 'Y'+G.gid+seat;
+const msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');      // my turn-alert id (8 chars) or '-' for off
+const msgR = (G) => 'R'+G.gid+b36(Math.min(G.moves.length,1295),2)+rand3();   // catch-up request: "I have this many moves"
+function parse(t){
+  t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
+  const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
+  const rest=t.slice(6);
+  if(type==='N'){ if(rest.length<2||!/[AB]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:rest[1],name:cleanName(rest.slice(2))||'Host'}; }
+  if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
+  if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
+  if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
+  if(type==='A'){ if(!/^[AB]([0-9a-z]{8}|-)$/.test(rest)) return null; return {type,gid,seat:rest[0],id:rest[1]==='-'?null:rest.slice(1)}; }
+  if(type==='R'){ if(!/^[0-9a-z]{5}$/.test(rest)) return null; return {type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}; }
+  return null;
+}
+return {encode,decode,step,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv,UNDO_DEPTH};
+})();
+/*@@PROTO-END@@*/
+/*@@NET-BEGIN@@*/
+// ===== TRANSPORTS: internet relay (ntfy.sh) and sound (ggwave) =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NET = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topicOf = gid => 'blackwire-' + gid + '-' + P.shortHash(gid);
+  let es = null, esGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  let onText = () => {}, onStatus = () => {};
+  const emit = () => onStatus();
+  function connect(gid){
+    if (es && esGid === gid) return;
+    disconnect(); esGid = gid; status = 'connecting'; emit();
+    try { es = new EventSource(BASE + '/' + topicOf(gid) + '/sse?since=all'); }
+    catch (e) { status = 'error'; lastErr = e.message; emit(); return; }
+    es.onopen = () => { status = 'online'; emit(); flush(); };
+    es.onerror = () => { status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); };
+    es.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }
+      if ((d.event && d.event !== 'message') || typeof d.message !== 'string') return;
+      if (d.id) { if (seen.has(d.id)) return; seen.add(d.id); }
+      if (sent.has(d.message)) return;              // our own echo
+      if (status !== 'online') { status = 'online'; emit(); }
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+    };
+  }
+  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; emit(); }
+  // Batch lines into as few POSTs as possible (each up to ~3500 chars)
+  function publish(gid, lines){
+    let cur = [], len = 0;
+    const push = () => { if (cur.length) outbox.push({gid, body: cur.join('\n')}); cur = []; len = 0; };
+    for (const l of lines) { if (len + l.length + 1 > 3500) push(); cur.push(l); len += l.length + 1; }
+    push(); flush();
+  }
+  async function flush(){
+    if (flushing) return; flushing = true;
+    while (outbox.length) {
+      const o = outbox[0]; sent.add(o.body);
+      try {
+        const r = await fetch(BASE + '/' + topicOf(o.gid), {method: 'POST', body: o.body});
+        if (!r.ok) throw new Error('relay said ' + r.status);
+        outbox.shift(); lastErr = '';
+      } catch (e) {
+        lastErr = e.message || String(e); emit();
+        await sleep(5000);
+        if (navigator.onLine === false) break;
+      }
+    }
+    flushing = false; emit();
+  }
+  addEventListener('online', () => flush());
+  return { connect, disconnect, publish, topicOf,
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
+    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
+})();
+
+// Turn alerts: a push through ntfy to the other player's own alert topic (they subscribe in the ntfy app).
+const ALERT = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topic = id => 'blackwire-turn-' + id;
+  async function push(id, title, message, click){
+    // JSON to the root URL as text/plain: a "simple" request, so no CORS preflight.
+    const body = JSON.stringify({topic: topic(id), title, message, click, tags: ['zap'], priority: 4});
+    for (let k = 0; k < 3; k++) {
+      try { const r = await fetch(BASE + '/', {method: 'POST', body}); if (r.ok) return true; } catch (_) {}
+      await new Promise(r => setTimeout(r, 4000));
+    }
+    return false;
+  }
+  return {topic, push, BASE};
+})();
+
+// Sound transport: speaker -> mic chirps (ggwave).
+const SND = (() => {
+  const RATE = 48000;
+  const PROTOS = [
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (default, near-silent)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (try if ultrasonic misses)'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FASTEST', 'Audible, fastest'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)']
+  ];
+  let opt = {proto: 'GGWAVE_PROTOCOL_ULTRASOUND_FAST', vol: 50, v: 2};
+  try { const sv = JSON.parse(localStorage.getItem('bw.snd') || '{}'); if (sv.v !== 2) delete sv.proto; Object.assign(opt, sv, {v: 2}); } catch (_) {}
+  const saveOpt = () => { try { localStorage.setItem('bw.snd', JSON.stringify(opt)); } catch (_) {} };
+  let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
+  let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
+  let onText = () => {}, onStatus = () => {}, onLevel = () => {};
+  const emit = () => onStatus();
+  const available = () => typeof ggwave_factory === 'function';
+  // <audio> plays through the loudspeaker even with the iPhone silent switch on
+  const player = new Audio(); player.playsInline = true; player.preload = 'auto';
+  let unlocked = false;
+  function wavBlob(f){
+    const n = f.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true);
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+  async function unlock(){                      // call from a tap: plays a silent clip
+    if (unlocked) return;
+    try { const u = URL.createObjectURL(wavBlob(new Float32Array(2400))); player.src = u; player.volume = 1; await player.play(); unlocked = true; }
+    catch (e) { err = 'Speaker unlock: ' + (e.message || e); }
+  }
+  async function play(f){
+    const secs = f.length / RATE;
+    try {
+      const u = URL.createObjectURL(wavBlob(f)); player.src = u; player.currentTime = 0;
+      await player.play();
+      await new Promise(res => { player.onended = res; setTimeout(res, secs * 1000 + 1500); });
+      URL.revokeObjectURL(u);
+    } catch (e) {
+      err = 'Audio element failed, used Web Audio';
+      await ctx.resume();
+      const b = ctx.createBuffer(1, f.length, RATE); b.getChannelData(0).set(f);
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+      await new Promise(res => { s.onended = res; s.start(); setTimeout(res, secs * 1000 + 800); });
+    }
+  }
+  async function engine(){
+    if (inst !== null) return;                  // instance 0 is valid: never test with !inst
+    if (!available()) throw new Error('Sound library did not load. Open the game once with internet, then try again.');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({sampleRate: RATE}); } catch (_) { ctx = new AC(); }
+    gg = await ggwave_factory(); if (gg.disableLog) gg.disableLog();
+    const p = gg.getDefaultParameters(); p.sampleRateInp = RATE; p.sampleRateOut = RATE;
+    inst = gg.init(p);
+  }
+  const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
+  function decodeChunk(c){
+    const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
+    if (r && r.length) { const t = new TextDecoder('utf-8').decode(r); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  }
+  function feeder(inRate){                      // decode at 48 kHz, resampling other mic rates
+    if (inRate === RATE) return decodeChunk;
+    const step = inRate / RATE, acc = new Float32Array(1024); let pos = 0, prev = 0, n = 0;
+    return d => { const L = d.length;
+      while (pos < L) { const i = Math.floor(pos), t = pos - i, a = i === 0 ? prev : d[i - 1], b = d[i];
+        acc[n++] = a + (b - a) * t; if (n === 1024) { decodeChunk(acc); n = 0; } pos += step; }
+      pos -= L; prev = d[L - 1]; };
+  }
+  async function openMic(){
+    feed = feeder(ctx.sampleRate);
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(1024, 1, 1);
+    proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
+      level = Math.sqrt(s / (d.length / 4)); onLevel(level); feed(d); };
+    src.connect(proc); proc.connect(ctx.destination);
+    listening = true; emit();
+  }
+  function closeMic(){
+    try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    proc = src = stream = null; listening = false; level = 0; onLevel(0); emit();
+  }
+  async function start(){                       // must be called from a tap
+    if (started) return true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No microphone access here. Open the game in Safari or Chrome over https.');
+      await unlock(); await engine();
+      session('auto');                          // never 'play-and-record': it routes to the earpiece
+      await ctx.resume(); await openMic();
+      started = true; err = ''; emit(); pump(); return true;
+    } catch (e) {
+      err = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings.' : (e.message || String(e));
+      emit(); return false;
+    }
+  }
+  function stop(){ closeMic(); started = false; queue = []; try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
+  function send(text){ queue.push(text); pump(); }
+  async function pump(){
+    if (sending || !started || !queue.length) return;
+    sending = true; emit();
+    while (queue.length && started) {
+      const text = queue.shift();
+      try {
+        closeMic(); try { await ctx.suspend(); } catch (_) {}
+        session('playback'); await sleep(400);
+        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
+        await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
+        lastSent = text.replace(/\n/g, ' | ');
+        try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
+      } catch (e) { err = 'Send failed: ' + (e.message || e); }
+      session('auto'); await sleep(150);
+      try { await ctx.resume(); if (started) await openMic(); }
+      catch (e) { err = 'Mic did not restart. Turn sound off and on.'; started = false; }
+      emit();
+    }
+    sending = false; emit();
+  }
+  async function test(){ if (!started) return; send('speaker test'); }
+  function diag(extra){
+    return 'audio ' + (ctx ? ctx.state + ' @ ' + ctx.sampleRate + ' Hz' : 'off') + ' · mic ' + (listening ? 'on' : sending ? 'paused (sending)' : 'off') +
+      ' · session ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · decoder ' + (inst !== null ? 'ready' : available() ? 'not started' : 'missing') +
+      (extra || '') + ' · heard: ' + (lastHeard || '—') + (lastSent ? ' · sent: ' + lastSent : '') + (err ? ' · ' + err : '');
+  }
+  return { PROTOS, available, start, stop, send, test, diag, unlock,
+    get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
+    get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set onLevel(f){ onLevel = f; } };
+})();
+/*@@NET-END@@*/
+/*@@UI-BEGIN@@*/
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {C, cardOf, opp, SIDE, FWT, KIND, SUBTXT} = E;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- prefs (this device only) ----------
+const LS = {get(k,d){ try{ const v=localStorage.getItem('blackwire.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+            set(k,v){ try{ localStorage.setItem('blackwire.'+k, JSON.stringify(v)); }catch(e){} }};
+const prefs = Object.assign({coach:true, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs',{}));
+const savePrefs = () => LS.set('prefs', prefs);
+savePrefs();
+function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }
+const myAlert = () => prefs.alerts ? alertId() : null;
+
+// ---------- state ----------
+let games = LS.get('games', {}) || {};
+let G = null, S = null, stack = [], applied = 0;
+let myName = LS.get('name','');
+const ui = {sheet:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, prevRects:null, home:true, joining:null, invite:null,
+  hseat:'A', joinBox:false, peek:false, brk:null, quietUntil:0, tbase:null, recap:null, hl:null, lastR:0};
+const quiet = () => Date.now() < ui.quietUntil;
+
+// ---------- icons ----------
+const SYM = {
+ cred:'<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.6 9.2a3.2 3.2 0 1 0 0 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ click:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ tag:'<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2"/>',
+ dmg:'<path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6z" fill="currentColor"/>',
+ mem:'<rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke="currentColor" stroke-width="1.8"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/>',
+ adv:'<path d="M5 15l7-6 7 6M5 20l7-6 7 6M5 10l7-6 7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>',
+ str:'<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ pts:'<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/>',
+ hand:'<rect x="3.5" y="5" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-10 8.5 12)"/><rect x="10" y="4" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ deck:'<rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.6"/>',
+ trash:'<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ end:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ lose:'<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ run:'<path d="M3 12h11M10 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="4" width="5" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ ghost:'<path d="M12 2.2C7.2 2.2 4.3 6 4.3 10.6v5.2L2.6 21.6h18.8l-1.7-5.8v-5.2c0-4.6-2.9-8.4-7.7-8.4z" fill="#071822" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 10.2c1.2-2.6 2.9-3.6 5-3.6s3.8 1 5 3.6v5.6c-1.4 1.1-3.1 1.7-5 1.7s-3.6-.6-5-1.7z" fill="#020a10" stroke="currentColor" stroke-width="1"/><path d="M7.6 11.6h8.8l-.7 2H8.3z" fill="currentColor"/>',
+ syn:'<path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#1b1103" stroke="currentColor" stroke-width="1.8"/><path d="M8 9.5h8M8 12h8M8 14.5h5" stroke="currentColor" stroke-width="1.6"/>',
+ eye:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+ again:'<path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14.5 8.5h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+ sound:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ book:'<path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1zM20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ // card-kind glyphs
+ project:'<path d="M12 2l9 5v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5z" fill="currentColor" opacity=".6"/>',
+ asset:'<path d="M4 21V8l6-3v16M10 21V3l10 4v14M2 21h20" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h4M13 11h4M13 14h4M6 11h2M6 14h2" stroke="currentColor" stroke-width="1.4"/>',
+ wall:'<rect x="2.5" y="4" width="19" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 9.3h19M2.5 14.6h19M8 4v5.3M16 4v5.3M12 9.3v5.3M6 14.6V20M18 14.6V20" stroke="currentColor" stroke-width="1.4"/>',
+ lock:'<rect x="4.5" y="10" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/>',
+ hunter:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1.5v3.5M12 19v3.5M1 12h0M23 12h0" stroke="currentColor" stroke-width="1.4"/>',
+ op:'<path d="M6 2.5h9l3.5 3.5v15.5H6z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 7.5l-4 6h3l-1 4.5 4-6.2h-3z" fill="currentColor"/>',
+ prog:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ gear:'<rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
+ contact:'<circle cx="10" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M17 4.5a5 5 0 0 1 0 7M19.5 2.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+ event:'<path d="M12 2l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-3.2z" fill="currentColor" opacity=".85"/>',
+};
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.entries(SYM).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')+'</defs></svg>');
+const ic = (k,c='') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+const glyph = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+const crIc = n => `<span class="cr">${ic('cred')}${n}</span>`;
+const kk = c => c.k==='fw'?c.t:c.k;
+const BOT = '<svg viewBox="0 0 48 48" class="bot" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="12" fill="#0e1b33" stroke="#3ee6ff" stroke-width="2"/><rect x="11" y="15" width="26" height="16" rx="5" fill="#071019" stroke="#3ee6ff" stroke-width="1.5"/><circle cx="19" cy="23" r="3" fill="#3ee6ff"><animate attributeName="opacity" values="1;.3;1" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="29" cy="23" r="3" fill="#ff3ea5"/><path d="M18 36h12M24 9v5" stroke="#3ee6ff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="8" r="2" fill="#ffb648"/></svg>';
+const subIc = s => ic(s[0]==='end'?'end':s[0]==='lose'?'lose':s[0]==='tag'?'tag':s[0]==='dmg'?'dmg':'trash');
+
+// ---------- card text ----------
+function cardText(c){
+  const L=[];
+  if(c.k==='project') L.push(`Advance it ${c.req} time${c.req>1?'s':''} (1 action + 1 credit each) to score <b>${c.pts} point${c.pts>1?'s':''}</b>. If the Ghost reaches it first, they steal it for those points.`);
+  if(c.k==='fw'){ L.push(`${FWT[c.t]} firewall · strength ${c.str} · costs ${c.rez} credit${c.rez===1?'':'s'} to activate.`);
+    L.push(`Only a ${c.t==='wall'?'Sledgehammer':c.t==='lock'?'Lockpick':'Decoy'} (or the Skeleton Key) can break it.`); }
+  if(c.k==='prog' && c.brk) L.push(`Breaker for ${c.brk==='any'?'<b>any</b> firewall':'<b>'+FWT[c.brk]+'</b> firewalls'}. Strength ${c.str}. Pay ${c.boost[0]} credit${c.boost[0]>1?'s':''} for +${c.boost[1]} strength (until the encounter ends), then ${c.bc} credit${c.bc>1?'s':''} per subroutine broken. Its strength must be at least the firewall’s.`);
+  if(c.k==='prog') L.push(`Uses ${c.mem} memory.`);
+  if(c.d) L.push(c.d);
+  if(c.k==='asset') L.push(c.adv?`Trash cost ${c.trash}: the Ghost can bin it for free when they access it.`:`Activate cost ${c.rez}. If the Ghost accesses it, they may pay ${c.trash} credit${c.trash===1?'':'s'} to trash it.`);
+  return L;
+}
+function costLine(c){
+  if(c.k==='fw') return `Activate: ${c.rez} · Strength ${c.str}`;
+  if(c.k==='project') return `Needs ${c.req} progress · ${c.pts} pts`;
+  if(c.k==='asset') return `Activate: ${c.rez} · Trash: ${c.trash}`;
+  return `Cost: ${c.cost}`+(c.mem?` · Memory ${c.mem}`:'');
+}
+
+// ---------- perspective ----------
+const isNet = () => !!(G && G.role!=='local');
+const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat);
+const actorNow = () => S ? E.actor(S) : null;
+function viewSeat(){ if(!S) return 'A'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; const a=actorNow(); return a || ui.lastActor || (G&&G.mySeat) || 'A'; }
+function canAct(){ const a=actorNow(); if(!a||!G) return false; if(G.role==='local') return true; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
+const sees = side => !prefs.hide && !isNet() ? true : side===viewSeat() || (isNet() && G.oneSeat===G.mySeat && !prefs.hide);
+const nm = w => esc(S.names[w]);
+const sideNm = w => SIDE[w];
+const modeLabel = () => !G?'':G.role==='local'?'one phone':watching()?'watching live':G.oneSeat?'one phone (both sides)':'two phones';
+const leg = () => canAct() ? E.legal(S) : [];
+
+// ---------- coach ----------
+function encOptions(fu){
+  const f=cardOf(fu), all=(1<<f.subs.length)-1, out=[];
+  for(const bu of E.breakers(S,fu)){ const n=f.subs.length, cost=E.breakCost(S,bu,fu,n); out.push({bu, cost, all}); }
+  return out.sort((a,b)=>a.cost-b.cost);
+}
+function pathInfo(k){
+  const ice=E.iceOf(S,k)||[], list=[]; let known=0, unknown=0, blocked=false;
+  for(let p=ice.length-1;p>=0;p--){ const I=ice[p], c=cardOf(I.u);
+    if(!I.rez){ unknown++; list.push({p,known:false}); continue; }
+    const opts=encOptions(I.u), hasEnd=c.subs.some(s=>s[0]==='end');
+    if(opts.length){ known+=opts[0].cost; list.push({p,known:true,cost:opts[0].cost,c}); }
+    else { if(hasEnd) blocked=true; list.push({p,known:true,cost:null,c,hurts:!hasEnd}); } }
+  return {known, unknown, blocked, list, n:ice.length};
+}
+function srvValue(k){ // how attractive a server looks to the Ghost
+  if(k==='R') return 3; if(k==='H') return S.A.hand.length>=4?2.5:2; if(k==='X') return S.A.arch.some(u=>cardOf(u).k==='project')?5:0.2;
+  const st=E.site(S,k); if(!st||!st.root) return 0; return 3+st.root.prog*1.5;
+}
+function suggestions(){
+  if(!S||S.phase!=='play'||!canAct()) return [];
+  const a=actorNow(), L=E.legal(S), has=t=>L.some(x=>x.t===t), out=[];
+  if(S.pend.length) return [];
+  if(a==='A'){
+    const cl=S.clicks, cr=S.A.cred;
+    const kill=S.A.hand.find(u=>cardOf(u).id==='kill');
+    if(kill && E.canOp(S,cardOf(kill)) && S.B.hand.length<4) out.push({t:'card',u:kill,label:'Play Kill Switch',why:`the Ghost holds only ${E.plural(S.B.hand.length,'card')}: 4 damage flatlines them`});
+    S.sites.forEach((st,i)=>{ const r=st.root; if(!r) return; const c=cardOf(r.u); if(c.k!=='project') return; const need=c.req-r.prog;
+      if(need<=cl && need<=cr) out.push({t:'site',k:String(i),label:`Advance ${E.srvName(S,String(i))}`,why:`${need} more advance${need>1?'s':''} scores ${c.n} this turn`}); });
+    const man=S.A.hand.find(u=>cardOf(u).id==='manhunt'); if(man && E.canOp(S,cardOf(man)) && out.length<2) out.push({t:'card',u:man,label:'Play Manhunt',why:'the Ghost got in last turn; a tag lets you hit their contacts'});
+    const proj=S.A.hand.find(u=>cardOf(u).k==='project');
+    if(proj && out.length<2){ const safe=S.sites.findIndex(st=>!st.root && st.ice.length);
+      if(safe>=0) out.push({t:'card',u:proj,label:`Install ${cardOf(proj).n} in ${E.srvName(S,String(safe))}`,why:'that site already has a firewall in front of it'});
+      else if(S.sites.length<E.MAXSITES) out.push({t:'card',u:proj,label:`Install ${cardOf(proj).n} in a new site`,why:'then guard it with a firewall; projects score points when advanced'}); }
+    const fw=S.A.hand.filter(u=>cardOf(u).k==='fw').sort((x,y)=>cardOf(x).rez-cardOf(y).rez)[0];
+    if(fw && out.length<2){ const bare=['H','R'].find(k=>!E.iceOf(S,k).length) || (S.sites.find(st=>st.root&&!st.ice.length)?String(S.sites.findIndex(st=>st.root&&!st.ice.length)):null);
+      if(bare!=null) out.push({t:'card',u:fw,label:`Install ${cardOf(fw).n} on ${E.srvName(S,bare)}`,why:`${E.srvName(S,bare)} has no firewall, so the Ghost walks right in`}); }
+    if(cr<4 && out.length<2){ const op=S.A.hand.find(u=>['quick','surge'].includes(cardOf(u).id) && E.canOp(S,cardOf(u)));
+      const idle=S.sites.findIndex(st=>st.root&&!st.root.rez&&['bond','recruit','tower'].includes(cardOf(st.root.u).id)&&cr>=cardOf(st.root.u).rez);
+      if(op!=null) out.push({t:'card',u:op,label:`Play ${cardOf(op).n}`,why:'you need credits to activate firewalls when the Ghost runs'});
+      else if(idle>=0) out.push({t:'site',k:String(idle),label:`Activate ${cardOf(S.sites[idle].root.u).n}`,why:'it pays out every turn once active (no action needed)'});
+      else out.push({t:'act',a:'credit',label:'Take 1 credit',why:'activating firewalls costs credits; keep a cushion'}); }
+    const econ=S.A.hand.find(u=>['bond','recruit','tower'].includes(cardOf(u).id));
+    if(econ && out.length<2 && S.sites.length<E.MAXSITES) out.push({t:'card',u:econ,label:`Install ${cardOf(econ).n}`,why:'long-term income'});
+    if(out.length<2 && S.A.deck.length>4) out.push({t:'act',a:'draw',label:'Draw a card',why:'find projects and firewalls'});
+  } else {
+    const cr=S.B.cred;
+    if(S.B.tags && cr>=2 && (S.A.hand.length>=3 || S.A.cred>=3)) out.push({t:'act',a:'untag',label:'Remove a tag',why:'while tagged, the Syndicate can trash your contacts or play Kill Switch'});
+    const types=['wall','lock','hunter'].filter(t=>!S.B.rig.some(x=>{ const c=cardOf(x.u); return c.brk===t||c.brk==='any'; }));
+    if(cr<=2 && out.length<2){ const ev=S.B.hand.find(u=>['pocket','cash','shift'].includes(cardOf(u).id) && !E.eventOK(S,u));
+      out.push(ev!=null?{t:'card',u:ev,label:`Play ${cardOf(ev).n}`,why:'breaking firewalls costs credits'}:{t:'act',a:'credit',label:'Take 1 credit',why:'breaking firewalls costs credits'}); }
+    const brk=S.B.hand.find(u=>{ const c=cardOf(u); return c.brk && (types.includes(c.brk)||(c.brk==='any'&&types.length>=2)) && !E.ghostInstallOK(S,u); });
+    if(brk!=null && out.length<2) out.push({t:'card',u:brk,label:`Install ${cardOf(brk).n}`,why:`you have nothing that breaks ${cardOf(brk).brk==='any'?'some firewall types':FWT[cardOf(brk).brk]+'s'} yet`});
+    if(out.length<2){ let best=null;
+      for(const k of E.servers(S)){ const v=srvValue(k); if(v<=0.5) continue; const p=pathInfo(k); if(p.blocked) continue;
+        const est=p.known+p.unknown*2.5; if(est>cr) continue; const score=v-est*0.35-p.unknown*0.5; if(!best||score>best.score) best={k,score,p}; }
+      if(best && S.clicks>=1) out.push({t:'srv',k:best.k,label:`Run ${E.srvName(S,best.k)}`,why:best.p.n?`${best.p.known?`known firewalls cost about ${best.p.known} to break`:''}${best.p.unknown?`${best.p.known?', ':''}${E.plural(best.p.unknown,'face-down firewall')} (might be dormant)`:''}`:'no firewall in the way'}); }
+    const eco=S.B.hand.find(u=>['fixer','market'].includes(cardOf(u).id) && !E.ghostInstallOK(S,u));
+    if(eco!=null && out.length<2) out.push({t:'card',u:eco,label:`Install ${cardOf(eco).n}`,why:'income every turn'});
+    if(out.length<2) out.push(S.B.hand.length<3&&S.B.deck.length?{t:'act',a:'draw',label:'Draw a card',why:'a fuller hand also protects you from damage'}:{t:'act',a:'credit',label:'Take 1 credit',why:'save up for a big run'});
+  }
+  return out.slice(0,2);
+}
+function coachContent(){
+  if(!S) return null;
+  const a=actorNow(), mine=canAct();
+  if(S.phase==='over') return {t:'Game over', p:'Tap Scores below for the breakdown, or start a rematch (swap sides!) from the menu.'};
+  const pd=S.pend[0];
+  if(pd && pd.k==='disc') return {t:'Hand limit', p:`${nm(a)} has more than 5 cards at the end of the turn and must discard down to 5.`};
+  if(S.run){ const R=S.run;
+    if(!mine) return {t:'Run in progress', p: viewSeat()==='A'?`The Ghost is attacking ${E.srvName(S,R.k)}. Your armed firewalls activate automatically if you can pay for them.`:`${nm('B')} is running on ${E.srvName(S,R.k)}.`};
+    return null; }
+  const intro=[];
+  if(!mine) return {t:watching()?'Watching live':`${nm(a)} is playing`, p: a==='A'?'The Syndicate is building its network. Tap anything to read it while you wait.':'The Ghost is on the move. Tap anything to read it while you wait.'};
+  if(a==='A'){
+    if(S.turn<=3) intro.push('You have 3 actions. Install <b>projects</b> in sites, guard them with <b>firewalls</b>, then <b>advance</b> them to score. 7 points wins.');
+    if(S.B.tags) intro.push(`<span class="warn">The Ghost is tagged:</span> tap a contact in their rig to trash it (1 action + 2 credits).`);
+  } else {
+    if(S.turn<=4) intro.push('You have 4 actions. Install breakers, then <b>run</b> servers to steal projects. Research is the deck, the Boardroom is the hand, the Archive is the discard pile.');
+    if(S.B.hand.length<=2 && S.A.cred>=3) intro.push(`<span class="warn">Low hand:</span> damage that’s bigger than your hand flatlines you.`);
+    if(S.A.pts>=5) intro.push(`<span class="warn">The Syndicate has ${S.A.pts} points.</span> Hit sites with progress counters!`);
+  }
+  if(a==='B' && S.A.pts<5 && S.B.pts>=5) intro.push('Two more points wins it. Keep pressure on Research.');
+  return {t:`${nm(a)}, your move`, p:intro.join(' ') || 'Tap a card to see what you can do with it.', sg:suggestions()};
+}
+
+// ---------- rendering ----------
+function render(prev){
+  const app=$('#app');
+  if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
+  ui.prevRects = prev && prev.id===S.id ? captureRects() : null;
+  const vs=viewSeat(), os=opp(vs), a=actorNow();
+  const top=`<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
+    <h1>BLACKWIRE<small>${S.phase==='over'?'Game over':`Turn ${Math.ceil(S.turn/2)} · ${a?sideNm(S.cur):''}${S.phase==='play'?' · '+E.plural(S.clicks,'action')+' left':''}`} · ${modeLabel()}</small></h1>
+    ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="scan"></div>`;
+  app.innerHTML = top + bannersHTML() + stripHTML(os,false) + tickerHTML() + coachHTML() + runbarHTML()
+    + `<div class="sechead"><h2>Syndicate network</h2><span class="mini">Research ${S.A.deck.length} · Archive ${S.A.arch.length}</span></div><div class="netwrap"><div class="net" id="net">${netHTML()}</div></div>`
+    + `<div class="sechead gh"><h2>Ghost rig</h2><span class="mini" data-act="statinfo" data-s="mem">Memory ${E.memUsed(S)}/${E.memMax(S)}</span></div>${rigHTML()}`
+    + stripHTML(vs,true) + actbarHTML() + handHTML(vs) + `<div class="scan" style="margin-top:14px"></div>`;
+  placeGhost();
+  renderLayer();
+  runFx(prev);
+}
+function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
+function quickHTML(){
+  if(!isNet() || !G.net.sound) return '';
+  const on=SND.started;
+  return `<button class="iconbtn qrs ${SND.sending?'busy':''}" data-act="${on?'qresend':'soundon'}" aria-label="${on?'Resend last move by sound':'Turn sound on'}">${ic(on?'again':'sound')}</button>`;
+}
+function syncBtn(){
+  if(!G || G.role==='local') return `<button class="sync" data-act="link"><i class="dot"></i>One phone</button>`;
+  const parts=[]; let cls='';
+  if(G.net.internet){ const st=NET.status; parts.push(st==='online'?'Online':st==='connecting'?'Connecting':st==='off'?'Online off':'Reconnecting'); cls=st==='online'?'on':'warn'; }
+  if(G.net.sound){ parts.push(SND.started?'Sound':'Sound off'); if(SND.started&&!cls) cls='on'; if(!SND.started) cls='warn'; }
+  if(!parts.length){ parts.push('Not linked'); cls='warn'; }
+  if(G.warn) cls='warn';
+  return `<button class="sync" data-act="link"><i class="dot ${cls}"></i>${parts.join(' + ')}</button>`;
+}
+function bannersHTML(){
+  const bar=(txt,act,label,cls='')=>`<div class="bar2 ${cls}"><div>${txt}</div>${act?`<button class="pill" data-act="${act}">${label}</button>`:''}</div>`;
+  let h='';
+  if(isNet() && G.role==='host' && !G.joined && S.phase!=='over') h+=bar(`Code <span class="code">${G.gid}</span> · waiting for the other phone to join`,'link','How');
+  if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
+  if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
+  return h;
+}
+function stripHTML(w, isMe){
+  const p=S[w], act=S.phase==='play'&&S.cur===w, pts=[...Array(7)].map((_,i)=>`<i class="${i<p.pts?'on':''}"></i>`).join('');
+  const clicks = act ? `<span class="clicks" title="Actions left">${[...Array(Math.max(S.clicks,w==='A'?3:4))].map((_,i)=>`<i class="${i<S.clicks?'on':''}"></i>`).join('')}</span>` : '';
+  return `<section class="pstrip ${w} ${act?'active':''}" id="strip-${w}" data-act="stripinfo" data-w="${w}" aria-label="${sideNm(w)}">
+    <span class="pname">${w==='A'?ic('syn'):ic('ghost')}${nm(w)} <span class="side">${sideNm(w)}</span>${act?`<span class="turnpip">${isMe&&canAct()?'YOUR TURN':'TURN'}</span>`:''}</span>
+    <span class="stats"><span class="st" id="cred-${w}" title="Credits" style="color:var(--syn2)">${ic('cred')}${p.cred}</span>
+     <span class="st" id="hand-${w}" title="Cards in hand">${ic('hand')}${p.hand.length}</span>
+     ${w==='B'?`<span class="st tag ${p.tags?'':'zero'}" id="tags-B" title="Tags">${ic('tag')}${p.tags}</span>`:''}
+     <span class="pts" id="pts-${w}" title="${p.pts} of 7 points">${pts}</span>${clicks}</span></section>`;
+}
+function tickerHTML(){
+  const l=S.log[S.log.length-1]; if(!l) return '';
+  return `<div class="ticker" data-act="log"><span class="tk">LAST</span><span>${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</span></div>`;
+}
+function coachHTML(){
+  if(!prefs.coach) return '';
+  const c=coachContent(); if(!c) return '';
+  const sg=(c.sg||[]).map((s,i)=>`<button class="sug" data-act="sug" data-i="${i}"><b>Try: ${esc(s.label)}</b> — ${esc(s.why)}</button>`).join('');
+  return `<section class="coach" aria-live="polite">${BOT}<div><h3 class="cp">${c.t}</h3><p>${c.p}</p>${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
+}
+function runbarHTML(){
+  if(!S.run) return '';
+  const R=S.run, ice=E.iceOf(S,R.k)||[], pd=S.pend[0];
+  const where = R.acc ? `accessing card ${R.ai+1} of ${R.acc.length}` : R.pos>0 ? (pd&&pd.k==='enc'?`facing ${cardOf(ice[R.pos-1].u).n}`:`past firewall ${R.n-R.pos} of ${R.n}`) : R.n?'past every firewall':'at the server';
+  const btn = canAct() && ui.peek ? `<button class="pill" data-act="unpeek">Back to the run</button>` : '';
+  return `<div class="runbar">${ic('run')}<div><b>Run on ${E.srvName(S,R.k)}</b><br><span class="sub">${nm('B')} is ${where}.</span></div>${btn}</div>`;
+}
+function netHTML(){
+  return E.servers(S).map(k=>srvHTML(k)).join('') + (S.sites.length<E.MAXSITES && viewSeat()==='A' && canAct() && S.phase==='play' ? '' : '');
+}
+function srvHTML(k){
+  const ice=E.iceOf(S,k), R=S.run, running=R&&R.k===k, st=E.site(S,k), syn=sees('A');
+  const sug=ui.hl&&ui.hl.srv===k;
+  let core='';
+  if(k==='R') core=`<button class="core" data-act="srv" data-k="R" id="core-R"><span class="big">${S.A.deck.length}</span><b>cards</b><span class="sub" style="font-size:10px">the deck</span></button>`;
+  else if(k==='H') core=`<button class="core" data-act="srv" data-k="H" id="core-H"><span class="big">${S.A.hand.length}</span><b>cards</b><span class="sub" style="font-size:10px">the hand</span></button>`;
+  else if(k==='X'){ const top=S.A.arch[S.A.arch.length-1]; core=`<button class="core" data-act="srv" data-k="X" id="core-X"><span class="big">${S.A.arch.length}</span><b>${top!=null?esc(cardOf(top).n):'empty'}</b><span class="sub" style="font-size:10px">face-up</span></button>`; }
+  else if(st.root){ const r=st.root, c=cardOf(r.u), show=syn||r.rez;
+    core = show ? `<button class="core root k-${kk(c)}" data-act="card" data-u="${r.u}" data-k="u${r.u}">${glyphMini(c)}<b>${esc(c.n)}</b>${r.prog?`<span class="prog">${ic('adv')}${r.prog}</span>`:''}${!r.rez&&c.k==='asset'&&!c.adv?'<span class="sub" style="font-size:10px">dormant</span>':''}${r.rez&&c.load?`<span class="sub" style="font-size:10px">${r.cred} credits left</span>`:''}</button>`
+      : `<button class="core rootdown" data-act="card" data-u="${r.u}" data-k="u${r.u}"><b style="color:#a998d6">Face-down</b>${r.prog?`<span class="prog">${ic('adv')}${r.prog}</span>`:'<span class="sub" style="font-size:10px">unknown card</span>'}</button>`; }
+  else core=`<button class="core empty" data-act="srv" data-k="${k}">empty</button>`;
+  const fws=[...ice].map((I,p)=>({I,p})).reverse().map(({I,p})=>{ const c=cardOf(I.u), cur=running&&!R.acc&&R.pos-1===p&&S.pend[0]&&S.pend[0].k==='enc';
+    if(!I.rez){ return `<button class="fw down ${syn?'mine':''} ${cur?'cur':''}" data-act="card" data-u="${I.u}" data-k="u${I.u}" data-pos="${p}" aria-label="Face-down firewall">${syn?`<b style="color:#9fb0dc">${esc(c.n)}</b><span class="tagm ${I.arm?'arm':'hold'}">${I.arm?'ARMED':'HOLD'}</span><span class="fstr" style="color:#9fb0dc">${c.rez}¢</span>`:'<span class="q">?</span>'}</button>`; }
+    return `<button class="fw k-${c.t} ${cur?'cur':''} ${running&&R.pos-1<p?'broke':''}" data-act="card" data-u="${I.u}" data-k="u${I.u}" data-pos="${p}"><b>${esc(c.n)}</b><span class="fstr">${c.str}</span><span class="fsub">${c.subs.map(subIc).join('')}</span></button>`; }).join('');
+  const label = E.srvName(S,k);
+  return `<div class="srv ${running?'running':''} ${sug?'target':''}" id="srv-${k}" data-srv="${k}"><button class="srvh" data-act="srv" data-k="${k}">${label}<small>${k==='R'?'deck':k==='H'?'hand':k==='X'?'discards':'remote'}</small></button><div class="icestack">${fws}</div>${core}</div>`;
+}
+const glyphMini = c => `<span style="width:22px;height:22px;color:var(--kc)">${glyph(kk(c)).replace('<svg','<svg style="width:22px;height:22px"')}</span>`;
+function placeGhost(){
+  const R=S&&S.run; document.querySelectorAll('.ghostmark').forEach(n=>n.remove()); if(!R) return;
+  const col=document.getElementById('srv-'+R.k); if(!col) return;
+  let y; const fwEls=[...col.querySelectorAll('.fw')];
+  if(R.acc || R.pos<=0){ const c=col.querySelector('.core'); y=c?c.offsetTop+c.offsetHeight/2:col.offsetHeight-20; }
+  else { const el=col.querySelector(`.fw[data-pos="${R.pos-1}"]`); const pd=S.pend[0];
+    y = el ? (pd&&pd.k==='enc'? el.offsetTop+el.offsetHeight/2 : el.offsetTop+el.offsetHeight+2) : 20; }
+  if(!fwEls.length && !(R.acc||R.pos<=0)) y=20;
+  col.insertAdjacentHTML('beforeend',`<div class="ghostmark" style="top:${y}px;color:var(--gh)">${glyph('ghost')}</div>`);
+}
+function rigHTML(){
+  if(!S.B.rig.length) return '<div class="rigempty">No programs, gear or contacts installed yet.</div>';
+  return `<div class="rig">${S.B.rig.map(x=>{ const c=cardOf(x.u), trashable=canAct()&&actorNow()==='A'&&!S.pend.length&&S.B.tags&&c.k==='contact';
+    return `<button class="rigc k-${kk(c)}" data-act="card" data-u="${x.u}" data-k="u${x.u}" style="${trashable?'box-shadow:inset 0 0 0 2px var(--mag)':''}"><b>${esc(c.n)}</b><span>${c.brk?`${c.brk==='any'?'Any':FWT[c.brk]} · str ${c.str}`:KIND[c.k]}</span>${c.load?`<span class="load cr">${ic('cred')}${x.cred}</span>`:''}</button>`; }).join('')}</div>`;
+}
+function handHTML(w){
+  const p=S[w], L=leg(), mine=canAct()&&actorNow()===w;
+  if(!sees(w)) return `<div class="sechead"><h2 style="color:var(--dim)">${nm(w)}’s hand</h2><span class="mini">hidden</span></div>`;
+  const usable=u=>L.some(a=>a.u===u&&['install','op','event'].includes(a.t));
+  return `<div class="sechead ${w==='B'?'gh':''}"><h2>${w===viewSeat()&&!isNet()?nm(w)+'’s hand':'Your hand'}</h2><span class="mini">${p.hand.length}/5 · deck ${p.deck.length}${w==='B'?` · heap ${p.heap.length}`:''}</span></div>
+   <div class="hand" id="hand">${p.hand.map(u=>{ const c=cardOf(u);
+    return `<button class="mc k-${kk(c)} ${mine?(usable(u)?'can':'no'):''}" data-act="card" data-u="${u}" data-k="u${u}" aria-label="${esc(c.n)}"><span class="mh"><span>${c.k==='fw'?c.rez+'¢':c.k==='project'?c.req+'▲':c.k==='asset'?c.rez+'¢':c.cost+'¢'}</span><span class="kd">${c.k==='fw'?FWT[c.t]:KIND[c.k]}</span></span><span class="mg">${glyph(kk(c))}</span><span class="mn">${esc(c.n)}</span></button>`; }).join('')||'<span class="rigempty">No cards.</span>'}</div>`;
+}
+function actbarHTML(){
+  if(S.phase!=='play') return '';
+  const a=actorNow(), mine=canAct(), L=leg(), main=mine&&!S.pend.length, has=t=>L.some(x=>x.t===t);
+  const vs=viewSeat(); if(!mine && !(vs===S.cur)) return '';
+  const cls=S.cur==='A'?'syn':'';
+  const hl=k=>ui.hl&&ui.hl.a===k?' hot':'';
+  let h=`<div class="actbar"><button class="abtn ${cls}${hl('credit')}" data-act="do" data-a="credit" ${main&&has('credit')?'':'disabled'}>${ic('cred')} +1 credit</button>
+    <button class="abtn ${cls}${hl('draw')}" data-act="do" data-a="draw" ${main&&has('draw')?'':'disabled'}>${ic('deck')} Draw</button>`;
+  if(S.cur==='B') h+=`<button class="abtn${hl('run')}" data-act="runpick" ${main&&has('run')?'':'disabled'}>${ic('run')} Run…</button>${S.B.tags?`<button class="abtn${hl('untag')}" data-act="do" data-a="untag" ${main&&has('untag')?'':'disabled'}>${ic('tag')} Untag<small>2 credits</small></button>`:''}`;
+  h+=`<button class="abtn ${cls}" data-act="endturn" ${main?'':'disabled'}>${ic('end')} End turn</button></div>`;
+  return h;
+}
+function homeHTML(){
+  const hero=`<svg class="hero" viewBox="0 0 460 200" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0e18"/><stop offset="1" stop-color="#1b1446"/></linearGradient><linearGradient id="hg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3ee6ff"/><stop offset="1" stop-color="#ff3ea5"/></linearGradient></defs>
+   <rect width="460" height="200" fill="url(#hs)"/>
+   ${[...Array(14)].map((_,i)=>{ const x=10+i*33, h=50+((i*37)%90); return `<rect x="${x}" y="${170-h}" width="26" height="${h}" fill="#0f1730" stroke="${i%3?'#26335e':'#ffb648'}" stroke-width="1"/>`+[...Array(Math.floor(h/14))].map((_,j)=>`<rect x="${x+5+(j%2)*9}" y="${170-h+6+j*14}" width="5" height="4" fill="${(i+j)%4?'#3ee6ff':'#ffb648'}" opacity="${(i*j)%3?.25:.8}"/>`).join(''); }).join('')}
+   <path d="M0 170h460" stroke="url(#hg)" stroke-width="2"/>
+   <path d="M30 186h120l14-10h80l14 10h170" fill="none" stroke="#3ee6ff" stroke-width="1.5" opacity=".6"/>
+   <circle r="4" fill="#3ee6ff"><animateMotion dur="3.2s" repeatCount="indefinite" path="M30 186h120l14-10h80l14 10h170"/></circle>
+   <g transform="translate(196 52) scale(2.8)" style="color:#3ee6ff">${SYM.ghost}</g></svg>`;
+  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const snd=SND.available();
+  return `<div class="home">${hero}<h1 class="cp">BLACKWIRE</h1><p class="tag2">The Syndicate guards its servers. The Ghost breaks in.</p>
+   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+    <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
+     ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}</div>
+    ${ui.joinBox?`<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn syn" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button></div>
+    <details class="adv" ${ui.optsOpen?'open':''}><summary>Options</summary>
+     <label>When hosting (or on one phone), I play</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat==='A'?'on':''}">The Syndicate</button><button data-act="hseat" data-s="B" class="${ui.hseat==='B'?'on':''}">The Ghost</button></div>
+     <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2','Player 2'))}" autocomplete="off">
+     ${alertsHTML(true)}
+    </details>
+    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:var(--gh2);min-height:44px">How to play</button></p></div>
+   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cp" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?'Online':'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>`:''}
+  </div>`;
+}
+
+// ---------- overlays (modal layer) ----------
+function renderLayer(){
+  const L=$('#layer'); let h='';
+  if(S && !ui.home){
+    h+=turnbarHTML();
+    const pd=S.pend[0];
+    if(S.phase==='over' && ui.overSeen!==S.v) h+=overHTML();
+    else if(isNet() && !G.mySeat) h+=waitJoinHTML();
+    else if(ui.gate) h+=`<div class="gate ${ui.gate}"><div>${ui.recap&&prefs.recap?recapHTML(ui.recap,true):''}${BOT.replace('class="bot"','style="width:84px;height:84px"')}<h2 class="cp">Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">${sideNm(ui.gate)}’s turn. Only ${nm(ui.gate)} should look: the screen shows their hidden cards.</p><button class="btn ${ui.gate==='A'?'syn':'main'}" data-act="gateok" style="margin:16px auto 0;min-width:240px">I’m ${nm(ui.gate)}, show me</button></div></div>`;
+    else if(pd && canAct() && !ui.peek) h+=choiceHTML();
+  }
+  if(ui.sheet) h+=sheetHTML();
+  if(ui.invite && !ui.home) h+=`<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn main" data-act="invjoin">Join it</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
+  if(ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home && !(S.phase==='over' && ui.overSeen!==S.v) && !(S.pend[0]&&canAct()&&!ui.peek)) h+=recapHTML(ui.recap,false);
+  const covered=!!(ui.sheet || (S && !ui.home && S.pend[0] && canAct() && !ui.peek) || ui.gate);
+  if(ui.toastQ.length) h+=`<div class="toast ${covered?'top':''}" role="status"><div class="tx">${BOT.replace('class="bot"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>`;
+  L.innerHTML=h;
+}
+function turnbarHTML(){
+  const a=actorNow(), mine=canAct();
+  let msg='', small='';
+  if(S.phase==='over'){ msg=`${nm(S.winner.who)} wins`; small={points:'Reached 7 points',flatline:'The Ghost was flatlined',drain:'Research ran out of cards'}[S.winner.how]; }
+  else if(S.run){ msg=mine?'Your run':`${nm('B')} is running`; small=`On ${E.srvName(S,S.run.k)}`; }
+  else if(S.pend[0]&&S.pend[0].k==='disc'){ msg=mine?'Discard down to 5':`${nm(a)} is discarding`; }
+  else { msg=mine?`${nm(a)}: ${E.plural(S.clicks,'action')} left`:`Waiting for ${nm(a)}`; small=mine?(a==='A'?'Tap a card in your hand, or a server':'Tap a card, a server, or Run'):(isNet()?'Their moves appear here as they happen':''); }
+  if(watching() && S.phase!=='over'){ msg='Watching live'; small=`${nm(G.oneSeat)}’s phone is playing both sides`; }
+  let btn='';
+  if(S.phase==='over') btn=`<button class="pill" data-act="showover">Scores</button>`;
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small?`<small>${small}</small>`:''}</div>
+   ${canUndo()?`<button class="pill ghost" data-act="undo" aria-label="Take back a move">${ic('undo')}</button>`:''}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+}
+function canUndo(){
+  if(!S || S.phase==='over' || stack.length<2 || !G) return false;
+  if(G.role==='local' || (G.oneSeat && G.oneSeat===G.mySeat)) return true;
+  if(watching() || !G.mySeat) return false;
+  return S.by===G.mySeat;
+}
+function waitJoinHTML(){
+  return `<div class="scrim center"><div class="sheet"><h2 class="cp">Joining game ${G.gid}…</h2><p>Waiting for the host’s invite. ${G.net.internet?'Check the code matches the one on the other phone. If they just started, this takes a moment.':''}${G.net.sound?' Hold the phones close; ask the host to tap Resend in their Connection menu.':''}</p>
+   <p class="sub" id="netst">${G.net.internet?'Internet: '+NET.status:''}</p>
+   <div class="actions"><button class="btn alt" data-act="link">Connection settings</button><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
+}
+// ----- choices the Ghost (or a discarding player) must make
+function choiceHTML(){
+  const pd=S.pend[0]; let body='', title='';
+  if(pd.k==='disc'){ const w=pd.who; title='Discard down to 5';
+    body=`<p class="sub">You have ${S[w].hand.length} cards; the limit at the end of your turn is 5. ${w==='A'?'Discards go face-up to the Archive, where the Ghost can steal projects.':'Discards go to your heap.'}</p><div class="clist">${S[w].hand.map(u=>{ const c=cardOf(u);
+      return `<button class="citem k-${kk(c)}" data-act="disc" data-u="${u}"><b>${esc(c.n)}</b><span class="e">${KIND[c.k]}</span></button>`; }).join('')}</div>`; }
+  else if(pd.k==='jack') { const R=S.run, ice=E.iceOf(S,R.k), next=R.pos>0?ice[R.pos-1]:null;
+    title=next?'Keep going?':'Into the server?';
+    const ahead = next ? (next.rez?`Next: <b>${esc(cardOf(next.u).n)}</b> (active ${FWT[cardOf(next.u).t]}, strength ${cardOf(next.u).str}).`:`Next: a <b>face-down firewall</b>. If it’s armed and the Syndicate can pay (they have ${S.A.cred} credits), it activates when you reach it.`) : `Nothing stands between you and ${E.srvName(S,R.k)}. Continue to break in and access cards.`;
+    body=`${pathHTML()}<p>${ahead}</p><p class="sub">Jacking out ends the run safely, but you get nothing from it.</p>
+     <div class="actions"><button class="btn main" data-act="do" data-a="go">${next?'Approach the next firewall':'Break in'}</button><button class="btn alt" data-act="do" data-a="jack">Jack out</button></div>`; }
+  else if(pd.k==='enc') { title='Firewall!'; body=encounterHTML(); }
+  else if(pd.k==='acc') { title='Access'; body=accessHTML(); }
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="peek" aria-label="Close and look at the board">✕</button></div><h2 class="cp">${title}</h2>${body}
+    <div class="actions" ${canUndo()?'style="grid-template-columns:1fr auto"':''}><button class="btn alt" data-act="peek">${ic('eye')} Look at the board first</button>${canUndo()?`<button class="btn alt" data-act="undo" aria-label="Take back a move">${ic('undo')} Take back</button>`:''}</div></div></div>`;
+}
+function pathHTML(){
+  const R=S.run, ice=E.iceOf(S,R.k)||[]; if(!ice.length) return '';
+  const pd=S.pend[0];
+  const nodes=[...ice].map((I,p)=>({I,p})).reverse().map(({I,p})=>{ const done=p>=R.pos, cur=p===R.pos-1&&pd&&pd.k==='enc';
+    return `<span class="pn ${done?'done':''} ${cur?'cur':''}">${I.rez?esc(cardOf(I.u).n):'?'}</span>`; });
+  return `<div class="pathrow">${ic('ghost')}${nodes.join('<span>›</span>')}<span>›</span><span class="pn">${E.srvName(S,R.k)}</span></div>`;
+}
+function encounterHTML(){
+  const R=S.run, I=E.iceOf(S,R.k)[R.pos-1], f=cardOf(I.u), all=(1<<f.subs.length)-1, opts=E.breakers(S,I.u);
+  if(!ui.brk || ui.brk.fu!==I.u || ui.brk.v!==S.v){ const best=encOptions(I.u).find(o=>o.cost<=S.B.cred)||encOptions(I.u)[0]; ui.brk={fu:I.u,v:S.v,u:best?best.bu:null,m:all}; }
+  const b=ui.brk, n=b.m.toString(2).replace(/0/g,'').length, cost=b.u!=null&&n?E.breakCost(S,b.u,I.u,n):null;
+  const subs=f.subs.map((s,i)=>{ const on=!!(b.m&(1<<i));
+    return `<li class="${on&&b.u!=null?'on':''}">${b.u!=null?`<label><input type="checkbox" data-act="bsub" data-i="${i}" ${on?'checked':''}>`:''}${subIc(s)} <span>${SUBTXT(s)}</span>${b.u!=null?'</label>':''}</li>`; }).join('');
+  const bk=opts.map(u=>{ const c=cardOf(u), full=E.breakCost(S,u,I.u,f.subs.length), boost=Math.max(0,f.str-c.str);
+    return `<button class="${b.u===u?'on':''}" data-act="bpick" data-u="${u}"><span><b>${esc(c.n)}</b><br><span class="sub">str ${c.str}${boost?` → needs +${boost}`:''} · ${c.bc}¢ per subroutine</span></span><span class="cr">${ic('cred')}${full}</span></button>`; }).join('');
+  const fires=f.subs.filter((s,i)=>!(b.u!=null&&(b.m&(1<<i))));
+  const consequence = fires.length ? `Unbroken, these fire in order: ${fires.map(s=>SUBTXT(s).toLowerCase()).join(', then ')}.` : 'Everything is broken: you slip past cleanly.';
+  let coach='';
+  if(prefs.coach){ const best=encOptions(I.u)[0], ends=f.subs.some(s=>s[0]==='end');
+    coach = !opts.length ? `You have no breaker for ${FWT[f.t]}s. ${ends?'Letting it fire ends the run.':'Letting it fire hurts, but the run continues.'}`
+      : best.cost>S.B.cred ? `Breaking everything costs ${best.cost}, you have ${S.B.cred}. ${ends?'Break the non-“end the run” parts only if they hurt; the run will end anyway.':'Break what you can afford.'}`
+      : `Breaking all of it costs ${best.cost} of your ${S.B.cred} credits.`;
+    coach=`<p class="sub">${BOT.replace('class="bot"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${coach}</p>`; }
+  return `${pathHTML()}<div class="bigcard k-${f.t}"><div class="art">${glyph(f.t)}</div><div class="meta"><span class="kind">${FWT[f.t]} firewall</span><b class="cp" style="font-size:20px">${esc(f.n)}</b><span class="chips"><span class="chip">${ic('str')} strength ${f.str}</span></span></div></div>
+   <p class="sub">Subroutines${b.u!=null?' (tick the ones to break)':''}:</p><ul class="subs">${subs}</ul>
+   ${opts.length?`<p class="sub">Break with:</p><div class="bpick">${bk}</div>`:`<div class="box bad">None of your programs can break a ${FWT[f.t]}. Install a ${f.t==='wall'?'Sledgehammer':f.t==='lock'?'Lockpick':'Decoy'} or the Skeleton Key before facing it again.</div>`}
+   <p>${consequence}</p>${coach}
+   <div class="actions">${b.u!=null&&n?`<button class="btn main" data-act="dobrk" ${cost<=S.B.cred?'':'disabled'}>Break ${E.plural(n,'subroutine')} · ${E.plural(cost,'credit')}${cost>S.B.cred?`<small>you have ${S.B.cred}</small>`:''}</button>`:''}
+    <button class="btn ${b.u!=null&&n?'alt':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
+}
+function accessHTML(){
+  const R=S.run, u=R.acc[R.ai], c=cardOf(u), from=E.where(S,u), L=E.legal(S);
+  const fromTxt = from==='R'?'from the top of Research':from==='H'?'from the Boardroom (the Syndicate’s hand)':from==='X'?'from the Archive':'in '+E.srvName(S,from);
+  let btns='';
+  if(c.k==='project') btns=`<button class="btn main" data-act="do" data-a="take">${ic('pts')} Steal it · +${E.plural(c.pts,'point')}</button>`;
+  else { if(L.some(a=>a.t==='trash')) btns+=`<button class="btn danger" data-act="do" data-a="trash">${ic('trash')} Trash it · ${E.plural(c.trash,'credit')}</button>`;
+    btns+=`<button class="btn ${btns?'alt':'main'}" data-act="do" data-a="leave">Leave it</button>`; }
+  const note = c.k==='project' ? 'Projects you access are always stolen.' : c.k==='asset' ? (from==='X'?'Already in the Archive.':S.B.cred>=c.trash?`Trashing it costs ${c.trash}; it goes to the Archive.`:`You need ${c.trash} credits to trash it.`) : c.k==='fw'?'Firewalls you access do nothing to you here.':'Nothing to do with it; you just saw it.';
+  return `<p class="sub">Card ${R.ai+1} of ${R.acc.length}, ${fromTxt}.</p>${bigCardHTML(c)}<ul class="lines">${cardText(c).map(l=>`<li>${l}</li>`).join('')}</ul><p class="sub">${note}</p><div class="actions">${btns}</div>`;
+}
+function bigCardHTML(c, extra=''){
+  return `<div class="bigcard k-${kk(c)}"><div class="art">${glyph(kk(c))}</div><div class="meta"><span class="kind">${c.k==='fw'?FWT[c.t]+' firewall':KIND[c.k]} · ${SIDE[c.s]}</span><b class="cp" style="font-size:20px;line-height:1.1">${esc(c.n)}</b><span class="sub">${costLine(c)}</span>${c.k==='fw'?`<ul class="subs">${c.subs.map(s=>`<li>${subIc(s)} ${SUBTXT(s)}</li>`).join('')}</ul>`:''}${extra}</div></div>`;
+}
+function overHTML(){
+  const w=S.winner, how={points:'reached 7 points',flatline:'flatlined the Ghost with damage',drain:'outlasted the Syndicate: its Research ran dry'}[w.how];
+  const row=(l,a,b)=>`<tr><td>${l}</td><td data-count="${a}">${a}</td><td data-count="${b}">${b}</td></tr>`;
+  const listA=S.A.scored.map(u=>cardOf(u).n).join(', ')||'none', listB=S.B.scored.map(u=>cardOf(u).n).join(', ')||'none';
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="closeover" aria-label="Close">✕</button></div>
+   <div class="banner"><svg viewBox="0 0 110 80"><g transform="translate(31 8) scale(2)" style="color:${w.who==='A'?'#ffb648':'#3ee6ff'}">${w.who==='A'?SYM.syn:SYM.ghost}</g></svg>
+   <h2 class="cp">${nm(w.who)} wins!</h2><p class="sub">The ${sideNm(w.who)} ${how}.</p></div>
+   <table class="score"><tr><th></th><th>${nm('A')}<br><small class="sub">Syndicate</small></th><th>${nm('B')}<br><small class="sub">Ghost</small></th></tr>
+    ${row('Projects',S.A.scored.length,S.B.scored.length)}${row('Credits left',S.A.cred,S.B.cred)}${row('Turns played',Math.ceil(S.turn/2),Math.floor(S.turn/2))}
+    <tr class="tot"><td>Points</td><td data-count="${S.A.pts}">${S.A.pts}</td><td data-count="${S.B.pts}">${S.B.pts}</td></tr></table>
+   <p class="sub">Scored by the Syndicate: ${esc(listA)}.<br>Stolen by the Ghost: ${esc(listB)}.</p>
+   <div class="actions"><button class="btn main" data-act="rematch" data-swap="1">Rematch, swap sides</button><button class="btn alt" data-act="rematch">Rematch, same sides</button><button class="btn alt" data-act="closeover">Look at the board</button></div></div></div>`;
+}
+
+// ---------- sheets ----------
+function sheetHTML(){
+  const s=ui.sheet; let h='';
+  const X='<div class="sx"><button class="close" data-act="close" aria-label="Close">✕</button></div>';
+  if(s.k==='card') h=cardSheet(s.u);
+  else if(s.k==='srv') h=srvSheet(s.k2);
+  else if(s.k==='runpick') h=runPickSheet(s.u);
+  else if(s.k==='install') h=installSheet(s.u);
+  else if(s.k==='stripinfo') h=stripSheet(s.w);
+  else if(s.k==='statinfo') h=statSheet(s.s);
+  else if(s.k==='menu') h=menuHTML();
+  else if(s.k==='rules') h=rulesHTML();
+  else if(s.k==='primer') h=primerHTML(s.n||0);
+  else if(s.k==='log') h=`<h2 class="cp">Game log</h2><div>${S.log.slice().reverse().map(l=>`<p style="border-bottom:1px solid var(--line);padding-bottom:6px;margin:6px 0"><span class="sub">T${Math.ceil((l.n||1)/2)}</span> ${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</p>`).join('')}</div>`;
+  else if(s.k==='pile') h=pileSheet(s.p);
+  else if(s.k==='link') h=linkSheet();
+  else if(s.k==='listen') h=listenSheet();
+  else if(s.k==='upgrade') h=upgradeSheet();
+  else if(s.k==='undo') h=`<h2 class="cp">Take back a move?</h2><p>This undoes the last move: <b>${esc(lastMoveLabel())}</b></p><p class="sub">${isNet()?'The other phone updates right away. ':''}Random results (draws, damage) come out the same if you repeat it.</p><div class="actions"><button class="btn main" data-act="undook">${ic('undo')} Take it back</button><button class="btn alt" data-act="close">Never mind</button></div>`;
+  else if(s.k==='confirm') h=`<h2 class="cp">${s.title}</h2><p>${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
+  const back = s.back ? `<button class="pill ghost" data-act="back" style="margin-bottom:8px">← Back</button>` : '';
+  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${X}${back}${h}</div></div>`;
+}
+function lastMoveLabel(){ const l=[...S.log].reverse().find(x=>x.v===S.v && x.t!=='takes back a move.')||S.log[S.log.length-1]; return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move'; }
+function locate(u){
+  if(u>=30){ if(S.B.hand.includes(u)) return {z:'hand',w:'B'}; const x=S.B.rig.find(y=>y.u===u); if(x) return {z:'rig',x}; if(S.B.heap.includes(u)) return {z:'heap'}; if(S.B.deck.includes(u)) return {z:'deck'}; return {z:'?'}; }
+  if(S.A.hand.includes(u)) return {z:'hand',w:'A'}; if(S.A.arch.includes(u)) return {z:'arch'}; if(S.A.scored.includes(u)) return {z:'scoredA'}; if(S.B.scored.includes(u)) return {z:'scoredB'};
+  for(const k of E.servers(S)){ const ice=E.iceOf(S,k); const p=ice.findIndex(I=>I.u===u); if(p>=0) return {z:'ice',k,p,I:ice[p]}; const st=E.site(S,k); if(st&&st.root&&st.root.u===u) return {z:'root',k,r:st.root}; }
+  return {z:'deck'};
+}
+function cardSheet(u){
+  const c=cardOf(u), loc=locate(u), mine=canAct()&&!S.pend.length, a=actorNow(), L=leg();
+  const hidden = (loc.z==='hand' && !sees(loc.w)) || ((loc.z==='ice'||loc.z==='root') && !(loc.I||loc.r).rez && !sees('A'));
+  if(hidden){
+    if(loc.z==='ice') return `<h2 class="cp">Face-down firewall</h2><p>The Syndicate installed a firewall here but hasn’t activated it. When you run past it, it activates automatically if the Syndicate armed it and can pay its cost (they have <b>${S.A.cred}</b> credits). If they can’t or won’t, you slip past it.</p>${runBtnFor(loc.k)}`;
+    const r=loc.r; return `<h2 class="cp">Face-down card</h2><p>Could be a <b>project</b> (worth points, steal it!), an <b>asset</b> (income you can trash) or a <b>Honeypot Server</b> trap.</p>${r.prog?`<div class="box bad">${ic('adv')} <b>${E.plural(r.prog,'progress counter')}</b>. Projects get advanced to be scored… but a Honeypot with ${r.prog} counter${r.prog>1?'s':''} would deal ${2*r.prog} damage.</div>`:''}${runBtnFor(loc.k)}`;
+  }
+  let extra='', acts='';
+  const where = {hand:`In ${nm(loc.w)}’s hand`, rig:'Installed in the Ghost’s rig', heap:'In the Ghost’s heap', arch:'In the Archive', scoredA:'Scored by the Syndicate', scoredB:'Stolen by the Ghost', ice:`Firewall on ${loc.k?E.srvName(S,loc.k):''}${loc.I&&!loc.I.rez?' (face-down)':''}`, root:`Installed in ${loc.k?E.srvName(S,loc.k):''}${loc.r&&!loc.r.rez&&c.k==='asset'&&!c.adv?' (face-down, dormant)':''}`, deck:'In a deck'}[loc.z]||'';
+  if(loc.z==='hand' && mine && a===loc.w){
+    if(a==='A'){
+      if(c.k==='op'){ const ok=L.some(x=>x.t==='op'&&x.u===u); acts=`<button class="btn syn" data-act="doop" data-u="${u}" ${ok?'':'disabled'}>Play it · ${E.plural(c.cost,'credit')}${ok?'':`<small>${S.A.cred<c.cost?'not enough credits':c.needRun?'the Ghost had no successful run last turn':'the Ghost has no tags'}</small>`}</button>`; }
+      else acts=`<button class="btn syn" data-act="install" data-u="${u}">Install…<small>1 action${c.k==='fw'?' · costs 1 credit per firewall already on that server':''}</small></button>`;
+    } else {
+      if(c.k==='event'){ const why=E.eventOK(S,u);
+        acts = c.run==='any' ? `<button class="btn main" data-act="runpick" data-u="${u}" ${why?'disabled':''}>Play it: pick a server · ${E.plural(c.cost,'credit')}${why?`<small>${why}</small>`:''}</button>`
+          : `<button class="btn main" data-act="doev" data-u="${u}" ${why?'disabled':''}>Play it · ${E.plural(c.cost,'credit')}${c.extra?' · 3 actions':''}${why?`<small>${why}</small>`:''}</button>`;
+        if(c.run && c.run!=='any') extra+=pathBox(c.run); }
+      else { const why=E.ghostInstallOK(S,u); acts=`<button class="btn main" data-act="ginstall" data-u="${u}" ${why?'disabled':''}>Install · ${E.plural(c.cost,'credit')}${why?`<small>${why}${why==='Not enough memory'?` (${E.memUsed(S)}/${E.memMax(S)} used)`:''}</small>`:''}</button>`; }
+    }
+  }
+  if(loc.z==='root'){ const r=loc.r;
+    if(r.prog) extra+=`<div class="box">${ic('adv')} ${E.plural(r.prog,'progress counter')}${c.k==='project'?` of ${c.req} needed`:''}.</div>`;
+    if(r.rez&&c.load) extra+=`<div class="box">${E.plural(r.cred,'credit')} left on it.</div>`;
+    if(mine && a==='A'){
+      if(c.k==='project'||c.adv){ const ok=L.some(x=>x.t==='adv'&&x.s===loc.k); acts+=`<button class="btn syn" data-act="doadv" data-k="${loc.k}" ${ok?'':'disabled'}>Advance · 1 action + 1 credit${c.k==='project'&&r.prog+1>=c.req?'<small>this scores it!</small>':''}</button>`; }
+      if(c.k==='asset'&&!c.adv&&!r.rez){ const ok=S.A.cred>=c.rez; acts+=`<button class="btn syn" data-act="dorez" data-k="${loc.k}" data-p="r" ${ok?'':'disabled'}>Activate · ${E.plural(c.rez,'credit')}<small>free action</small></button>`; }
+    }
+    if(viewSeat()==='B'||S.cur==='B') acts+=runBtnFor(loc.k,true);
+  }
+  if(loc.z==='ice'){ const I=loc.I;
+    if(!I.rez && sees('A')) extra+=`<div class="box ${I.arm?'good':'bad'}">${I.arm?`<b>Armed:</b> activates automatically when the Ghost reaches it, if you have ${c.rez} credits then.`:'<b>On hold:</b> stays dormant even if the Ghost reaches it (saving your credits).'}</div>`;
+    if(mine && a==='A' && !I.rez){ acts+=`<button class="btn alt" data-act="doarm" data-k="${loc.k}" data-p="${loc.p}">${I.arm?'Put on hold (don’t auto-activate)':'Arm it (auto-activate on a run)'}<small>free, and the Ghost can’t see this</small></button>
+      <button class="btn syn" data-act="dorez" data-k="${loc.k}" data-p="${loc.p}" ${S.A.cred>=c.rez?'':'disabled'}>Activate now · ${E.plural(c.rez,'credit')}<small>reveals it; usually better to wait for a run</small></button>`; }
+    if(I.rez && viewSeat()==='B'){ const o=encOptions(u); extra+=`<div class="box info">${o.length?`Your cheapest way through: <b>${esc(cardOf(o[0].bu).n)}</b> for ${E.plural(o[0].cost,'credit')}.`:`You have no breaker for ${FWT[c.t]}s yet.`}</div>`; }
+  }
+  if(loc.z==='rig' && mine && a==='A' && c.k==='contact'){ const ok=L.some(x=>x.t==='trashc'&&x.u===u); acts+=`<button class="btn danger" data-act="dotrashc" data-u="${u}" ${ok?'':'disabled'}>Trash it · 1 action + 2 credits${ok?'':`<small>${S.B.tags?'need 2 credits':'only while the Ghost is tagged'}</small>`}</button>`; }
+  if(loc.z==='rig' && c.load) extra+=`<div class="box">${E.plural(loc.x.cred,'credit')} left on it.</div>`;
+  return `${bigCardHTML(c)}<p class="sub">${where}</p><ul class="lines">${cardText(c).map(l=>`<li>${l}</li>`).join('')}</ul>${extra}${acts?`<div class="actions">${acts}</div>`:''}`;
+}
+function pathBox(k){
+  const p=pathInfo(k);
+  if(!p.n) return `<div class="box good">${E.srvName(S,k)} has no firewall: you walk straight in.</div>`;
+  const items=p.list.map(x=>x.known?(x.cost!=null?`${esc(x.c.n)} (${x.cost}¢ to break)`:`${esc(x.c.n)} (${x.hurts?'no breaker, but it won’t stop you':'no breaker: it will stop you'})`):'a face-down firewall');
+  return `<div class="box ${p.blocked?'bad':'info'}">In the way, outermost first: ${items.join(' → ')}.${p.unknown?` Face-down ones may activate if the Syndicate can pay (they have ${S.A.cred}).`:''}</div>`;
+}
+function runBtnFor(k, small){
+  if(!(canAct()&&actorNow()==='B'&&!S.pend.length&&S.clicks>=1)) return '';
+  return `${small?'':pathBox(k)}<div class="actions"><button class="btn main" data-act="dorun" data-k="${k}">${ic('run')} Run ${E.srvName(S,k)} · 1 action</button></div>`;
+}
+function srvSheet(k){
+  const st=E.site(S,k), ice=E.iceOf(S,k);
+  const what = k==='R'?`<b>Research</b> is the Syndicate’s deck (${S.A.deck.length} cards). A successful run lets the Ghost look at the top card (more with Deep Probe or Data Dive). If the Syndicate must draw from an empty Research, the Ghost wins.`
+    : k==='H'?`<b>The Boardroom</b> is the Syndicate’s hand (${S.A.hand.length} cards). A successful run shows the Ghost a random card from it.`
+    : k==='X'?`<b>The Archive</b> is the Syndicate’s discard pile (${S.A.arch.length} cards, face-up). A successful run lets the Ghost see every card in it and steal any projects there.`
+    : `<b>${E.srvName(S,k)}</b> is a remote server. It holds ${st.root?'one face-down card':'nothing yet'}${st.root&&st.root.prog?` with ${E.plural(st.root.prog,'progress counter')}`:''}. Projects and assets live in sites like this.`;
+  const syn = canAct()&&actorNow()==='A'&&!S.pend.length;
+  let h=`<h2 class="cp">${E.srvName(S,k)}</h2><p>${what}</p><p class="sub">${ice.length?E.plural(ice.length,'firewall')+' protect'+(ice.length===1?'s':'')+' it. The Ghost meets the outermost (top) one first.':'No firewalls protect it.'}</p>`;
+  if(k==='X' && S.A.arch.length) h+=`<div class="actions"><button class="btn alt" data-act="pile" data-p="X">See the Archive</button></div>`;
+  if(syn) h+=`<p class="sub">To protect it, tap a firewall in your hand and choose Install.</p>`;
+  h+=runBtnFor(k);
+  return h;
+}
+function runPickSheet(evu){
+  const c=evu!=null?cardOf(evu):null;
+  return `<h2 class="cp">${c?esc(c.n)+': pick a server':'Run which server?'}</h2><p class="sub">${c?esc(c.d):'A run costs 1 action. You pass the firewalls from the outside in, then access what’s inside.'}</p>
+   <div class="srvpick">${E.servers(S).map(k=>{ const p=pathInfo(k), st=E.site(S,k);
+     const inside = k==='R'?`${S.A.deck.length} cards`:k==='H'?`${S.A.hand.length} cards`:k==='X'?`${S.A.arch.length} face-up`:st.root?(st.root.prog?`card with ${st.root.prog} progress`:'face-down card'):'empty';
+     return `<button data-act="${c?'doevk':'dorun'}" data-k="${k}" ${c?`data-u="${evu}"`:''}><b>${E.srvName(S,k)}</b><span>${inside}<br>${p.n?`${E.plural(p.n,'firewall')}${p.known?` · ~${p.known}¢ known`:''}${p.blocked?' · <span style="color:var(--bad)">blocked</span>':''}`:'unguarded'}</span></button>`; }).join('')}</div>`;
+}
+function installSheet(u){
+  const c=cardOf(u), targets=[...E.servers(S),'n'].filter(k=>E.installCost(S,u,k)!=null);
+  return `<h2 class="cp">Install ${esc(c.n)}</h2><p class="sub">${c.k==='fw'?'Firewalls go in front of a server. Installing costs 1 credit for each firewall already there; activating it later costs '+c.rez+'.':'Projects and assets go into a remote site, face-down. A site holds one card; installing over one trashes the old card.'} It goes in face-down, so the Ghost can’t tell what it is.</p>
+   <div class="srvpick">${targets.map(k=>{ const cost=E.installCost(S,u,k), st=k==='n'?null:E.site(S,k), ok=S.A.cred>=cost;
+     const info = k==='n'?'start a new remote site':c.k==='fw'?`${E.plural(E.iceOf(S,k).length,'firewall')} there`:st.root?`<span style="color:var(--bad)">replaces ${esc(cardOf(st.root.u).n)}</span>`:`empty · ${E.plural(st.ice.length,'firewall')}`;
+     return `<button data-act="doinstall" data-u="${u}" data-k="${k}" ${ok?'':'disabled'}><b>${k==='n'?'New site':E.srvName(S,k)}</b><span>${info}<br>${cost?E.plural(cost,'credit'):'free'}</span></button>`; }).join('')}</div>`;
+}
+function stripSheet(w){
+  const p=S[w];
+  let h=`<h2 class="cp">${nm(w)} · ${sideNm(w)}</h2>`;
+  if(w==='A') h+=`<ul class="lines"><li><b>${p.cred}</b> credits: spent to install, advance and activate cards.</li><li><b>${p.hand.length}</b> cards in hand (the Boardroom), <b>${p.deck.length}</b> in Research.</li><li><b>${p.pts}</b> of 7 points. Scored: ${p.scored.map(u=>esc(cardOf(u).n)).join(', ')||'none'}.</li><li>3 actions per turn, and draws 1 card automatically at the start of each turn.</li></ul>`;
+  else h+=`<ul class="lines"><li><b>${p.cred}</b> credits: spent on programs, events and breaking firewalls.</li><li><b>${p.hand.length}</b> cards in hand. Damage makes you discard at random; damage bigger than your hand <b>flatlines</b> you (you lose).</li><li><b>${p.tags}</b> tag${p.tags===1?'':'s'}. While tagged, the Syndicate can trash your contacts (1 action + 2 credits each), and Kill Switch becomes playable. Remove one for 1 action + 2 credits.</li><li><b>${p.pts}</b> of 7 points. Stolen: ${p.scored.map(u=>esc(cardOf(u).n)).join(', ')||'none'}.</li><li>Memory ${E.memUsed(S)}/${E.memMax(S)}. 4 actions per turn; no automatic draw.</li></ul><div class="actions"><button class="btn alt" data-act="pile" data-p="heap">See the heap (${p.heap.length})</button></div>`;
+  if(!prefs.hide && !isNet() || sees(w)) h+=`<h3 class="cp">Hand</h3><div class="clist">${p.hand.map(u=>`<button class="citem k-${kk(cardOf(u))}" data-act="card" data-u="${u}"><b>${esc(cardOf(u).n)}</b><span class="e">${KIND[cardOf(u).k]}</span></button>`).join('')||'<p>Empty.</p>'}</div>`;
+  return h;
+}
+function statSheet(s){ if(s==='mem') return `<h2 class="cp">Memory</h2><p>Each program uses memory. The Ghost has 4 (Coolant Rig adds 2). Gear and contacts don’t use any. You can’t install a program without room for it.</p><p class="sub">In use: ${E.memUsed(S)} of ${E.memMax(S)}.</p>`; return ''; }
+function pileSheet(p){ const list=p==='X'?S.A.arch:S.B.heap;
+  return `<h2 class="cp">${p==='X'?'Archive':'Ghost’s heap'}</h2><p class="sub">${p==='X'?'The Syndicate’s discard pile. Face-up; the Ghost steals any projects here with a successful Archive run.':'Cards the Ghost played, discarded or lost to damage.'}</p><div class="clist">${list.slice().reverse().map(u=>`<button class="citem k-${kk(cardOf(u))}" data-act="card" data-u="${u}"><b>${esc(cardOf(u).n)}</b><span class="e">${KIND[cardOf(u).k]}</span></button>`).join('')||'<p>Empty.</p>'}</div>`; }
+function menuHTML(){
+  const net=isNet();
+  let link='';
+  if(!net) link=`<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn main" data-act="upgrade">Play on two phones…</button></div>`;
+  else {
+    link=`<p class="sub">Code <span class="code">${G.gid}</span> · you are <b>${nm(G.mySeat)}</b> (${sideNm(G.mySeat)}) · ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection, sound & alerts…</button>`;
+    if(watching()) link+=`<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
+    else if(G.oneSeat) link+=`<button class="btn main" data-act="twophones">Switch back to two phones</button>`;
+    else link+=`<button class="btn alt" data-act="onephone">Switch to one phone<small>this phone plays both sides; the other watches</small></button>`;
+    link+='</div>';
+  }
+  return `<h2 class="cp">Menu</h2><h3 class="cp">Phones</h3>${link}
+   <h3 class="cp">Help</h3>
+   <div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach?'on':''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
+   <div class="row"><span>Hide the other side’s cards<br><small class="sub">One phone: turn off to play open-handed while learning</small></span><button class="switch ${prefs.hide?'on':''}" data-act="pref" data-p="hide" aria-label="Hide cards"></button></div>
+   <div class="row"><span>“Pass the phone” screen</span><button class="switch ${prefs.gate?'on':''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
+   <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash?'on':''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
+   <div class="row"><span>Between-turn recap<br><small class="sub">What the last turn changed for each side</small></span><button class="switch ${prefs.recap?'on':''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
+   <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
+   ${net?'':`<h3 class="cp">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Syndicate player name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Ghost player name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
+   <div class="actions"><button class="btn alt" data-act="rules">Rules, cards & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
+   <button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="askrematch">New game, same players</button></div>`;
+}
+function linkSheet(){
+  if(!isNet()) return `<h2 class="cp">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn main" data-act="upgrade">Play on two phones…</button></div>`;
+  const snd=SND.available();
+  return `<h2 class="cp">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> · you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b></p>
+   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
+   <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet?'on':''}" data-act="tnet" aria-label="Internet"></button></div>
+   ${alertsHTML()}
+   ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
+   <details class="adv"><summary>Sound settings & diagnostics</summary>
+   <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
+   <select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="${k}" ${SND.opt.proto===k?'selected':''}>${l}</option>`).join('')}</select>
+   <label class="sub" for="svol" style="display:block;margin-top:10px">Chirp volume</label><input type="range" id="svol" min="5" max="100" step="5" value="${SND.opt.vol}">
+   <div class="meter"><i id="lvl"></i></div>
+   <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started?'':'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started&&G.net.sound?'':'disabled'}>Resend by sound</button></div>
+   <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started&&G.net.sound?'':'disabled'}>Send the whole game by sound</button>
+   <p class="diag" id="diag">${esc(SND.diag(' · move #'+G.moves.length))}</p></details>`:''}
+   <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
+   <p class="sub">After a long break (the relay keeps moves about 12 hours), tap Resend everything on either phone.</p>`;
+}
+function alertsHTML(home){
+  const on=prefs.alerts, oth=!home&&G&&G.mySeat&&G.role!=='local'?(G.alertIds||{})[opp(G.mySeat)]:undefined;
+  const othLine = home||!G||G.role==='local'||!G.mySeat ? '' : oth ? ` · ${esc(G.names[opp(G.mySeat)])}’s alerts are on` : '';
+  return `<div class="row"><span><b>Turn alerts</b><br><small class="sub">A push from the ntfy app when it’s your turn${othLine}. Applies to every game on this phone.</small></span><button class="switch ${on?'on':''}" data-act="talert" aria-label="Turn alerts"></button></div>
+   ${on?`<div class="alertbox"><p class="sub" style="margin:0">In the free <b>ntfy</b> app, subscribe to <span class="code" style="font-size:14px;user-select:all;white-space:nowrap">${ALERT.topic(alertId())}</span> (server ntfy.sh). The other phone sends the alert when it passes the turn to you, so it needs Internet on.</p>
+   <div class="actions" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px"><button class="btn alt" data-act="acopy">Copy</button><a class="btn alt" href="${ALERT.BASE}/${ALERT.topic(alertId())}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Open</a><button class="btn alt" data-act="atest">Test</button></div></div>`:''}`;
+}
+function netLine(){ if(!G||!G.net.internet) return 'Off'; const st=NET.status; return (st==='online'?'Connected to the relay':st==='connecting'?'Connecting…':st==='off'?'Off':'Reconnecting…')+(NET.pending?` · ${NET.pending} waiting to send`:'')+(NET.lastErr?' · '+NET.lastErr:''); }
+function listenSheet(){
+  return `<h2 class="cp">Listening for an invite…</h2><p>On the other phone, tap <b>Host by sound</b> (or <b>Resend by sound</b> in its Connection menu). Hold the phones close, speaker toward microphone.</p>
+   <div class="meter"><i id="lvl"></i></div><p class="diag" id="diag">${esc(SND.diag())}</p>
+   <label class="sub" for="sproto">Sound mode for my replies</label><select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="${k}" ${SND.opt.proto===k?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="actions"><button class="btn alt" data-act="joinsndcancel">Cancel</button></div>`;
+}
+function upgradeSheet(){
+  const snd=SND.available(), seatSel=ui.upSeat||'A', via=ui.upVia||'internet';
+  return `<h2 class="cp">Play on two phones</h2><p class="sub">This phone becomes the host. The other phone joins and catches up on every move so far.</p>
+   <h3 class="cp">Who is holding this phone?</h3><div class="seg"><button data-act="upseat" data-s="A" class="${seatSel==='A'?'on':''}">${nm('A')} (Syndicate)</button><button data-act="upseat" data-s="B" class="${seatSel==='B'?'on':''}">${nm('B')} (Ghost)</button></div>
+   <h3 class="cp">Connect by</h3><div class="seg" style="grid-template-columns:repeat(${snd?3:1},1fr)"><button data-act="upvia" data-v="internet" class="${via==='internet'?'on':''}">Internet</button>${snd?`<button data-act="upvia" data-v="sound" class="${via==='sound'?'on':''}">Sound</button><button data-act="upvia" data-v="both" class="${via==='both'?'on':''}">Both</button>`:''}</div>
+   <div class="actions"><button class="btn main" data-act="upgo">Start hosting</button></div>`;
+}
+function rulesHTML(){
+  const g=(a,b)=>`<span>${a}</span><span>${b}</span>`;
+  const cl=side=>Object.values(C).filter(c=>c.s===side).filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i).map(c=>{ const n=E.DECK[side].filter(x=>x===c.id).length;
+    return `<p><b class="k-${kk(c)}" style="color:var(--kc)">${esc(c.n)}</b> <span class="sub">×${n} · ${c.k==='fw'?FWT[c.t]+' firewall':KIND[c.k]} · ${costLine(c)}</span><br>${c.k==='fw'?c.subs.map(SUBTXT).join(' · '):cardText(c).join(' ')}</p>`; }).join('');
+  return `<h2 class="cp">How to play</h2><p class="sub">An asymmetric duel: one player is the Syndicate, the other is the Ghost. Each has a fixed 30-card deck.</p>
+  <details open><summary>Winning</summary><ul class="lines"><li>First to <b>7 points</b> wins. The Syndicate scores projects; the Ghost steals them.</li><li>The <b>Syndicate</b> also wins if the Ghost is <b>flatlined</b>: dealt more damage than the cards in their hand.</li><li>The <b>Ghost</b> also wins if the Syndicate has to draw from an empty Research.</li></ul></details>
+  <details><summary>Turns and actions</summary><p>The Syndicate goes first. Turns alternate.</p><ul class="lines"><li><b>Syndicate:</b> 3 actions. Draws 1 card for free at the start of each turn. Actions: take 1 credit · draw · install a card · play an operation · advance a card (1 credit). Activating cards is free (just credits).</li><li><b>Ghost:</b> 4 actions. Actions: take 1 credit · draw · install a program, gear or contact · play an event · run a server · remove a tag (2 credits).</li><li>Hand limit 5 at the end of your own turn.</li><li>Income from active cards (Bond Issue, Fixer…) arrives automatically at the start of your turn; the recap and log show it.</li></ul></details>
+  <details><summary>The Syndicate’s network</summary><ul class="lines"><li><b>Research</b> = the deck · <b>Boardroom</b> = the hand · <b>Archive</b> = the face-up discard pile. These three always exist.</li><li><b>Sites</b> are remote servers you create (up to 5). Each holds one project or asset, face-down.</li><li><b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there. They start face-down and dormant.</li><li><b>Armed</b> firewalls activate automatically when the Ghost reaches them, if you can pay their activation cost at that moment. Put one <b>on hold</b> to keep your credits.</li><li><b>Advance</b> a project (1 action + 1 credit) until it reaches its requirement: it scores at once.</li></ul></details>
+  <details><summary>Runs, step by step</summary><ol class="lines"><li>The Ghost picks a server (1 action).</li><li>They approach its firewalls one at a time, outermost (top) first. A dormant one activates now if armed and affordable; otherwise they slip past it.</li><li><b>Active firewall:</b> the Ghost may use a matching breaker to break subroutines: first pay to raise its strength to the firewall’s, then pay per subroutine. Unbroken subroutines fire in order. “End the run” stops everything.</li><li>After each firewall, the Ghost chooses: keep going or jack out.</li><li>Past them all, the run succeeds: <b>access</b>. Research: top card. Boardroom: a random card. Archive: every card. Site: its card.</li><li>Accessed <b>projects are stolen</b> for their points. Accessed <b>assets</b> can be trashed by paying their trash cost. Everything else is just seen.</li></ol></details>
+  <details><summary>Breakers and firewall types</summary><ul class="lines"><li><b>Wall</b> (Brick, Rampart): broken by Sledgehammer.</li><li><b>Lock</b> (Cipher Lock, Tollgate): broken by Lockpick.</li><li><b>Hunter</b> (Snare, Reaper): broken by Decoy.</li><li><b>Skeleton Key</b> breaks any type, but costs more per use.</li><li>Strength boosts last only for the current firewall.</li></ul></details>
+  <details><summary>Tags and damage</summary><ul class="lines"><li><b>Tags</b> come from Snare and Manhunt. While the Ghost has a tag, the Syndicate can trash Ghost contacts (1 action + 2 credits each) and play Kill Switch. The Ghost removes a tag with 1 action + 2 credits (or Lay Low).</li><li><b>Damage</b> discards random cards from the Ghost’s hand. If damage is greater than the cards in hand, the Ghost is flatlined. Insulated Suit stops the first point each turn.</li><li><b>Honeypot Server</b>: a trap that looks like a project. Accessing it deals 2 damage per progress counter on it.</li></ul></details>
+  <details><summary>Syndicate cards</summary>${cl('A')}</details>
+  <details><summary>Ghost cards</summary>${cl('B')}</details>
+  <details><summary>Icon guide</summary><div class="glossary">${g(ic('cred'),'Credits')}${g(ic('click'),'Actions')}${g(ic('adv'),'Progress counters (advancing)')}${g(ic('str'),'Strength')}${g(ic('pts'),'Points (first to 7)')}${g(ic('tag'),'Tag')}${g(ic('dmg'),'Damage')}${g(ic('mem'),'Memory')}${g(ic('end'),'Subroutine: end the run')}${g(ic('lose'),'Subroutine: Ghost loses credits')}${g(ic('trash'),'Trash')}${g(ic('run'),'Run')}${g(`<span style="color:var(--k-wall)">${ic('wall')}</span>`,'Wall firewall')}${g(`<span style="color:var(--k-lock)">${ic('lock')}</span>`,'Lock firewall')}${g(`<span style="color:var(--k-hunter)">${ic('hunter')}</span>`,'Hunter firewall')}${g(`<span style="color:var(--k-project)">${ic('project')}</span>`,'Project')}${g(`<span style="color:var(--k-asset)">${ic('asset')}</span>`,'Asset')}${g(`<span style="color:var(--k-op)">${ic('op')}</span>`,'Operation')}${g(`<span style="color:var(--k-prog)">${ic('prog')}</span>`,'Program')}${g(`<span style="color:var(--k-gear)">${ic('gear')}</span>`,'Gear')}${g(`<span style="color:var(--k-contact)">${ic('contact')}</span>`,'Contact')}${g(`<span style="color:var(--k-event)">${ic('event')}</span>`,'Event')}${g('<span class="fw down" style="display:inline-block;width:40px;height:22px"></span>','Face-down card')}${g('<b style="color:var(--ok)">ARMED</b> / <b style="color:var(--mag)">HOLD</b>','(Syndicate only) whether a dormant firewall auto-activates')}</div></details>`;
+}
+const PRIMER=[
+ ['Two very different sides','One of you is the <b>Syndicate</b>, a corporation guarding secret projects. The other is the <b>Ghost</b>, a hacker breaking in to steal them. First to <b>7 points</b> wins.'],
+ ['The Syndicate builds','3 actions a turn. Install <b>projects</b> face-down in remote <b>sites</b>, stack <b>firewalls</b> in front of them, then <b>advance</b> projects (1 action + 1 credit each). When a project reaches its number, it scores.'],
+ ['The Ghost runs','4 actions a turn. Install <b>breaker programs</b>, then <b>run</b> a server: pass its firewalls one by one, and if you get through, <b>access</b> what’s inside. Projects you access are stolen for points.'],
+ ['Firewalls and breakers','Firewalls start face-down. When the Ghost reaches one, it activates if the Syndicate can pay. Each has <b>subroutines</b> (end the run, damage, tags…). A matching breaker (Wall, Lock or Hunter) pays credits to break them.'],
+ ['Bluffing','Every installed Syndicate card is face-down. Is that site with 2 progress counters a project about to score… or a <b>Honeypot</b> trap? The Ghost has to decide.'],
+ ['Other ways to win','The Syndicate wins by <b>flatlining</b> the Ghost (more damage than cards in hand). The Ghost wins if the Syndicate runs out of cards to draw.'],
+ ['The coach has your back','Keep the coach on: it explains each situation, prices runs for you and suggests moves. Tap anything on the board for details.']];
+function primerHTML(n){ const [t,p]=PRIMER[n];
+  return `<div style="text-align:center">${BOT.replace('class="bot"','style="width:64px;height:64px"')}</div><h2 class="cp" style="text-align:center;padding:0">${t}</h2><p style="font-size:17px">${p}</p><p class="sub" style="text-align:center">${n+1} / ${PRIMER.length}</p>
+   <div class="actions">${n<PRIMER.length-1?`<button class="btn main" data-act="primer" data-n="${n+1}">Next</button>`:`<button class="btn main" data-act="close">Let’s play</button>`}${n>0?`<button class="btn alt" data-act="primer" data-n="${n-1}">Back</button>`:''}</div>`; }
+
+// ---------- one-time tips ----------
+const TIPS = {
+  run:['Your first run','You pass firewalls from the outside in. After each, you choose to continue or jack out. Get through them all to access the server.'],
+  rez:['A firewall woke up','The Syndicate paid to activate it as the Ghost arrived. From now on everyone can see what it is.'],
+  slip:['Dormant firewall','It stayed face-down (the Syndicate couldn’t pay, or put it on hold), so the Ghost slipped right past.'],
+  steal:['Stolen!','Any project the Ghost accesses is stolen for its points, even straight from the Syndicate’s hand or deck.'],
+  score:['Project scored','It reached its advancement number, so it scored immediately.'],
+  tag:['Tagged','While the Ghost has a tag, the Syndicate can spend 1 action + 2 credits to trash a Ghost contact, and Kill Switch can be played. Removing a tag costs the Ghost 1 action + 2 credits.'],
+  dmg:['Damage','Each point of damage discards a random card from the Ghost’s hand. More damage than cards in hand means flatline: the Syndicate wins.'],
+  trap:['It was a trap','Honeypot Servers deal 2 damage per progress counter. Progress counters don’t always mean a project.'],
+  install:['Face-down','Installed Syndicate cards stay face-down. The Ghost only sees how many there are and their progress counters.'],
+  income:['Automatic income','Active cards pay out at the start of their owner’s turn. The recap and log show exactly what arrived.'],
+  disc:['Hand limit','At the end of your turn, discard down to 5 cards.'],
+  bypass:['Bypassed','Blitz Run skips the first active firewall you meet, without breaking it.'],
+};
+function tip(k){ if(!prefs.coach || prefs.seen[k] || !TIPS[k] || quiet()) return; prefs.seen[k]=1; savePrefs(); ui.toastQ.push({t:TIPS[k][0],p:TIPS[k][1]}); }
+
+// ---------- between-turn recap ----------
+let recapTimer=null;
+function computeRecap(B,N){
+  if(!B || B.id!==N.id || N.turn===B.turn) return null;
+  const head=N.log.filter(l=>l.v>B.v).filter(l=>!/^starts /.test(l.t)).slice(-7);
+  const players=['A','B'].map(w=>{
+    const a=B[w], b=N[w], chips=[];
+    const dc=b.cred-a.cred; if(dc) chips.push(`<span class="rc ${dc>0?'good':'bad'}">${ic('cred')} ${dc>0?'+':'−'}${Math.abs(dc)} credits</span>`);
+    const dh=b.hand.length-a.hand.length; if(dh) chips.push(`<span class="rc">${ic('hand')} ${dh>0?'+':'−'}${Math.abs(dh)} in hand</span>`);
+    const dp=b.pts-a.pts; if(dp) chips.push(`<span class="rc gold">${ic('pts')} +${dp} point${dp>1?'s':''}</span>`);
+    if(w==='B'){ const dt=b.tags-a.tags; if(dt) chips.push(`<span class="rc ${dt>0?'bad':'good'}">${ic('tag')} ${dt>0?'+':'−'}${Math.abs(dt)} tag${Math.abs(dt)>1?'s':''}</span>`);
+      const ni=b.rig.filter(x=>!a.rig.some(y=>y.u===x.u)); ni.forEach(x=>chips.push(`<span class="rc good">${ic(kk(cardOf(x.u)))} ${esc(cardOf(x.u).n)}</span>`));
+      const lost=a.rig.filter(x=>!b.rig.some(y=>y.u===x.u)); lost.forEach(x=>chips.push(`<span class="rc bad">${ic('trash')} lost ${esc(cardOf(x.u).n)}</span>`)); }
+    else { const cnt=s=>s.sites.reduce((n,x)=>n+x.ice.length+(x.root?1:0),0)+['R','H','X'].reduce((n,k)=>n+s.srv[k].length,0);
+      const di=cnt(N)-cnt(B); if(di>0) chips.push(`<span class="rc">${ic('wall')} +${di} installed</span>`); }
+    return {w,chips};
+  });
+  return {head, players, v:N.v, turn:N.turn};
+}
+function recapHTML(r, inGate){
+  const ps=r.players.filter(p=>p.chips.length);
+  return `<div class="${inGate?'recap ingate':'recap'}" ${inGate?'':'data-act="recapok"'} role="status"><div class="rtitle">Last turn</div>
+   ${r.head.map(l=>`<div class="rhead">${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</div>`).join('')}
+   ${ps.map((p,k)=>`<div class="rrow"><div class="rname">${nm(p.w)} · ${sideNm(p.w)}</div><div class="rchips">${p.chips.map((c,j)=>c.replace('class="rc','style="animation-delay:'+(.15+k*.35+j*.1).toFixed(2)+'s" class="rc')).join('')}</div></div>`).join('')}
+   ${inGate?'':'<div class="rtap">Tap to close</div>'}</div>`;
+}
+
+// ---------- animation ----------
+function captureRects(){ const m={}; document.querySelectorAll('[data-k]').forEach(n=>{ m[n.dataset.k]=n.getBoundingClientRect(); }); return m; }
+function flip(prevRects, fx){
+  if(RM || !prevRects) return;
+  const drawn=new Set(fx.filter(f=>f.k==='draw').map(f=>'u'+f.u));
+  document.querySelectorAll('[data-k]').forEach(n=>{
+    const k=n.dataset.k, r=n.getBoundingClientRect(); let o=prevRects[k];
+    if(!o && drawn.has(k)){ const src=document.getElementById(+k.slice(1)<30?'core-R':'hand-B'); if(src) o=src.getBoundingClientRect(); }
+    if(!o) return;
+    const dx=o.left-r.left, dy=o.top-r.top; if(Math.abs(dx)<2&&Math.abs(dy)<2) return;
+    n.animate([{transform:`translate(${dx}px,${dy}px) scale(${o.width/Math.max(1,r.width)})`,opacity:.6},{transform:'none',opacity:1}],{duration:520,easing:'cubic-bezier(.3,1,.4,1)'});
+  });
+  // cards that vanished: fly to the Archive / heap
+  for(const f of fx){ if(!['trasha','trashp','trashc','disc','dmg'].includes(f.k)) continue;
+    const us=f.k==='dmg'?(f.lost||[]):[f.u]; for(const u of us){ const o=prevRects['u'+u]; const dest=document.getElementById(u<30?'core-X':'hand-B'); if(o&&dest) flyGhost(o,dest.getBoundingClientRect(),cardOf(u)); } }
+}
+function flyGhost(o,d,c){
+  const n=document.createElement('div'); n.className='fly k-'+kk(c); n.style.cssText=`left:${o.left}px;top:${o.top}px;width:${o.width}px;height:${o.height}px;background:color-mix(in srgb,var(--kc) 35%,#0d1322);box-shadow:inset 0 0 0 2px var(--kc);color:var(--kc)`;
+  n.innerHTML=glyph(kk(c)).replace('<svg','<svg style="width:50%"'); $('#fx').appendChild(n);
+  const dx=d.left+d.width/2-(o.left+o.width/2), dy=d.top+d.height/2-(o.top+o.height/2);
+  n.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-40}px) rotate(12deg)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:.1}],{duration:800,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>n.remove();
+}
+function runFx(prev){
+  if(!S || S.v===ui.lastFx) return; const first=!ui.lastFx; ui.lastFx=S.v;
+  if(first || !prev || quiet()){ return; }
+  const fx=S.fx||[];
+  flip(ui.prevRects, fx);
+  for(const f of fx){
+    if(f.k==='cred') floatAt(document.getElementById('cred-'+f.who), (f.d>0?'+':'−')+Math.abs(f.d), f.d>0?'#ffd28a':'#ff9cb0');
+    if(f.k==='tag'){ floatAt($('#tags-B'),'+'+f.n+' tag','#ff9cc8'); pulse($('#tags-B')); tip('tag'); }
+    if(f.k==='dmg'){ glitch(); shake($('#strip-B')||$('#hand')); floatAt($('#hand-B'),'−'+f.n+' damage','#ff9cc8'); tip('dmg'); }
+    if(f.k==='rez'){ const n=document.querySelector(`[data-k="u${f.u}"]`); if(n){ n.animate([{transform:'rotateY(90deg) scale(1.15)',filter:'brightness(2)'},{transform:'none',filter:'none'}],{duration:600,easing:'ease-out'}); sparks(n,cardOf(f.u).k==='fw'?`var(--k-${cardOf(f.u).t})`:'var(--syn)'); } tip('rez'); }
+    if(f.k==='score'){ splash('SCORED', esc(cardOf(f.u).n)+' · +'+cardOf(f.u).pts,'syn'); sparks($('#pts-A'),'var(--syn)'); tip('score'); }
+    if(f.k==='steal'){ splash('STOLEN', esc(cardOf(f.u).n)+' · +'+cardOf(f.u).pts); sparks($('#pts-B'),'var(--gh)'); tip('steal'); }
+    if(f.k==='success' && !fx.some(x=>x.k==='steal')){ const col=document.getElementById('srv-'+f.srv); sparks(col,'var(--gh)'); }
+    if(f.k==='run'){ tip('run'); const col=document.getElementById('srv-'+f.srv); if(col) col.animate([{boxShadow:'inset 0 0 0 2px #3ee6ff,0 0 40px #3ee6ff'},{boxShadow:'inset 0 0 0 2px #3ee6ff,0 0 0 transparent'}],{duration:900}); }
+    if(f.k==='runend' && !f.ok && !S.winner){ const col=document.getElementById('srv-'+f.srv); if(col) shake(col); }
+    if(f.k==='sub'){ const n=document.querySelector(`[data-k="u${f.u}"]`); if(n) n.animate([{boxShadow:'0 0 0 3px #ff3ea5,0 0 24px #ff3ea5'},{boxShadow:'none'}],{duration:700}); }
+    if(f.k==='brk'){ const n=document.querySelector(`[data-k="u${f.u}"]`); sparks(n,'var(--gh)'); }
+    if(f.k==='trap'){ splash('TRAP!','Honeypot Server','bad'); tip('trap'); }
+    if(f.k==='bypass') tip('bypass');
+    if(f.k==='install' && f.who==='A') tip('install');
+    if(f.k==='adv'){ const st=S.sites[f.site]; const n=st&&st.root?document.querySelector(`[data-k="u${st.root.u}"]`):null; if(n) pulse(n); }
+    if(f.k==='undo') toastNow('Move taken back', f.by?`${nm(f.by)} took back their last move.`:'The last move was undone.');
+    if(f.k==='win'){ setTimeout(()=>{ splash(f.how==='flatline'?'FLATLINED':f.how==='drain'?'SYSTEM DRAINED':'VICTORY', nm(f.who)+' wins', f.who==='A'?'syn':''); confetti(); }, 300); }
+  }
+  if(fx.some(f=>f.k==='turn') && S.turn>1) setTimeout(()=>{ if(S.phase==='play') splash(S.cur==='A'?'SYNDICATE':'GHOST', 'turn '+Math.ceil(S.turn/2), S.cur==='A'?'syn':''); }, 250);
+  if(fx.some(f=>f.k==='turn') && S.log.some(l=>l.v===S.v && /gains \d+ credit|takes \d+ credits from/.test(l.t))) tip('income');
+  if(ui.toastQ.length) renderLayer();
+}
+function floatAt(el,text,color){ if(!el||RM) return; const r=el.getBoundingClientRect(); const n=document.createElement('div'); n.className='float'; n.textContent=text; n.style.cssText=`left:${r.left+r.width/2-14}px;top:${r.top-6}px;color:${color}`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),1400); }
+function splash(t,s,cls=''){ if(RM) return; const n=document.createElement('div'); n.className='splash '+cls; n.innerHTML=`<div>${esc(t)}<small>${s}</small></div>`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),1900); }
+function glitch(){ if(RM) return; const n=document.createElement('div'); n.className='glitch'; $('#fx').appendChild(n); setTimeout(()=>n.remove(),600); }
+function shake(el){ if(!el||RM) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function pulse(el){ if(!el||RM) return; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+function sparks(el,col){ if(!el||RM) return; const r=el.getBoundingClientRect(); for(let k=0;k<16;k++){ const n=document.createElement('div'); n.className='spark'; const a=Math.random()*Math.PI*2, d=30+Math.random()*50;
+  n.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--c:${col||'var(--gh)'}`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),950); } }
+function confetti(){ if(RM) return; const cols=['#3ee6ff','#ff3ea5','#ffb648','#48f0a0','#b07cff','#e8f1ff']; for(let k=0;k<90;k++){ const n=document.createElement('div'); n.className='confetti';
+  n.style.cssText=`left:${Math.random()*100}vw;background:${cols[k%6]};animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.8}s`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),5200); } }
+function countUp(){ if(ui.countedV===S.v) return; ui.countedV=S.v; document.querySelectorAll('[data-count]').forEach((n,k)=>{ const to=+n.dataset.count; if(RM){ n.textContent=to; return; } n.textContent='0'; const t0=performance.now()+k*40;
+  const step=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/900)); n.textContent=Math.round(to*p*(2-p)); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+function turnFlash(){ const f=$('#fx'); if(!f) return; const n=document.createElement('div'); n.className='turnflash'+(RM?' calm':''); f.appendChild(n); setTimeout(()=>n.remove(),1400); }
+let toastTimer=null;
+function toastNow(t,p){ ui.toastQ.push({t,p}); renderLayer(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ ui.toastQ.shift(); renderLayer(); },3800); }
+
+// ---------- state changes & sync ----------
+function setState(N, local){
+  const Pv=S; const pa=Pv&&Pv.id===N.id?E.actor(Pv):null;
+  S=N; saveStore();
+  const na=E.actor(S), q=quiet();
+  if(!local && !q && prefs.flash && Pv && Pv.id===N.id && isNet() && G.mySeat && !G.oneSeat && na===G.mySeat && pa!==G.mySeat && S.phase!=='over') turnFlash();
+  if(local && (G.role==='local'||G.oneSeat) && prefs.gate && prefs.hide && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
+  if((S.fx||[]).some(f=>f.k==='undo') || !Pv || Pv.id!==S.id) ui.recap=null;
+  // between-turn recap: compare with the first state seen in the previous turn
+  if(!ui.tbase || ui.tbase.id!==S.id) ui.tbase=Pv&&Pv.id===S.id?Pv:S;
+  if(S.turn!==ui.tbase.turn){
+    const r=computeRecap(ui.tbase,S); ui.tbase=S;
+    if(r && prefs.recap && !q && r.players.some(p=>p.chips.length)){ ui.recap=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, 7000); }
+  }
+  if(na) ui.lastActor=na;
+  ui.hl=null;
+  if(ui.sheet && !['menu','rules','log','primer','link','stripinfo','statinfo','pile'].includes(ui.sheet.k)) ui.sheet=null;
+  if(!S.pend.length) ui.peek=false;
+  if(S.pend[0] && Pv && Pv.pend[0] && Pv.pend[0].k!==S.pend[0].k) ui.peek=false;
+  render(Pv);
+  if(S.phase==='over' && ui.overSeen!==S.v) setTimeout(countUp,60);
+}
+// ---------- store ----------
+function summarize(g,s){
+  try{ if(!s){ const st=P.replay(g); s=st[st.length-1]; } }catch(e){ return; }
+  const a=E.actor(s), n=g.names;
+  g.sum = s.phase==='over' ? `Finished: ${n[s.winner.who]} (${SIDE[s.winner.who]}) won`
+    : !g.mySeat && g.role==='join' ? 'Waiting for the host’s invite'
+    : `Turn ${Math.ceil(s.turn/2)} · ${n[a]} (${SIDE[a]}) to play · ${s.A.pts}–${s.B.pts}`;
+}
+function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home ? G.gid : null); }
+function decorate(N){ N.names=Object.assign({},G.names); return N; }
+function makeGame(o){ const gid=o.gid||P.newGid();
+  return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
+    net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[]},o,{gid}); }
+function safeReplay(g){
+  let st=[P.fresh(g)];
+  for(let i=0;i<g.moves.length;i++){ try{ st=P.step(st,g.moves[i]); }catch(e){ g.moves.length=i; g.warn='Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
+  return st;
+}
+function openGame(gid, opts={}){
+  G=games[gid]; if(!G) return;
+  stack=safeReplay(G); S=decorate(stack[stack.length-1]); applied=G.moves.length;
+  ui.home=false; ui.overSeen=S.phase==='over'?S.v:null; ui.lastFx=S.v; ui.gate=null; ui.recap=null; ui.sheet=null; ui.lastActor=E.actor(S); ui.tbase=S; ui.peek=false;
+  if(G.net.internet){ ui.quietUntil=Date.now()+5000; NET.connect(G.gid); } else NET.disconnect();
+  saveStore(); render();
+  if(isNet() && G.mySeat){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
+  if(G.role==='local' && prefs.gate && prefs.hide && S.phase==='play' && !opts.fresh) { ui.gate=E.actor(S); renderLayer(); }
+}
+function goHome(){ ui.home=true; ui.sheet=null; if(!(ui.joining)) { NET.disconnect(); if(SND.started) SND.stop(); } G=null; S=null; stack=[]; saveStore(); render(); }
+// ---------- local moves ----------
+function act(a){
+  if(a.t==='undo'){ if(!canUndo()) return; }
+  else if(!canAct()) return;
+  let code;
+  try{ if(a.t==='undo'){ code='u'; stack=P.step(stack,'u'); } else { code=P.encode(a); stack=P.step(stack,code); } }
+  catch(e){ toastNow('Not allowed', esc(e.message)); return; }
+  const before=S; G.moves.push(code); applied=G.moves.length; const N=decorate(stack[stack.length-1]);
+  setState(N,true);
+  if(isNet()){ sendMove(G.moves.length-1); if(code!=='u') turnAlert(before, N); }
+}
+function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B}); return location.origin+location.pathname+'?'+q.toString(); }
+function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
+  if(!G.net.internet || G.oneSeat || !G.mySeat) return;
+  const other=opp(G.mySeat), id=(G.alertIds||{})[other]; if(!id) return;
+  const over=N.phase==='over', next=E.actor(N), prevA=E.actor(before);
+  if(!over && (next!==other || prevA===other)) return;
+  const what=N.log.filter(l=>l.v>before.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).slice(-3).join(' ').slice(0,200) || (N.names[G.mySeat]+' moved.');
+  ALERT.push(id, over?'Blackwire: game over':'Blackwire: your turn', `${what} · check ${P.stateHash(N)}`, alertUrl(other));
+}
+function sendMove(i){
+  const m=P.msgM(G,i,P.check(S)), al=alertLine();
+  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
+  if(G.net.sound && SND.started){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
+  saveStore();
+}
+function chirp(lines){           // pack short messages into chirps of up to ~120 characters
+  const out=[]; let cur='';
+  for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; }
+  if(cur) out.push(cur);
+  out.forEach(p=>SND.send(p)); G.sndLast=(G.sndLast||[]).concat(out).slice(-3); saveStore();
+}
+function checksOf(g){ let st=[P.fresh(g)]; return g.moves.map(c=>{ st=P.step(st,c); return P.check(st[st.length-1]); }); }
+const hello = () => G.role==='join' ? (G.hostSeat?P.msgJ(G):null) : P.msgN(G);
+function alertLine(g, force){   // tell the other phone where to push my turn alerts (only when it changed)
+  g=g||G; if(!g || !g.mySeat || g.role==='local') return null;
+  const want=myAlert()||'-'; if(!force && g.sentA===want) return null;
+  if(!force && want==='-' && !g.sentA) return null;
+  g.sentA=want; return P.msgA(g,g.mySeat,myAlert());
+}
+function fullSync(from=0){
+  const h=hello(); if(!h) return [];
+  const ch=checksOf(G), lines=[h]; for(let i=from;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
+  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat));
+  if(G.mySeat && (prefs.alerts || G.sentA)) lines.push(alertLine(G,true));
+  return lines;
+}
+function sendAll(lines){ if(!lines.length) return; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound&&SND.started) chirp(lines); }
+function sndLastLines(){
+  if(G.sndLast&&G.sndLast.length) return G.sndLast;
+  const i=G.moves.length-1, lines=[hello()];
+  if(i>=0){ const ch=checksOf(G); lines.push(P.msgM(G,i,ch[i])); }
+  return [lines.filter(Boolean).join('\n')].filter(Boolean);
+}
+function resend(){
+  if(!isNet()) return; let did=[];
+  if(G.net.internet){ NET.publish(G.gid,fullSync()); did.push('internet'); }
+  if(G.net.sound && SND.started){ const last=sndLastLines(); last.forEach(p=>SND.send(p)); did.push('sound'); }
+  G.warn=null; saveStore(); render();
+  toastNow(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Connection settings.');
+}
+// ---------- incoming ----------
+function onText(text, via, time){
+  const m=P.parse(text); if(!m) return;
+  let g=games[m.gid];
+  if(ui.quietUntil>Date.now()) ui.quietUntil=Math.max(ui.quietUntil, Date.now()+1500);
+  if(!g){
+    if(m.type!=='N') return;
+    if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); applyN(g,m); ui.joining=null; openGame(m.gid); toastNow('Joined!', `You’re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
+    if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via}); renderLayer(); }
+    return;
+  }
+  const cur = g===G; let changed=false, rewrite=false, newMoves=false;
+  if(m.type==='N'){ if(g.role==='join' && !g.hostSeat){ applyN(g,m); changed=true; if(cur) toastNow('Connected', `Joined ${esc(m.name)}’s game.`); } }
+  else if(m.type==='J'){ if(g.role==='host'){ const s=opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(first&&cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); } } }
+  else if(m.type==='M'){
+    if(m.i < g.moves.length){ const mine=g.moves[m.i];
+      if(mine===m.code){ /* already have it */ }
+      else if(mine==='u' && m.code!=='u'){ g.moves.length=m.i; g.moves.push(m.code); g.exp[m.i]=m.chk; rewrite=changed=newMoves=true; if(cur) toastNow('Take-back cancelled','Your take-back crossed with their move, so their move stands.'); }
+      else if(m.code==='u' && mine!=='u'){ /* their take-back lost the race; they will roll back */ }
+      else { g.warn=`The phones disagree about move ${m.i+1}. Tap Resend on the other phone.`; changed=true; }
+    } else {
+      g.buf[m.i]={code:m.code,chk:m.chk};
+      while(g.buf[g.moves.length]){ const k=g.moves.length, b=g.buf[k]; g.exp[k]=b.chk; g.moves.push(b.code); delete g.buf[k]; changed=newMoves=true; }
+    }
+  }
+  else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat!==m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
+  else if(m.type==='A'){ if(m.seat!==g.mySeat){ g.alertIds=g.alertIds||{}; if((g.alertIds[m.seat]||null)!==m.id){ g.alertIds[m.seat]=m.id; changed=true; } } }
+  else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; changed=true; if(cur) toastNow('Two phones again','Normal turns resume.'); } }
+  else if(m.type==='R'){ handleR(g,m,via,time); return; }
+  if(!changed) return;
+  if(cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games',games); }
+}
+function handleR(g,m,via,time){
+  if(via==='internet' && time && Date.now()/1000-time>120) return;           // old request replayed by since=all
+  if(!g.mySeat && g.role!=='host') return;
+  const have=g.moves.length;
+  const was=G; if(g!==G){ /* answer for a game that isn't open: use its own data */ }
+  const send=(lines)=>{ if(g.net.internet) NET.publish(g.gid,lines); if(via==='sound' && g.net.sound && SND.started && g===G) chirp(lines); };
+  if(m.n < have){ G=g; const lines=fullSync(m.n); G=was; send(lines); }
+  else if(m.n > have && Date.now()-(g.lastR||0)>30000){ g.lastR=Date.now(); G=g; const r=P.msgR(g); G=was; send([r]); }
+}
+function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
+  if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJnet=true; } }
+function syncCurrent(rewrite, newMoves){
+  let start=applied;
+  if(rewrite){ stack=[P.fresh(G)]; start=0; }
+  for(let i=start;i<G.moves.length;i++){
+    try{ stack=P.step(stack,G.moves[i]); }
+    catch(e){ G.moves.length=i; G.warn=`Move ${i+1} from the other phone couldn’t be played here. Tap Resend on their phone.`; break; }
+    const x=G.exp[i], top=stack[stack.length-1]; if(x){ if(x!==P.check(top)) G.warn=`Move ${i+1} doesn’t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if(i===G.moves.length-1) G.warn=null; } }
+  }
+  applied=G.moves.length; const N=decorate(stack[stack.length-1]);
+  if(newMoves && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); }catch(_){} }
+  if(N.v!==S.v || rewrite) setState(N,false); else { S.names=N.names; saveStore(); render(); }
+}
+NET.onText=onText; SND.onText=onText;
+function refreshLive(){
+  refreshSync();
+  const d=$('#diag'); if(d) d.textContent=SND.diag(G?' · move #'+G.moves.length:'');
+  const n=$('#netst'); if(n) n.textContent=G&&G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):(G&&!G.mySeat?'':'Off');
+}
+NET.onStatus=refreshLive; SND.onStatus=refreshLive;
+SND.onLevel=lv=>{ const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
+function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.outerHTML=syncHTML(); const h=$('#shash'); if(h&&S) h.textContent=P.stateHash(S); const m=$('#smove'); if(m&&G) m.textContent=G.moves.length; }
+
+// ---------- events ----------
+function openSheet(s){ ui.sheet=s; renderLayer(); }
+function closeSheet(){ ui.sheet=null; renderLayer(); }
+function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
+function hostGame(via){
+  saveName();
+  const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'}});
+  g.names[hs]=myName||'Host'; g.names[opp(hs)]='Guest';
+  games[g.gid]=g; openGame(g.gid,{fresh:true});
+  const n=[P.msgN(g),alertLine(g)].filter(Boolean); if(g.net.internet) NET.publish(g.gid,n); if(g.net.sound && SND.started) chirp(n);
+  if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); }
+}
+async function soundStartOrWarn(){ const ok=await SND.start(); if(!ok) toastNow('Sound didn’t start', esc(SND.err||'Microphone unavailable.')); refreshLive(); return ok; }
+function doSuggestion(s){
+  if(s.t==='card') openSheet({k:'card',u:s.u});
+  else if(s.t==='site'){ const st=S.sites[+s.k]; if(st&&st.root) openSheet({k:'card',u:st.root.u}); }
+  else if(s.t==='srv'){ ui.hl={srv:s.k}; openSheet({k:'srv',k2:s.k}); }
+  else if(s.t==='act'){ ui.hl={a:s.a}; render(); const b=document.querySelector(`.abtn[data-a="${s.a}"]`); if(b){ b.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'}); pulse(b); } }
+}
+document.addEventListener('click', ev=>{
+  const t=ev.target.closest('[data-act]'); if(!t) return;
+  const a=t.dataset.act, d=t.dataset;
+  if(a==='scrim'){ if(ev.target===t) closeSheet(); return; }
+  if(a==='bsub'){ const i=+d.i; ui.brk.m^=(1<<i); renderLayer(); return; }
+  switch(a){
+    case 'close': closeSheet(); break;
+    case 'card': openSheet({k:'card',u:+d.u,back:ui.sheet&&['stripinfo','pile','srv'].includes(ui.sheet.k)?ui.sheet:null}); break;
+    case 'srv': openSheet({k:'srv',k2:d.k}); break;
+    case 'back': openSheet(ui.sheet.back); break;
+    case 'stripinfo': openSheet({k:'stripinfo',w:d.w}); break;
+    case 'statinfo': openSheet({k:'statinfo',s:d.s}); break;
+    case 'pile': openSheet({k:'pile',p:d.p,back:ui.sheet}); break;
+    case 'sug': { const c=coachContent(), s=c&&c.sg&&c.sg[+d.i]; if(s) doSuggestion(s); break; }
+    case 'do': closeSheet(); act({t:d.a}); break;
+    case 'endturn': ui.pending=()=>act({t:'end'}); openSheet({k:'confirm',title:'End your turn?',text:`You still have ${E.plural(S.clicks,'action')}. Unused actions are lost.`,ok:'End turn'}); break;
+    case 'install': openSheet({k:'install',u:+d.u,back:ui.sheet}); break;
+    case 'doinstall': closeSheet(); act({t:'install',u:+d.u,to:d.k}); break;
+    case 'doop': closeSheet(); act({t:'op',u:+d.u}); break;
+    case 'doadv': closeSheet(); act({t:'adv',s:d.k}); break;
+    case 'dorez': closeSheet(); act({t:'rez',k:d.k,p:d.p}); break;
+    case 'doarm': { const u=(E.iceOf(S,d.k)[+d.p]||{}).u; act({t:'arm',k:d.k,p:d.p}); if(u!=null) openSheet({k:'card',u}); break; }
+    case 'dotrashc': closeSheet(); act({t:'trashc',u:+d.u}); break;
+    case 'ginstall': closeSheet(); act({t:'install',u:+d.u}); break;
+    case 'doev': closeSheet(); act({t:'event',u:+d.u}); break;
+    case 'doevk': closeSheet(); act({t:'event',u:+d.u,k:d.k}); break;
+    case 'runpick': openSheet({k:'runpick',u:d.u!=null?+d.u:null}); break;
+    case 'dorun': closeSheet(); act({t:'run',k:d.k}); break;
+    case 'disc': act({t:'disc',u:+d.u}); break;
+    case 'bpick': ui.brk.u=+d.u; renderLayer(); break;
+    case 'dobrk': { const b=ui.brk; act({t:'brk',u:b.u,m:b.m}); break; }
+    case 'peek': ui.peek=true; render(); break;
+    case 'unpeek': ui.peek=false; render(); break;
+    case 'undo': openSheet({k:'undo'}); break;
+    case 'undook': closeSheet(); act({t:'undo'}); break;
+    case 'log': openSheet({k:'log'}); break;
+    case 'menu': openSheet({k:'menu'}); break;
+    case 'rules': openSheet({k:'rules'}); break;
+    case 'primer': openSheet({k:'primer',n:+(d.n||0)}); break;
+    case 'link': openSheet({k:'link'}); break;
+    case 'recapok': ui.recap=null; clearTimeout(recapTimer); renderLayer(); break;
+    case 'coachoff': prefs.coach=false; savePrefs(); render(); toastNow('Coach hidden','Turn it back on anytime from the menu.'); break;
+    case 'pref': prefs[d.p]=!prefs[d.p]; savePrefs(); render(); break;
+    case 'talert': { prefs.alerts=!prefs.alerts; savePrefs(); if(prefs.alerts) alertId();
+      if(G && isNet()){ const l=alertLine(); if(l) sendAll([l]); saveStore(); }
+      if(ui.home||!S){ ui.optsOpen=true; render(); } else renderLayer();
+      if(prefs.alerts && !prefs.seen.alerts){ prefs.seen.alerts=1; savePrefs(); toastNow('Turn alerts on', 'Install the free ntfy app, add a subscription with the topic shown here, then tap Test.'); }
+      break; }
+    case 'acopy': { const t=ALERT.topic(alertId()); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toastNow('Copied', esc(t)),()=>toastNow('Topic', esc(t))); break; }
+    case 'atest': ALERT.push(alertId(),'Blackwire: test alert','Turn alerts work on this phone.',location.origin+location.pathname).then(ok=>toastNow(ok?'Test sent':'Couldn’t send', ok?'You should get a notification from the ntfy app in a few seconds.':'Check the internet connection and try again.')); break;
+    case 'resettips': prefs.seen={}; savePrefs(); toastNow('Tips reset','One-time rule tips will show again.'); break;
+    case 'toastok': ui.toastQ.shift(); renderLayer(); break;
+    case 'gateok': ui.gate=null; ui.recap=null; render(); break;
+    case 'rename': { const A=P.cleanName($('#rnA').value)||'Player 1', B=P.cleanName($('#rnB').value)||'Player 2'; G.names={A,B}; decorate(S); saveStore(); render(); closeSheet(); break; }
+    case 'home': goHome(); break;
+    // ----- home screen
+    case 'hseat': ui.hseat=d.s; document.querySelectorAll('[data-act=hseat]').forEach(b=>b.classList.toggle('on',b.dataset.s===d.s)); break;
+    case 'hostnet': hostGame('internet'); break;
+    case 'hostsnd': soundStartOrWarn().then(ok=>{ if(ok) hostGame('sound'); }); break;
+    case 'joinnet': saveName(); ui.joinBox=true; render(); setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); break;
+    case 'joingo': { saveName(); const code=($('#jcode').value||'').trim().toLowerCase();
+      if(!/^[0-9a-z]{5}$/.test(code)){ toastNow('Check the code','Game codes are 5 letters or numbers.'); break; }
+      if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true;
+      ui.joinBox=false; openGame(code); break; }
+    case 'joincancel': { const g=G; if(g && !g.mySeat){ delete games[g.gid]; } goHome(); break; }
+    case 'joinsnd': saveName(); soundStartOrWarn().then(ok=>{ if(ok){ ui.joining={any:true}; openSheet({k:'listen'}); } }); break;
+    case 'joinsndcancel': ui.joining=null; SND.stop(); closeSheet(); break;
+    case 'local': { saveName(); const g=makeGame({role:'local'}); const me=myName||'Player 1', other=LS.get('name2','Player 2');
+      g.names = ui.hseat==='A'?{A:me,B:other}:{A:other,B:me}; games[g.gid]=g; openGame(g.gid);
+      if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); } break; }
+    case 'gopen': openGame(d.g); break;
+    case 'gdel': ui.pending=()=>{ delete games[d.g]; if(G&&G.gid===d.g) goHome(); else { LS.set('games',games); render(); } };
+      openSheet({k:'confirm',title:'Delete this game?',text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`,ok:'Delete'}); break;
+    // ----- linking
+    case 'tnet': if(!isNet()) break; G.net.internet=!G.net.internet;
+      if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,fullSync().concat(G.mySeat?[P.msgR(G)]:[])); } else NET.disconnect();
+      saveStore(); render(); break;
+    case 'tsnd': if(!isNet()) break;
+      if(G.net.sound){ G.net.sound=false; SND.stop(); saveStore(); render(); }
+      else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); } });
+      break;
+    case 'soundon': soundStartOrWarn().then(()=>render()); break;
+    case 'stest': SND.test(); break;
+    case 'resend': resend(); break;
+    case 'qresend': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); refreshSync(); break; }
+    case 'resendsnd': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
+    case 'fullsnd': { const lines=fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
+    case 'onephone': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); saveStore(); ui.sheet=null; render();
+      toastNow('One phone','This phone now plays both sides. The other phone watches live.'); break;
+    case 'takeover': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); saveStore(); ui.sheet=null; render(); break;
+    case 'twophones': { const ch=checksOf(G), lines=[P.msgY(G,G.mySeat)]; for(let i=G.xAt||0;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
+      G.oneSeat=null; sendAll(lines); saveStore(); ui.sheet=null; ui.gate=null; render(); toastNow('Two phones again','The other phone is catching up on the moves made meanwhile.'); break; }
+    case 'upgrade': ui.upSeat=ui.upSeat||'A'; openSheet({k:'upgrade'}); break;
+    case 'upseat': ui.upSeat=d.s; renderLayer(); break;
+    case 'upvia': ui.upVia=d.v; renderLayer(); break;
+    case 'upgo': { const via=ui.upVia||'internet', s=ui.upSeat||'A';
+      const go=()=>{ G.role='host'; G.hostSeat=G.mySeat=s; G.net={internet:via!=='sound',sound:via!=='internet'}; G.joined=false; G.oneSeat=null;
+        if(G.net.internet) NET.connect(G.gid); sendAll(fullSync()); saveStore(); ui.sheet=null; ui.gate=null; render();
+        toastNow('Hosting', `Code <span class="code">${G.gid}</span>. The other phone joins ${via==='sound'?'by sound':'with this code'} and catches up on every move.`); };
+      if(via!=='internet') soundStartOrWarn().then(ok=>{ if(ok) go(); }); else go(); break; }
+    case 'invjoin': { const m=ui.invite; ui.invite=null; const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)};
+      if(!games[m.gid]){ const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); }
+      openGame(m.gid); break; }
+    case 'invno': ui.invite=null; renderLayer(); break;
+    case 'confirmok': { const f=ui.pending; ui.pending=null; closeSheet(); if(f) f(); break; }
+    case 'askrematch': ui.pending=()=>rematch(true); openSheet({k:'confirm',title:'New game?',text:(isNet()?'Starts a fresh game with the same players, sides swapped. The other phone gets an invite to join it.':'Starts a fresh game with the same players, sides swapped. This game stays in your list.'),ok:'New game'}); break;
+    case 'rematch': rematch(!!d.swap); break;
+    case 'showover': ui.overSeen=null; renderLayer(); setTimeout(countUp,60); break;
+    case 'closeover': ui.overSeen=S.v; renderLayer(); break;
+  }
+});
+document.addEventListener('change', ev=>{
+  if(ev.target.id==='sproto') SND.setOpt('proto', ev.target.value);
+  if(ev.target.id==='svol') SND.setOpt('vol', +ev.target.value);
+});
+function rematch(swap){
+  const old=G, net=isNet();
+  const names=swap?{A:old.names.B,B:old.names.A}:Object.assign({},old.names);
+  const seat=net?(swap?opp(old.mySeat):old.mySeat):null;
+  const g=makeGame({role:net?'host':'local',hostSeat:seat,mySeat:seat,names,net:Object.assign({},old.net),joined:false});
+  games[g.gid]=g;
+  const n=net?P.msgN(g):null;
+  if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
+  ui.overSeen=null; openGame(g.gid,{fresh:true});
+  if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
+}
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet) closeSheet();
+  if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); const b=document.querySelector('[data-act=joingo]'); if(b) b.click(); } });
+// block double-tap zoom but keep pinch zoom
+let lastTouch=0; document.addEventListener('touchend', e=>{ const now=Date.now(); if(now-lastTouch<320 && !e.target.closest('input,select,textarea')) e.preventDefault(); lastTouch=now; }, {passive:false});
+new ResizeObserver(()=>placeGhost()).observe(document.body);
+if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__BW = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, P, E, act, canAct, canUndo, prefs, ui };
+// ---------- start: alert links (?g=…&s=…&h=…&a=…&b=…) and legacy ?open= ----------
+{ const q=new URLSearchParams(location.search);
+  const g=q.get('g'), s=q.get('s'), h=q.get('h');
+  if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
+  if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
+    if(!games[g]){ const role=s===h?'host':'join';
+      games[g]=makeGame({gid:g,role,hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true}); }
+    else games[g].net.internet=true;
+    LS.set('games',games); openGame(g);
+  } else { const o=q.get('open'); const cur=(o&&games[o])?o:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
+}
+}
+/*@@UI-END@@*/
+</script>
+</body>
+</html>

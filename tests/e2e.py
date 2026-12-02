@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""End-to-end tests with Playwright (Python) driving the installed Google Chrome at phone size.
+Two browser contexts = two phones. A tiny local mock of ntfy (POST + SSE + JSON alerts) stands in for the relay.
+Run: <venv>/bin/python tests/e2e.py [--only name] [--shots DIR]
+"""
+import json, os, random, struct, sys, tempfile, threading, time, shutil, urllib.request
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler, SimpleHTTPRequestHandler
+from functools import partial
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = None
+if '--shots' in sys.argv: SHOTS = sys.argv[sys.argv.index('--shots') + 1]; os.makedirs(SHOTS, exist_ok=True)
+ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+PHONE = {'width': 390, 'height': 844}
+results = []
+
+# ---------------- mock ntfy relay ----------------
+class Relay:
+    def __init__(self): self.msgs = {}; self.alerts = []; self.cv = threading.Condition(); self.seq = 0; self.posts = 0
+    def add(self, topic, message):
+        with self.cv:
+            self.seq += 1; self.msgs.setdefault(topic, []).append({'id': 'm%d' % self.seq, 'time': int(time.time()), 'event': 'message', 'topic': topic, 'message': message})
+            self.cv.notify_all()
+    def clear(self):
+        with self.cv: self.msgs.clear(); self.cv.notify_all()
+RELAY = Relay()
+class RelayHandler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *a): pass
+    def cors(self):
+        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', '*'); self.send_header('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
+    def do_OPTIONS(self):
+        self.send_response(204); self.cors(); self.send_header('Content-Length', '0'); self.end_headers()
+    def ok(self, body=b'{}'):
+        self.send_response(200); self.cors(); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length') or 0); body = self.rfile.read(n).decode('utf-8', 'replace')
+        RELAY.posts += 1
+        if self.path == '/__clear': RELAY.clear(); return self.ok()
+        if self.path == '/':
+            d = json.loads(body); RELAY.alerts.append(d); RELAY.add(d.get('topic', ''), d.get('message', '')); return self.ok()
+        RELAY.add(self.path.strip('/'), body); self.ok()
+    def do_GET(self):
+        if not self.path.split('?')[0].endswith('/sse'):
+            return self.ok(b'{"ok":true}')
+        topic = self.path.split('?')[0].strip('/')[:-len('/sse')].strip('/')
+        self.send_response(200); self.cors(); self.send_header('Content-Type', 'text/event-stream'); self.send_header('Cache-Control', 'no-cache'); self.send_header('Connection', 'close'); self.end_headers()
+        i = 0; last = time.time()
+        try:
+            self.wfile.write(b'data: {"event":"open"}\n\n'); self.wfile.flush()
+            while True:
+                with RELAY.cv:
+                    lst = RELAY.msgs.get(topic, [])
+                    if i > len(lst): i = 0          # relay was cleared
+                    new = lst[i:]; i = len(lst)
+                    if not new: RELAY.cv.wait(0.5)
+                for m in new: self.wfile.write(('data: ' + json.dumps(m) + '\n\n').encode()); self.wfile.flush()
+                if time.time() - last > 10: self.wfile.write(b': keepalive\n\n'); self.wfile.flush(); last = time.time()
+        except (BrokenPipeError, ConnectionResetError, OSError): pass
+
+def serve(handler, port):
+    s = ThreadingHTTPServer(('127.0.0.1', port), handler); s.daemon_threads = True
+    threading.Thread(target=s.serve_forever, daemon=True).start(); return s
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+SITE_PORT, RELAY_PORT = 8791, 8792
+serve(partial(Quiet, directory=ROOT), SITE_PORT); serve(RelayHandler, RELAY_PORT)
+URL = 'http://127.0.0.1:%d/' % SITE_PORT
+INIT = """(() => { const R='http://127.0.0.1:%d';
+  const of=window.fetch; window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);
+  const OE=window.EventSource; const NE=function(u,o){ return new OE(String(u).replace('https://ntfy.sh',R),o); }; NE.prototype=OE.prototype; window.EventSource=NE;
+  window.__flashes=0; const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('turnflash')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.documentElement) watch(); else document.addEventListener('readystatechange', watch, {once:true});
+})();""" % RELAY_PORT
+
+# ---------------- helpers ----------------
+class Phone:
+    def __init__(self, ctx, name):
+        self.ctx = ctx; self.name = name; self.errors = []
+        self.page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        self.page.on('console', lambda m: m.type == 'error' and self.errors.append(m.text))
+        self.page.on('pageerror', lambda e: self.errors.append('pageerror: ' + str(e)))
+    def ev(self, js, arg=None): return self.page.evaluate(js, arg) if arg is not None else self.page.evaluate(js)
+    def click(self, sel, timeout=5000): self.page.locator(sel).first.click(timeout=timeout)
+    def visible(self, sel): return self.page.locator(sel).first.is_visible()
+    def moves(self): return self.ev('() => window.__BW.G ? window.__BW.G.moves.length : -1')
+    def hash(self): return self.ev('() => window.__BW.S ? window.__BW.P.stateHash(window.__BW.S) : null')
+    def shot(self, n):
+        if SHOTS: self.page.screenshot(path=os.path.join(SHOTS, n + '.png'))
+
+def new_ctx(browser, **kw):
+    ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block', permissions=['microphone', 'clipboard-read', 'clipboard-write'], **kw)
+    ctx.add_init_script(INIT); return ctx
+
+def bar(ph):
+    """Close an open run choice (its X shows the board) so the top bar is reachable."""
+    for _ in range(4):
+        dismiss(ph)
+        sc = ph.page.locator('#layer .scrim')
+        if not sc.count(): return
+        print('  bar: closing', ph.ev('() => (document.querySelector("#layer .scrim h2")||{}).textContent'))
+        for sel in ('.scrim [data-act=peek]', '.scrim [data-act=close]', '.scrim [data-act=closeover]'):
+            if ph.page.locator(sel).count():
+                try: ph.page.locator(sel).first.click(timeout=2000); break
+                except Exception: pass
+        time.sleep(0.3)
+def dismiss(ph):
+    for _ in range(6):
+        did = False
+        for sel in ['.gate [data-act=gateok]', '.toast [data-act=toastok]', '.recap[data-act=recapok]']:
+            loc = ph.page.locator(sel)
+            if loc.count() and loc.first.is_visible():
+                try: loc.first.click(timeout=1500); did = True
+                except Exception: pass
+        if not did: return
+
+def choose(ph, rng):
+    L = ph.ev('() => window.__BW.canAct() ? window.__BW.E.legal(window.__BW.S) : []')
+    if not L: return None
+    w = [0.05 if a['t'] == 'end' else 0.03 if a['t'] == 'arm' else 0.4 if a['t'] == 'rez' else 2 if a['t'] in ('run', 'adv') else 5 if a['t'] == 'take' else 1 for a in L]
+    return rng.choices(L, weights=w)[0]
+
+def ui_do(ph, a):
+    """Perform one move by clicking through the real UI."""
+    dismiss(ph)
+    t = a['t']; side = ph.ev('() => window.__BW.E.actor(window.__BW.S)')
+    card = lambda u: ph.click('#app [data-act=card][data-u="%d"]' % u)
+    if ph.visible('.scrim [data-act=close]') and t not in ('go', 'jack', 'fire', 'take', 'leave', 'trash', 'brk', 'disc'):
+        ph.click('.scrim [data-act=close]')
+    if ph.ev('() => !!window.__BW.ui.peek'): ph.click('[data-act=unpeek]')
+    if t in ('credit', 'draw', 'untag'): ph.click('.abtn[data-a="%s"]' % t)
+    elif t == 'end': ph.click('[data-act=endturn]'); ph.click('[data-act=confirmok]')
+    elif t == 'install':
+        card(a['u'])
+        if side == 'A': ph.click('[data-act=install]'); ph.click('[data-act=doinstall][data-k="%s"]' % a['to'])
+        else: ph.click('[data-act=ginstall]')
+    elif t == 'op': card(a['u']); ph.click('[data-act=doop]')
+    elif t == 'event':
+        card(a['u'])
+        if 'k' in a: ph.click('.scrim [data-act=runpick][data-u="%d"]' % a['u']); ph.click('[data-act=doevk][data-k="%s"]' % a['k'])
+        else: ph.click('[data-act=doev]')
+    elif t in ('adv', 'rez', 'arm'):
+        u = ph.ev('(a) => { const S=window.__BW.S, E=window.__BW.E; if(a.t==="adv"||a.p==="r") return S.sites[+(a.s||a.k)].root.u; return E.iceOf(S,a.k)[+a.p].u; }', a)
+        card(u)
+        if t == 'adv': ph.click('[data-act=doadv]')
+        elif t == 'rez': ph.click('[data-act=dorez]')
+        else: ph.click('[data-act=doarm]'); ph.click('.scrim [data-act=close]')
+    elif t == 'trashc': card(a['u']); ph.click('[data-act=dotrashc]')
+    elif t == 'run': ph.click('.abtn[data-act=runpick]'); ph.click('[data-act=dorun][data-k="%s"]' % a['k'])
+    elif t in ('go', 'jack', 'fire', 'take', 'leave', 'trash'): ph.click('.scrim [data-act=do][data-a="%s"]' % t)
+    elif t == 'brk':
+        ph.click('[data-act=bpick][data-u="%d"]' % a['u'])
+        n = ph.ev('() => document.querySelectorAll("[data-act=bsub]").length')
+        for i in range(n):
+            want = bool(a['m'] & (1 << i)); box = ph.page.locator('[data-act=bsub][data-i="%d"]' % i)
+            if box.is_checked() != want: box.click()
+        ph.click('[data-act=dobrk]')
+    elif t == 'disc': ph.click('[data-act=disc][data-u="%d"]' % a['u'])
+    else: raise Exception('unknown move ' + t)
+
+def wait_moves(ph, n, timeout=15):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if ph.moves() >= n: return True
+        time.sleep(0.05)
+    return False
+
+def check(name, cond, detail=''):
+    results.append((name, bool(cond), detail)); print(('PASS ' if cond else 'FAIL ') + name + ((' :: ' + str(detail)) if detail and not cond else ''))
+    return cond
+
+def no_errors(name, *phones):
+    errs = [p.name + ': ' + e for p in phones for e in p.errors]
+    check(name + ': no console errors', not errs, errs[:5])
+
+def host_online(ph, name, seat='A'):
+    ph.page.goto(URL); ph.page.fill('#myname', name)
+    if seat != 'A': ph.page.locator('details.adv summary').click(); ph.click('[data-act=hseat][data-s="%s"]' % seat)
+    ph.click('[data-act=hostnet]'); dismiss_primer(ph)
+    return ph.ev('() => window.__BW.G.gid')
+def dismiss_primer(ph):
+    for _ in range(4):
+        dismiss(ph)
+        if ph.visible('.scrim [data-act=close]'):
+            try: ph.click('.scrim [data-act=close]', timeout=2000)
+            except Exception: time.sleep(0.3)
+def join_online(ph, name, code):
+    ph.page.goto(URL); ph.page.fill('#myname', name); ph.click('[data-act=joinnet]'); ph.page.fill('#jcode', code); ph.click('[data-act=joingo]')
+    ph.page.wait_for_function('() => window.__BW.G && window.__BW.G.mySeat', timeout=15000)
+
+def play_two(A, B, rng, steps, undo_at=(), label='online'):
+    """Play moves on whichever phone holds the acting seat, checking both stay in step."""
+    phones = {'A': A, 'B': B}; mism = 0
+    for i in range(steps):
+        over = A.ev('() => window.__BW.S.phase') == 'over'
+        if over: break
+        seat = A.ev('() => { const S=window.__BW.S, a=window.__BW.E.actor(S), G=window.__BW.G; return G.oneSeat ? G.oneSeat : a; }')
+        me = A if A.ev('() => window.__BW.G.mySeat') == seat else B
+        other = B if me is A else A
+        if i in undo_at and me.ev('() => window.__BW.canUndo()'):
+            n0 = me.moves(); dismiss(me)
+            try: me.page.locator('[data-act=undo]').last.click(timeout=5000); me.click('[data-act=undook]')
+            except Exception as e:
+                me.shot('fail-undo-%d' % n0); print('UNDO STATE', me.ev('() => JSON.stringify({pend:window.__BW.S.pend, sheet:window.__BW.ui.sheet, gate:window.__BW.ui.gate, toast:window.__BW.ui.toastQ, top:(()=>{const b=document.querySelector("[data-act=undo]").getBoundingClientRect(); const el=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return el&&el.outerHTML.slice(0,200);})()})')); raise
+            wait_moves(other, n0 + 1); time.sleep(0.2)
+            if not check(label + ': take-back syncs at move %d' % n0, A.hash() == B.hash(), (A.hash(), B.hash())): mism += 1
+            continue
+        a = choose(me, rng)
+        if a is None: time.sleep(0.2); continue
+        n0 = me.moves()
+        try: ui_do(me, a)
+        except Exception as e:
+            me.shot('fail-%s-%d' % (label, i)); check(label + ': UI move %s' % json.dumps(a), False, str(e)[:300]); return False
+        if not wait_moves(me, n0 + 1, 6): check(label + ': move registered %s' % json.dumps(a), False); return False
+        if not wait_moves(other, n0 + 1, 15): check(label + ': other phone got move %d' % (n0 + 1), False); return False
+        if A.hash() != B.hash():
+            time.sleep(0.5)
+            if A.hash() != B.hash(): mism += 1; check(label + ': hashes match after move %d' % n0, False, (A.hash(), B.hash()))
+    return mism == 0
+
+# ---------------- tests ----------------
+def t_onephone_full(browser):
+    ctx = new_ctx(browser); ph = Phone(ctx, 'solo'); rng = random.Random(7)
+    ph.page.goto(URL); check('home loads', ph.page.locator('h1').inner_text().strip() == 'BLACKWIRE')
+    ph.shot('home'); ph.click('[data-act=local]'); dismiss(ph); dismiss_primer(ph)
+    games = 0
+    for g in range(2):
+        n = 0
+        while ph.ev('() => window.__BW.S.phase') != 'over' and n < 900:
+            a = choose(ph, rng)
+            if a is None: dismiss(ph); n += 1; continue
+            m0 = ph.moves()
+            try: ui_do(ph, a)
+            except Exception as e: ph.shot('fail-solo'); check('one phone: UI move ' + json.dumps(a), False, str(e)[:300]); break
+            if not wait_moves(ph, m0 + 1, 5): check('one phone: move registered ' + json.dumps(a), False); break
+            if n == 25: ph.shot('solo-mid')
+            n += 1
+        over = ph.ev('() => window.__BW.S.phase') == 'over'
+        check('one phone: game %d finishes (%d moves)' % (g + 1, n), over)
+        if over:
+            games += 1; time.sleep(0.5); ph.shot('solo-over-%d' % g)
+            w = ph.ev('() => { const S=window.__BW.S; return {w:S.winner, A:S.A.pts, B:S.B.pts, hand:S.B.hand.length, deck:S.A.deck.length}; }')
+            ok = (w['w']['how'] == 'points' and ((w['w']['who'] == 'A' and w['A'] >= 7) or (w['w']['who'] == 'B' and w['B'] >= 7))) or (w['w']['how'] == 'flatline' and w['w']['who'] == 'A') or (w['w']['how'] == 'drain' and w['w']['who'] == 'B' and w['deck'] == 0)
+            check('one phone: winner is consistent with the end state', ok, w)
+            title = ph.page.locator('.scrim .banner h2').inner_text()
+            check('one phone: final screen names the winner', ph.ev('() => window.__BW.S.names[window.__BW.S.winner.who]') in title, title)
+            ph.click('[data-act=rematch][data-swap="1"]'); dismiss(ph)
+            sw = ph.ev('() => window.__BW.S.phase === "play" && window.__BW.G.moves.length === 0')
+            check('one phone: rematch starts a fresh game', sw)
+    no_errors('one phone', ph); ctx.close()
+
+def t_online(browser):
+    RELAY.alerts.clear()
+    A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); rng = random.Random(11)
+    code = host_online(A, 'Ana')
+    A.shot('online-host')
+    join_online(B, 'Ben', code)
+    check('online: guest joins as the Ghost', B.ev('() => window.__BW.G.mySeat') == 'B')
+    A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
+    check('online: host sees guest name', A.ev('() => window.__BW.G.names.B') == 'Ben')
+    ok = play_two(A, B, rng, 60, undo_at=(5, 17, 30))
+    check('online: 60 moves in step', ok)
+    check('online: turn flash fired on the receiving phone', A.ev('() => window.__flashes') + B.ev('() => window.__flashes') > 0)
+    A.shot('online-A'); B.shot('online-B')
+    # game check code shown in the connection sheet matches
+    bar(A); bar(B); A.click('[data-act=link]'); B.click('[data-act=link]')
+    ha = A.page.locator('#shash').inner_text(); hb = B.page.locator('#shash').inner_text()
+    check('online: game check codes match', ha == hb and len(ha) == 4, (ha, hb))
+    A.shot('online-link'); A.click('.scrim [data-act=close]'); B.click('.scrim [data-act=close]')
+    # switch to one phone on A, B watches
+    bar(A); A.click('[data-act=menu]'); A.click('[data-act=onephone]')
+    B.page.wait_for_function('() => window.__BW.G.oneSeat === "A"', timeout=10000)
+    check('online: other phone shows watching live', 'Watching live' in B.page.locator('.turnbar').inner_text())
+    B.shot('watching')
+    n0 = A.moves(); i = 0
+    while i < 8 and A.ev('() => window.__BW.S.phase') == 'play':
+        a = choose(A, rng); m0 = A.moves(); ui_do(A, a); wait_moves(A, m0 + 1, 5); i += 1
+    wait_moves(B, A.moves(), 15); time.sleep(0.3)
+    check('online: watcher follows one-phone moves', A.hash() == B.hash() and A.moves() > n0, (A.moves(), B.moves()))
+    bar(A); A.click('[data-act=menu]'); A.click('[data-act=twophones]')
+    B.page.wait_for_function('() => !window.__BW.G.oneSeat', timeout=10000)
+    check('online: back to two phones', True)
+    ok = play_two(A, B, rng, 400)
+    check('online: plays to the end in step', ok and A.ev('() => window.__BW.S.phase') == 'over', A.ev('() => window.__BW.S.phase'))
+    time.sleep(0.4); A.shot('online-over-A'); B.shot('online-over-B')
+    check('online: both phones agree on the winner', A.ev('() => JSON.stringify(window.__BW.S.winner)') == B.ev('() => JSON.stringify(window.__BW.S.winner)'))
+    no_errors('online', A, B); A.ctx.close(); B.ctx.close()
+
+def t_upgrade(browser):
+    A = Phone(new_ctx(browser), 'A2'); B = Phone(new_ctx(browser), 'B2'); rng = random.Random(5)
+    A.page.goto(URL); A.page.fill('#myname', 'Ana'); A.click('[data-act=local]'); dismiss(A); dismiss_primer(A)
+    for _ in range(12):
+        a = choose(A, rng); m0 = A.moves(); ui_do(A, a); wait_moves(A, m0 + 1, 5)
+    bar(A); A.click('[data-act=menu]'); A.click('[data-act=upgrade]'); A.click('[data-act=upseat][data-s="A"]'); A.click('[data-act=upgo]')
+    code = A.ev('() => window.__BW.G.gid')
+    join_online(B, 'Ben', code)
+    ok = wait_moves(B, A.moves(), 15); time.sleep(0.3)
+    check('upgrade: second phone catches up on every move', ok and A.hash() == B.hash(), (A.moves(), B.moves()))
+    check('upgrade: guest got the other seat', B.ev('() => window.__BW.G.mySeat') == 'B')
+    ok = play_two(A, B, rng, 20, label='upgrade')
+    check('upgrade: keeps playing in step', ok)
+    no_errors('upgrade', A, B); A.ctx.close(); B.ctx.close()
+
+def t_alerts(browser):
+    RELAY.alerts.clear()
+    A = Phone(new_ctx(browser), 'A3'); B = Phone(new_ctx(browser), 'B3'); rng = random.Random(3)
+    code = host_online(A, 'Ana'); join_online(B, 'Ben', code)
+    A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
+    bar(B); B.click('[data-act=link]'); B.click('[data-act=talert]')
+    check('alerts: topic shown with copy and test buttons', B.visible('[data-act=acopy]') and B.visible('[data-act=atest]'))
+    B.shot('alerts-on'); dismiss(B); B.click('.scrim [data-act=close]')
+    A.page.wait_for_function('() => window.__BW.G.alertIds && window.__BW.G.alertIds.B', timeout=10000)
+    check('alerts: host learned the guest alert topic', True)
+    # A plays until the turn passes to B
+    while A.ev('() => window.__BW.E.actor(window.__BW.S)') == 'A':
+        a = choose(A, rng); m0 = A.moves(); ui_do(A, a); wait_moves(A, m0 + 1, 5)
+    t0 = time.time()
+    while not RELAY.alerts and time.time() - t0 < 10: time.sleep(0.1)
+    check('alerts: a push was sent when the turn passed', bool(RELAY.alerts))
+    if not RELAY.alerts: return
+    al = RELAY.alerts[-1]; click = al['click']
+    check('alerts: push goes to the guest topic with a game link', al['topic'].startswith('blackwire-turn-') and ('g=' + code) in click and 's=B' in click and 'h=A' in click, al)
+    check('alerts: message carries the game check code', 'check ' in al['message'], al['message'])
+    wait_moves(B, A.moves(), 10)
+    # open the link in a brand-new browser with nothing saved
+    C = Phone(new_ctx(browser), 'C3')
+    C.page.goto(click)
+    ok = wait_moves(C, A.moves(), 15); time.sleep(0.3)
+    check('alerts: fresh browser rebuilds the game from the link', ok and C.hash() == A.hash() and C.ev('() => window.__BW.G.mySeat') == 'B', (C.moves(), A.moves()))
+    check('alerts: quiet catch-up (no recap, no flash)', C.ev('() => !window.__BW.ui.recap && window.__flashes === 0'))
+    check('alerts: link cleaned from the address bar', '?' not in C.page.url)
+    C.shot('alert-link')
+    a = choose(C, rng); m0 = C.moves(); ui_do(C, a); wait_moves(C, m0 + 1, 5)
+    ok = wait_moves(A, m0 + 1, 15); time.sleep(0.2)
+    check('alerts: move from the link copy reaches the host', ok and A.hash() == C.hash())
+    B.page.reload(); B.page.wait_for_function('() => window.__BW.G', timeout=10000)
+    ok = wait_moves(B, m0 + 1, 15); time.sleep(0.2)
+    check('alerts: original copy catches up when reopened', ok and B.hash() == A.hash(), (B.moves(), A.moves()))
+    # relay expiry: clear it, then a fresh copy must recover through a catch-up request answered by the host
+    urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%d/__clear' % RELAY_PORT, data=b'', method='POST')).read()
+    D = Phone(new_ctx(browser), 'D3'); D.page.goto(click)
+    ok = wait_moves(D, A.moves(), 20); time.sleep(0.3)
+    check('alerts: after relay expiry a new copy recovers via catch-up request', ok and D.hash() == A.hash(), (D.moves(), A.moves()))
+    no_errors('alerts', A, B, C, D)
+    for p in (A, B, C, D): p.ctx.close()
+
+def t_reopen(pw):
+    d = tempfile.mkdtemp(prefix='bw-persist-'); rng = random.Random(9)
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block')
+    ctx.add_init_script(INIT); ph = Phone(ctx, 'persist')
+    ph.page.goto(URL); ph.click('[data-act=local]'); dismiss(ph); dismiss_primer(ph)
+    for _ in range(15):
+        a = choose(ph, rng); m0 = ph.moves(); ui_do(ph, a); wait_moves(ph, m0 + 1, 5)
+    h = ph.hash(); n = ph.moves(); gid = ph.ev('() => window.__BW.G.gid'); ctx.close()
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block')
+    ctx.add_init_script(INIT); ph = Phone(ctx, 'persist2'); ph.page.goto(URL)
+    ph.page.wait_for_function('() => window.__BW.G', timeout=8000)
+    check('reopen: game restored after closing the browser', ph.hash() == h and ph.moves() == n)
+    dismiss(ph)
+    if ph.page.locator('.scrim [data-act=peek]').count(): ph.click('.scrim [data-act=peek]')
+    try: ph.click('[data-act=menu]'); ph.click('[data-act=home]')
+    except Exception:
+        ph.shot('fail-reopen'); print('REOPEN STATE', ph.ev('() => JSON.stringify({pend:window.__BW.S.pend, sheet:window.__BW.ui.sheet, gate:window.__BW.ui.gate, top:(()=>{const b=document.querySelector("[data-act=menu]").getBoundingClientRect(); const el=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return el&&el.outerHTML.slice(0,200);})()})')); raise
+    check('reopen: home lists the saved game', ph.page.locator('[data-act=gopen][data-g="%s"]' % gid).count() == 1)
+    ph.shot('home-saved')
+    ph.click('[data-act=gopen][data-g="%s"]' % gid); dismiss(ph)
+    check('reopen: open from the list', ph.hash() == h)
+    no_errors('reopen', ph); ctx.close(); shutil.rmtree(d, ignore_errors=True)
+
+def t_offline(browser):
+    ctx = browser.new_context(viewport=PHONE); ph = Phone(ctx, 'sw')
+    ph.page.goto(URL); ph.page.wait_for_function('() => navigator.serviceWorker && navigator.serviceWorker.controller || new Promise(r=>navigator.serviceWorker.ready.then(()=>r(false)))', timeout=10000)
+    ph.page.reload(); time.sleep(1)
+    ctx.set_offline(True); ph.page.reload()
+    check('offline: page loads from the service worker cache', ph.page.locator('h1').inner_text().strip() == 'BLACKWIRE')
+    check('offline: sound library cached', ph.ev('() => typeof ggwave_factory === "function"'))
+    ctx.close()
+
+# ---- sound: real ggwave chirps fed to a fake microphone ----
+def wav_write(path, samples, rate=48000):
+    data = b''.join(struct.pack('<h', max(-32767, min(32767, int(s * 32767)))) for s in samples)
+    with open(path, 'wb') as f:
+        f.write(b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16) + b'data' + struct.pack('<I', len(data)) + data)
+def chirp_wav(page, texts, path, proto):
+    out = []
+    for t in texts:
+        f = page.evaluate("""async ([t,proto]) => { const gg=await ggwave_factory(); const p=gg.getDefaultParameters(); p.sampleRateInp=48000; p.sampleRateOut=48000;
+          const inst=gg.init(p); const w=gg.encode(inst,t,gg.ProtocolId[proto],50); return Array.from(new Float32Array(w.buffer.slice(w.byteOffset,w.byteOffset+w.byteLength))); }""", [t, proto])
+        out += [0.0] * 24000 + f
+    out += [0.0] * 48000
+    wav_write(path, out)
+def snd_ctx(pw, d, wav):
+    args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required']
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, args=args, service_workers='block', permissions=['microphone'])
+    ctx.add_init_script(INIT); return ctx
+def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
+    tmp = tempfile.mkdtemp(prefix='bw-snd-'); dA = os.path.join(tmp, 'A'); dB = os.path.join(tmp, 'B')
+    silence = os.path.join(tmp, 'silence.wav'); wav_write(silence, [0.0] * 48000)
+    A = Phone(snd_ctx(pw, dA, silence), 'sndA'); A.page.goto(URL); A.page.fill('#myname', 'Ana')
+    A.ev('(p) => window.__BW.SND.setOpt("proto", p)', proto)
+    A.click('[data-act=hostsnd]')
+    try: A.page.wait_for_function('() => window.__BW.G && window.__BW.SND.started', timeout=15000)
+    except Exception:
+        print('SND STATE', A.ev('() => ({G:!!window.__BW.G, started:window.__BW.SND.started, err:window.__BW.SND.err, diag:window.__BW.SND.diag()})'), A.errors); raise
+    dismiss_primer(A)
+    rng = random.Random(21)
+    while A.ev('() => window.__BW.E.actor(window.__BW.S)') == 'A':
+        a = choose(A, rng); m0 = A.moves(); ui_do(A, a); wait_moves(A, m0 + 1, 5)
+    nA = A.moves()
+    A.page.wait_for_function('() => (window.__sndLog||[]).length >= 2 && !window.__BW.SND.sending && !window.__BW.SND.queued', timeout=30000)
+    texts = A.ev('() => window.__sndLog'); hA = A.hash()
+    check('sound: host chirped invite and moves', any(t.startswith('N') for t in texts) and sum(t.count('\nM') + t.startswith('M') for t in texts) >= nA, texts)
+    wav = os.path.join(tmp, 'toB.wav'); chirp_wav(A.page, texts, wav, proto); A.ctx.close()
+    B = Phone(snd_ctx(pw, dB, wav), 'sndB'); B.page.goto(URL); B.page.fill('#myname', 'Ben')
+    B.ev('(p) => window.__BW.SND.setOpt("proto", p)', proto)
+    B.click('[data-act=joinsnd]')
+    try:
+        B.page.wait_for_function('() => window.__BW.G && window.__BW.G.moves.length >= ' + str(nA), timeout=90000)
+        got = True
+    except Exception: got = False
+    check('sound: guest joins by sound and receives all moves (%s)' % proto, got and B.hash() == hA, (B.moves(), B.ev('() => window.__BW.SND.diag()')))
+    if not got: B.ctx.close(); return False
+    B.shot('sound-joined')
+    dismiss(B); m0 = B.moves(); B.click('.abtn[data-a="credit"]'); wait_moves(B, m0 + 1, 5)
+    B.page.wait_for_function('() => (window.__sndLog||[]).length >= 1 && !window.__BW.SND.sending && !window.__BW.SND.queued', timeout=30000)
+    btexts = B.ev('() => window.__sndLog'); hB = B.hash()
+    check('sound: quick-resend button shown while sound is on', B.visible('[data-act=qresend]'))
+    wav2 = os.path.join(tmp, 'toA.wav'); chirp_wav(B.page, btexts, wav2, proto); no_errors('sound guest', B); B.ctx.close()
+    A = Phone(snd_ctx(pw, dA, wav2), 'sndA2'); A.page.goto(URL); A.page.wait_for_function('() => window.__BW.G', timeout=8000)
+    dismiss(A); A.click('.bar2 [data-act=soundon]')
+    try: A.page.wait_for_function('() => window.__BW.G.moves.length >= ' + str(nA + 1), timeout=60000); ok = True
+    except Exception: ok = False
+    check('sound: host hears the guest reply and move', ok and A.hash() == hB, (A.moves(), A.ev('() => window.__BW.SND.diag()')))
+    check('sound: host learned guest name by sound', A.ev('() => window.__BW.G.names.B') == 'Ben')
+    no_errors('sound host', A); A.ctx.close(); shutil.rmtree(tmp, ignore_errors=True)
+    return ok
+
+TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
+         ('alerts', lambda pw, b: t_alerts(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
+         ('sound', lambda pw, b: t_sound(pw) or t_sound(pw, 'GGWAVE_PROTOCOL_AUDIBLE_FAST'))]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chrome', headless=True)
+    for name, fn in TESTS:
+        if ONLY and name not in ONLY.split(','): continue
+        print('==', name)
+        try: fn(pw, browser)
+        except Exception as e:
+            import traceback; traceback.print_exc(); check(name + ': ran without exceptions', False, str(e)[:400])
+    browser.close()
+fails = [r for r in results if not r[1]]
+print('\n%d checks, %d failed' % (len(results), len(fails)))
+for f in fails: print('  FAIL', f[0], f[2] if f[2] else '')
+sys.exit(1 if fails else 0)
