@@ -37,4 +37,4 @@ Everything lives in one file, `src/blackwire.src.html`, split into marked sectio
 (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` (needs Pillow) writes the site files next to it.
 Tests: `python3 tests/run_engine.py` (rules engine, macOS jsc) and `tests/e2e.py` (Playwright, two simulated phones).
 
-Build: 20261212-1655-96de80cd
+Build: 20261213-2346-b2f625f4

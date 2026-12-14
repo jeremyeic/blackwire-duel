@@ -1,5 +1,5 @@
 // Blackwire service worker. Pages: network first (so updates arrive), everything else: cache first.
-const CACHE = 'blackwire-20261212-1655-96de80cd';
+const CACHE = 'blackwire-20261213-2346-b2f625f4';
 const LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
