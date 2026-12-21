@@ -95,9 +95,9 @@ const WORLD = (() => {
 
   // ---------- floor: wet black ground that mirrors the towers ----------
   function makeFloor(){
-    X.floorMat = new T.ShaderMaterial({uniforms: {refl: {value: null}, hasRefl: {value: 0}, tm: {value: new T.Matrix4()}, time: {value: 0}, fogC: {value: M.fog}, fogD: {value: .032}, warm: {value: c3('#ff9a3c')}, cold: {value: c3('#3c7f9e')}},
+    X.floorMat = new T.ShaderMaterial({uniforms: {rk: {value: 1}, refl: {value: null}, hasRefl: {value: 0}, tm: {value: new T.Matrix4()}, time: {value: 0}, fogC: {value: M.fog}, fogD: {value: .032}, warm: {value: c3('#ff9a3c')}, cold: {value: c3('#3c7f9e')}},
       vertexShader: 'uniform mat4 tm; varying vec4 rp; varying vec3 wp; varying float vd; void main(){ vec4 w = modelMatrix * vec4(position, 1.); wp = w.xyz; rp = tm * w; vec4 m = viewMatrix * w; vd = -m.z; gl_Position = projectionMatrix * m; }',
-      fragmentShader: `uniform sampler2D refl; uniform float hasRefl, time, fogD; uniform vec3 fogC, warm, cold; varying vec4 rp; varying vec3 wp; varying float vd;
+      fragmentShader: `uniform sampler2D refl; uniform float hasRefl, time, fogD, rk; uniform vec3 fogC, warm, cold; varying vec4 rp; varying vec3 wp; varying float vd;
         float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
         float ring(vec2 p, float t){ vec2 c = floor(p); float o = 0.; vec2 q = p - c - .5; float s = h(c); float a = fract(t * .55 + s * 7.); vec2 off = (vec2(h(c + 3.), h(c + 9.)) - .5) * .5; float d = length(q - off); o = smoothstep(.06, 0., abs(d - a * .42)) * (1. - a); return o * step(.45, s); }
@@ -112,9 +112,9 @@ const WORLD = (() => {
             float id = floor(q.x + .5), jd = floor(q.y + .5), f1 = fract(q.y * .8 + time * (.22 + .1 * h(vec2(id, 3.))) * (mod(id, 2.) < 1. ? 1. : -1.)), f2 = fract(q.x * .8 + time * (.2 + .1 * h(vec2(jd, 5.))) * (mod(jd, 2.) < 1. ? 1. : -1.));
             base += (vec3(1.5, 1.2, .8) * smoothstep(.06, 0., abs(f1 - .5)) * smoothstep(.035, .0, abs(sd.x - .03)) + vec3(1.4, .25, .12) * smoothstep(.05, 0., abs(f2 - .5)) * smoothstep(.035, .0, abs(sd.y - .03))) * on; }
           vec3 c = base; rg *= .45;
-          if (hasRefl > .5) { vec2 u = rp.xy / rp.w; u += rip * (.012 + .02 * (1. - wet)) + rg * .012;
+          if (hasRefl > .5) { vec2 u = rp.xy / rp.w; u += (rip * (.012 + .02 * (1. - wet)) + rg * .012) * rk;
             vec3 r = texture2D(refl, u).rgb * .34 + texture2D(refl, u + vec2(0., .006)).rgb * .22 + texture2D(refl, u - vec2(0., .006)).rgb * .22 + texture2D(refl, u + vec2(.004, .013)).rgb * .11 + texture2D(refl, u - vec2(.004, .013)).rgb * .11;
-            c += r * mix(.20, .62, wet); }
+            c += r * mix(.20, .62, wet) * rk; }
           c += rg * vec3(.018, .02, .024);
           float f = 1. - exp(-fogD * fogD * vd * vd); gl_FragColor = vec4(mix(c, fogC, f), 1.); }`});
     const m = new T.Mesh(new T.PlaneGeometry(90, 90), X.floorMat); m.rotation.x = -Math.PI / 2; m.position.set(0, 0, -10); scene.add(m); X.floor = m;
@@ -391,38 +391,39 @@ const WORLD = (() => {
   function projectWith(c, x, y, z){ const v = V(8).set(x, y, z).project(c); return [(v.x * .5 + .5) * W, (-v.y * .5 + .5) * H, v.z]; }
   function boardPose(){       // find the distance and aim that fit every lane into the free part of the screen
     const n = Math.max(4, order.length), w = n * LANE + (order.length > 3 ? GAP : 0), pitch = .66, fov = 32;
-    SLOT = 1.2; vyBoard = 1; let d = 16, zc = 2, r = region, p, zn = 0; const depth = Math.min(4, Math.max(2, maxIce)); const cx = r.x + r.w / 2 - W / 2, cy = r.y + r.h / 2 - H / 2;
+    SLOT = 1.2; vyBoard = 1; let d = 16, zc = 2, r = region, p, zn = 0; const depth = Math.min(4, Math.max(2, maxIce)); const cx = r.x + r.w / 2 - W / 2, cy = r.y + r.h / 2 - H / 2, foc = H / 2 / Math.tan(fov * Math.PI / 360);
     for (let i = 0; i < 40; i++) {
       zn = SLOT0 + depth * SLOT - .35; const pts = [[-w / 2, 0, zn], [w / 2, 0, zn], [-w / 2, 0, -.5], [w / 2, 0, -.5], [-w / 2 + .3, 2.55 * vyBoard, -.4], [w / 2 - .3, 2.1 * vyBoard, -.4]];
       p = {e: [0, Math.sin(pitch) * d, zc + Math.cos(pitch) * d], a: [0, 0, zc], fov, sx: cx, sy: cy, roll: 0}; applyCam(p, tmpCam);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { const s = projectWith(tmpCam, ...q); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); }
-      const kx = (x1 - x0) / (r.w - 6), ky = (y1 - y0) / (r.h - 4); SLOT = clamp(SLOT * lerp(1, kx / ky, .3), 1, 2); if (i > 12) vyBoard = clamp(vyBoard * lerp(1, kx / ky, .4), 1, 1.75); const k = Math.max(kx, ky); d *= lerp(1, k, .7); zc += ((y0 + y1) / 2 - (r.y + r.h / 2)) / r.h * (d * .5);
+      const kx = (x1 - x0) / (r.w - 6), ky = (y1 - y0) / (r.h - 4); SLOT = clamp(SLOT * lerp(1, kx / ky, .3), .95, 2); if (i > 12) vyBoard = clamp(vyBoard * lerp(1, kx / ky, .4), .62, 1.75); const k = Math.max(kx, ky); d *= lerp(1, k, .7); d = clamp(d, 5, 90); zc = clamp(zc + ((y0 + y1) / 2 - (r.y + r.h / 2)) * d / (foc * .613) * .8, -12, 24);
     }
     return p;
   }
   const homePose = () => { const wd = X.home ? X.home.userData.w : 5, f = 34, px = Math.min(W, 560) - 56, focal = H / 2 / Math.tan(f * Math.PI / 360), d = clamp(wd * focal / px, 9, 30); const cy = Math.max(118, H * .185); return {e: [.0, 2.1, 2.2 + d], a: [0, 2.3, 2.2], fov: f, sx: 0, sy: cy - H / 2, roll: 0}; };
   // run poses: the free area is the upper part of the screen, above the choice panel
   function runPose(k, at, p){
-    const L = lanes.get(k); if (!L) return cur; const x = L.tx, n = L.m.ice.length, top = H * .1, mid = top + Math.min(H * .27, 250), sy = mid - H / 2, f = clamp(52 * (H / 844), 46, 60), wide = W > H ? .8 : 1;
-    if (at === 'enc') { const z = slotZ(p, n); return {e: [x, 1.12, z + 3.75 * wide], a: [x, .56, z], fov: f, sx: 0, sy, roll: 0}; }
-    if (at === 'gap') { const z = p > 0 ? slotZ(p, n) - .1 : SLOT0 + .1; return {e: [x + .34, 1.0, z + 2.6], a: [x, .5, z - 2.4], fov: f + 6, sx: 0, sy, roll: .035}; }
-    if (at === 'in') { const s = L.kind === 'S'; return {e: [x, s ? 1.15 : 1.2, s ? 3.5 : 4.4], a: [x, s ? .78 : 1.2, 0], fov: f, sx: 0, sy, roll: 0}; }
-    return {e: [x, 1.5, SLOT0 + maxIce * SLOT + 5], a: [x, .5, 0], fov: f, sx: 0, sy, roll: 0};
+    const L = lanes.get(k); if (!L) return cur; const x = L.tx, n = L.m.ice.length, wide = 1, mid = region.y + region.h * .5, sy = mid - H / 2, sx = region.x + region.w / 2 - W / 2, focal = Math.max(120, Math.min(region.w * .8 / 1.42, region.h * .66 / 1.3)) * 3.75, f = clamp(2 * Math.atan(H / 2 / focal) * 180 / Math.PI, 20, 82);
+    if (at === 'enc') { const z = slotZ(p, n); return {e: [x, 1.12, z + 3.75 * wide], a: [x, .56, z], fov: f, sx, sy, roll: 0}; }
+    if (at === 'gap') { const z = p > 0 ? slotZ(p, n) - .1 : SLOT0 + .1; return {e: [x + .34, 1.0, z + 2.6], a: [x, .5, z - 2.4], fov: f + 6, sx, sy, roll: .035}; }
+    if (at === 'in') { const s = L.kind === 'S'; return {e: [x, s ? 1.15 : 1.2, s ? 3.5 : 4.4], a: [x, s ? .78 : 1.2, 0], fov: f, sx, sy, roll: 0}; }
+    return {e: [x, 1.5, SLOT0 + maxIce * SLOT + 5], a: [x, .5, 0], fov: f, sx, sy, roll: 0};
   }
   const ghostAt = (k, at, p) => { const L = lanes.get(k); if (!L) return null; const n = L.m.ice.length; return {x: L.tx, y: .24, z: at === 'enc' ? slotZ(p, n) + 1.0 : at === 'gap' ? (p > 0 ? slotZ(p, n) - .5 : SLOT0 - .1) : at === 'in' ? 1.35 : slotZ(Math.max(0, n - 1), n) + 4}; };
   let gpos = null;
   // On a tall screen the towers and gates stretch upwards to use the room; a run brings them back to true size.
   let vy = 1, vyBoard = 1, vyT = 0;
   function applyVy(){ for (const L of lanes.values()) { if (L.sy == null) { L.sy = L.tw.g.scale.y; } L.tw.g.scale.y = L.sy * (L.kind === 'S' ? 1 + (vy - 1) * .5 : vy); for (const G of L.gates.values()) G.g.scale.y = 1 + (vy - 1) * (G.lock ? .3 : .7); } }
-  function look(e, v, ms){ const a = post.expo, b = vy, id = ++vyT; if (!ms) { post.expo = e; vy = v; applyVy(); return; } tween(ms, k => { if (id !== vyT) return; post.expo = lerp(a, e, k); vy = lerp(b, v, k); applyVy(); }); }
+  function look(e, v, ms){ if (X.floorMat) X.floorMat.uniforms.rk.value = mode === 'board' ? .3 : 1; const a = post.expo, b = vy, id = ++vyT; if (!ms) { post.expo = e; vy = v; applyVy(); return; } tween(ms, k => { if (id !== vyT) return; post.expo = lerp(a, e, k); vy = lerp(b, v, k); applyVy(); }); }
   function moveGhost(to, ms, e = ease.io){ if (!to) return Promise.resolve(); X.ghost.visible = true; if (!gpos || !ms) { gpos = Object.assign({}, to); return Promise.resolve(); } const a = Object.assign({}, gpos); return tween(ms, k => { gpos = {x: lerp(a.x, to.x, k), y: lerp(a.y, to.y, k) + Math.sin(k * Math.PI) * .1, z: lerp(a.z, to.z, k)}; }, e); }
   // Fly to a point of the run. at: 'start' (top of the lane), 'enc' (facing gate p), 'gap' (just past gate p), 'in' (at the server)
+  let runAt = null;
   async function runTo(k, at, p, ms = 900){
-    if (!scene) return; if (mode !== 'run') { look(1.2, 1, ms); mode = 'run'; gpos = ghostAt(k, 'start', 0); X.ghost.visible = true; }
+    if (!scene) return; runAt = [k, at, p]; if (mode !== 'run') { look(1.2, 1, ms); mode = 'run'; sway = .5; X.home.visible = false; setLanes(true); gpos = ghostAt(k, 'start', 0); X.ghost.visible = true; }
     const late = at !== 'gap'; if (!late) passed(k, at, p); else setTimeout(() => { if (mode === 'run') passed(k, at, p); }, ms * .55); warpTo(at === 'enc' ? .35 : at === 'gap' ? .7 : .2, ms); moveGhost(ghostAt(k, at, p), ms * .9, ease.io); await pose(runPose(k, at, p), ms);
   }
   let warpT = 0; function warpTo(v, ms){ const a = post.warp; tween(ms * .5, q => { post.warp = lerp(a, 1, q); }, ease.out).then(() => tween(ms * .7, q => { post.warp = lerp(1, 0, q); }, ease.io)); }
-  async function board(ms = 1000){ if (!scene) return; mode = 'board'; passed(); applySlots(); look(1.85, vyBoard, ms); if (X.home) X.home.visible = false; gpos = null; X.ghost.visible = false; setLanes(true); sway = 1; for (const L of lanes.values()) for (const G of L.gates.values()) if (G.body) { G.body.reset(); G.open = 0; } await pose(boardPose(), ms); }
+  async function board(ms = 1000){ if (!scene) return; mode = 'board'; passed(); applySlots(); look(1.85, vyBoard, ms); if (X.home) X.home.visible = false; gpos = null; X.ghost.visible = false; setLanes(true); sway = 0; for (const L of lanes.values()) for (const G of L.gates.values()) if (G.body) { G.body.reset(); G.open = 0; } await pose(boardPose(), ms); }
   async function home(ms = 0){ if (!scene) return; mode = 'home'; look(1.2, 1, 0); X.home.visible = true; X.ghost.visible = false; gpos = null; setLanes(false); sway = 2.2; await pose(homePose(), ms); }
   function passed(k, at, p){ for (const L of lanes.values()) L.m.ice.forEach((I, i) => { const G = L.gates.get(I.u); if (G) G.g.visible = mode !== 'run' || L.key !== k || (at === 'in' ? false : at === 'enc' ? i <= p : at === 'gap' ? i <= p : true); }); }
   function setLanes(v){ for (const L of lanes.values()) L.g.visible = v; }
@@ -455,8 +456,8 @@ const WORLD = (() => {
   function anchors(){
     if (!scene) return null; const out = {lanes: {}, gates: {}, roots: {}}, px = (x, y, z) => projectWith(cam, x, y, z);
     for (const L of lanes.values()) { const x = L.g.position.x, a = px(x - LANE / 2, 0, 1), b = px(x + LANE / 2, 0, 1), s = L.kind === 'S' || L.kind === 'N';
-      const l = px(x, s ? .16 : .34, .62), t = px(x, L.tw.h * (L.kind === 'S' ? 1 + (vy - 1) * .5 : vy), 0), n = px(x, 0, SLOT0 + Math.min(4, Math.max(2, maxIce)) * SLOT);
-      out.lanes[L.key] = {x: l[0], y: l[1], w: b[0] - a[0], top: t[1], bottom: n[1], nx: n[0]};
+      const l = px(x, s ? .16 : .34, .62), t = px(x, L.tw.h * (L.kind === 'S' ? 1 + (vy - 1) * .5 : vy), 0), zn = SLOT0 + Math.min(4, Math.max(2, maxIce)) * SLOT - .35, n = px(x, 0, zn), n0 = px(x - LANE / 2, 0, zn), n1 = px(x + LANE / 2, 0, zn);
+      out.lanes[L.key] = {x: l[0], y: l[1], w: b[0] - a[0], top: t[1], bottom: n[1], nx: n[0], bw: n1[0] - n0[0]};
       if (L.m.root) { const c = px(x, .62, 0), c2 = px(x, .1, .1); out.roots[L.m.root.u] = {x: c[0], y: c[1], w: b[0] - a[0], h: Math.abs(c2[1] - c[1]) * 2}; }
       for (const G of L.gates.values()) { const up = G.rez && G.open < .5, c = px(x, up ? .5 * G.g.scale.y : .1, G.z + (up ? .1 : 0)), e1 = px(x - .67, 0, G.z + .1), e2 = px(x + .67, 0, G.z + .1), h = px(x, G.body ? G.body.top * G.g.scale.y : .1, G.z + .1); out.gates[G.u] = {x: c[0], y: c[1], w: e2[0] - e1[0], x0: e1[0], x1: e2[0], y0: h[1], y1: e1[1]}; } }
     return out;
@@ -501,7 +502,7 @@ const WORLD = (() => {
   }
   function setQuality(q){ quality = q; dpr = Math.min(self.devicePixelRatio || 1, q >= 2 ? 2 : q === 1 ? 1.5 : 1); if (ok) { gl.setPixelRatio(dpr); gl.setSize(W, H, false); makeTargets(); wake(300); } }
   function size(){ if (!canvas) return; const w = innerWidth, h = innerHeight; if (w === W && h === H && ok && FS.main) return; W = w; H = h; if (ok) { gl.setPixelRatio(dpr); gl.setSize(W, H, false); makeTargets(); } moved = true; }
-  function layout(r){ size(); const same = Math.abs(r.x - region.x) + Math.abs(r.y - region.y) + Math.abs(r.w - region.w) + Math.abs(r.h - region.h) < 1; region = r; if (!same || moved) { if (mode === 'board') { const b = boardPose(); applySlots(); look(1.85, vyBoard, 0); pose(b, tweens.size ? 300 : 0); } else if (mode === 'home') pose(homePose(), 0); } }
+  function layout(r){ size(); const same = Math.abs(r.x - region.x) + Math.abs(r.y - region.y) + Math.abs(r.w - region.w) + Math.abs(r.h - region.h) < 1; region = r; if (!same || moved) { if (mode === 'board') { const b = boardPose(); applySlots(); look(1.85, vyBoard, 0); pose(b, tweens.size ? 300 : 0); } else if (mode === 'home') pose(homePose(), 0); else if (mode === 'run' && runAt) pose(runPose(...runAt), 350); } }
 
   function init(cv, o = {}){
     if (!T) return false; canvas = cv; onFrame = o.onFrame || onFrame; artOf = o.art || artOf; W = innerWidth; H = innerHeight;

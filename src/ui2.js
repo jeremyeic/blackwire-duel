@@ -1,0 +1,184 @@
+// ---------- drawing ----------
+// Each region is a small string; it only touches the page when the string changes, so buttons keep their focus and motion.
+const last={};
+function put(id,h){ if(last[id]===h) return false; last[id]=h; $('#'+id).innerHTML=h; return true; }
+function modeLabel(){ return !G?'':G.lesson?'Lesson':G.ai?'Solo':G.role==='local'?'Pass and play':watching()?'Watching':G.oneSeat?'One phone':NEAR.has(G.gid)?'Nearby':'Two phones'; }
+function render(){
+  const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home);
+  if(!V || ui.home){ $('#home').innerHTML=homeHTML(); for(const k in last) delete last[k]; $('#pins').innerHTML=''; $('#fx').querySelectorAll('.ring').forEach(n=>n.remove()); renderLayer(); return; }
+  const vs=viewSeat(), os=opp(vs), run=inRun();
+  B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('placing',!!ui.place);
+  put('top',topHTML()); put('rival',whoHTML(os,false)); put('rigA',os==='B'?rigHTML():''); put('rigB',vs==='B'?rigHTML():'');
+  put('me',whoHTML(vs,true)); put('acts',actsHTML()); put('panel',run?panelHTML():''); put('show',run?showHTML():'');
+  put('say',sayHTML()); syncHand(); drawPins(); relayout(); renderLayer();
+}
+function relayout(){
+  const r=$('#stage').getBoundingClientRect(); if(r.height<30) return; const run=inRun(), sy=$('#say').firstElementChild, sh=sy&&(G.lesson||sy.className==='bars')?sy.offsetHeight+12:0, top=Math.max(sh,run?8:innerHeight<600?46:52), foot=run?6:42; ui.top=r.top+Math.max(4,run?sh:0);
+  WORLD.layout({x:r.left,y:r.top+top,w:r.width,h:Math.max(90,r.height-top-foot)}); posPins();
+}
+// a log line in words; "You" needs "you draw", not "you draws"
+const YOU={draws:'draw',takes:'take',gains:'gain',starts:'start',installs:'install',plays:'play',advances:'advance',scores:'score',activates:'activate',steals:'steal',trashes:'trash',runs:'run',breaks:'break',slips:'slip',accesses:'access',discards:'discard',ends:'end',removes:'remove',jacks:'jack',lets:'let',puts:'put',arms:'arm',deals:'deal',gives:'give',loses:'lose',pays:'pay',leaves:'leave',sees:'see',reaches:'reach',wins:'win',bypasses:'bypass',approaches:'approach',uses:'use',keeps:'keep',goes:'go',has:'have',is:'are',must:'must',gets:'get',continues:'continue',makes:'make'};
+function said(l){ if(!l.w) return esc(l.t); const n=(V||S).names[l.w]; let t=l.t; if(n==='You') t=t.replace(/^(\w+)/,w=>YOU[w]||w).replace(/\b(and|but) (\w+)/g,(m,c,w)=>YOU[w]?c+' '+YOU[w]:m).replace(/\btheir\b/g,'your'); return `<b>${esc(n)}</b> ${esc(t)}`; }
+function topHTML(){
+  const l=V.log[V.log.length-1];
+  return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><button id="tick" data-act="log" aria-label="Game log"><span>${l?said(l):''}</span></button>${syncHTML()}`;
+}
+function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
+function quickHTML(){ if(!isNet() || !G.net.sound) return ''; const on=SND.started; return `<button class="ib" data-act="${on?'qresend':'soundon'}" aria-label="${on?'Resend last move by sound':'Turn sound on'}">${ic(on?'again':'sound')}</button>`; }
+function syncBtn(){
+  if(!isNet()) return `<button class="sync" data-act="${solo()?'menu':'link'}">${modeLabel()}</button>`;
+  const parts=[]; let cls='';
+  if(G.net.internet && NEAR.has(G.gid)){ parts.push(NEAR.short()); cls=NEAR.status==='online'?'on':'warn'; }
+  else if(G.net.internet){ const st=NET.status; parts.push(st==='online'?'Online':st==='connecting'?'Connecting':st==='off'?'Online off':'Reconnecting'); cls=st==='online'?'on':'warn'; }
+  if(G.net.sound){ parts.push(SND.started?'Sound':'Sound off'); if(SND.started&&!cls) cls='on'; if(!SND.started) cls='warn'; }
+  if(!parts.length){ parts.push('Not linked'); cls='warn'; } if(G.warn) cls='warn';
+  return `<button class="sync" data-act="link"><i class="dot ${cls}"></i>${parts.join(' + ')}</button>`;
+}
+const ptsHTML = (w,n) => `<span class="pts" id="pts-${w}" role="img" aria-label="${n} of 7 points">${'<i class="on"></i>'.repeat(Math.min(7,n))}${'<i></i>'.repeat(Math.max(0,7-n))}</span>`;
+function whoHTML(w,me){
+  const p=V[w], act=V.phase==='play'&&V.cur===w, pips=act?`<span class="pips" role="img" aria-label="${E.plural(V.clicks,'action')} left">${[...Array(Math.max(V.clicks,w==='A'?3:4))].map((_,i)=>`<i class="${i<V.clicks?'on':''}"></i>`).join('')}</span>`:'';
+  return `<button class="who ${w} ${act?'act':''}" data-act="stripinfo" data-w="${w}" id="strip-${w}">${em(w)}<span class="nm">${nm(w)}${V.names[w]===SIDE[w]?'':`<small>${SIDE[w]}</small>`}</span>${me?pips:''}
+   ${w==='B'&&p.tags?`<span class="st tag" id="tags-B" aria-label="${E.plural(p.tags,'tag')}">${ic('tag')}${p.tags}</span>`:''}${me?'':`<span class="st" id="hand-${w}" aria-label="${E.plural(p.hand.length,'card')} in hand">${ic('hand')}${p.hand.length}</span>`}
+   <span class="st cr" id="cred-${w}" aria-label="${cr(p.cred)}">${ic('cred')}${p.cred}</span>${ptsHTML(w,p.pts)}${me?'':pips}</button>`;
+}
+function rigHTML(){
+  const hunt=main()&&V.cur==='A'&&V.B.tags>0;
+  return `<div class="rig" id="rig"><button class="mem" data-act="statinfo" aria-label="Memory: ${E.memUsed(V)} of ${E.memMax(V)} used">${ic('mem')}${E.memUsed(V)}/${E.memMax(V)}</button>${V.B.rig.map(x=>{ const c=cardOf(x.u);
+    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load?`<em>${x.cred}</em>`:''}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
+}
+function actsHTML(){
+  if(V.phase!=='play') return `<button class="ab end sure" data-act="showover">Scores</button>`;
+  const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
+  if(!live()){ const who=a==null?'':nm(a); return `<div class="ab" style="opacity:.75">${G&&isNet()&&!G.mySeat?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
+  if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">Discard ${E.plural(V[a].hand.length-E.HAND,'card')}</div>`;
+  const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+  let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
+  if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
+  else h+=b('advpick','','adv','Advance','',!has('adv'),has('adv')?'adv':'');
+  const sure=ui.sure===V.v;
+  return h+b('endturn','','',sure?'End it?':'End turn',sure?`${E.plural(V.clicks,'action')} left`:'',!m,sure?'end sure':'end');
+}
+const undoBtn = () => canUndo()?`<button class="ab" style="flex:0 0 46px" data-act="undo" aria-label="Take back the last move">${ic('undo')}</button>`:'';
+function canUndo(){
+  if(!S || S.phase==='over' || stack.length<2 || !G || G.lesson) return false;
+  if(G.ai) return canAct() && stack.some((s,i)=>i<stack.length-1&&E.actor(s)===opp(G.ai.seat));
+  if(shared()) return true;
+  if(watching() || !G.mySeat) return false;
+  return S.by===G.mySeat;
+}
+
+// ----- the strip over the stage: banners, what the rival is doing, or a hint
+function sayHTML(){
+  if(G.lesson) return lessonHTML();
+  const bar=(t,act,l,cls='')=>`<div class="bar ${cls}"><div>${t}</div>${act?`<button class="btn" data-act="${act}">${l}</button>`:''}</div>`; let h='';
+  if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
+  if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
+  if(isNet() && G.role==='host' && !G.joined && V.phase!=='over' && !ui.cap) h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby. On their device: Blackwire, then <b>Join nearby</b>.':`Code <span class="code">${G.gid}</span>. Waiting for the other phone to join.`,'link','How');
+  if(h) return `<div class="bars">${h}</div>`;
+  if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
+  if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
+  if(!live()) return '';
+  const pd=V.pend[0]; if(pd&&pd.k==='disc') return `<div class="cap"><span>Your hand is over 5 cards. Choose one to discard.</span></div>`;
+  if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
+  const s=hint(); return s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
+}
+// the coach's suggestions, worked out once per position and off the drawing path
+let hintFor=null, hints=[], hintT=0;
+function hint(){ if(!prefs.coach || !main()) return null; if(hintFor===V) return hints[0]||null;
+  clearTimeout(hintT); hintT=setTimeout(()=>{ if(!main()||ui.home) return; const v=V; try{ hints=AI.advise(v,E.actor(v),Math.random)||[]; }catch(_){ hints=[]; } hintFor=v; if(V===v){ put('say',sayHTML()); } },260); return null; }
+
+// ----- a run: what's in front of you, and what you can do about it
+function pathHTML(R,p,at){
+  const ice=E.iceOf(V,R.k)||[]; const n=[...ice].map((I,i)=>({I,i})).reverse().map(({I,i})=>{ const c=cardOf(I.u), s=I.rez||sees('A');
+    return `<span class="${i>p?'done':i===p&&at==='enc'?'cur':''} ${s?'k-'+c.t:''}">${s?esc(c.n):'Face-down'}</span>`; });
+  return n.length?`<div class="path">${n.join('›')}›<span class="${at==='in'?'cur':''}">${E.srvName(V,R.k)}</span></div>`:'';
+}
+function panelHTML(){
+  if(ui.moving){ const m=ui.moving; return `${pathHTML({k:m.k},m.p,m.at)}<div class="pt">${m.t}</div><p class="pp">${m.s||'&nbsp;'}</p>`; }
+  const R=V.run, pd=V.pend[0], me=live(), srv=E.srvName(V,R.k); if(!pd) return '';
+  const minis=me?`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`:`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button></div>`;
+  if(pd.k==='jack'){ const ice=E.iceOf(V,R.k), nx=R.pos>0?ice[R.pos-1]:null, c=nx&&cardOf(nx.u);
+    const t=!nx?`The way into ${srv} is clear.`:nx.rez?`Next is <b>${esc(c.n)}</b>, a ${FWT[c.t]} of strength ${c.str}.`:sees('A')?`Next is your <b>${esc(c.n)}</b>, ${nx.arm?'armed':'on hold'}.`:`Next is a <b>face-down firewall</b>. It wakes if it’s armed and they can pay. They have ${cr(V.A.cred)}.`;
+    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
+  if(pd.k==='enc') return encounterHTML(R,me)+minis;
+  if(pd.k==='acc') return accessHTML(R,me)+minis;
+  return '';
+}
+function encounterHTML(R,me){
+  const I=E.iceOf(V,R.k)[R.pos-1], f=cardOf(I.u), all=(1<<f.subs.length)-1, opts=breakOptions(I.u);
+  const head=`${pathHTML(R,R.pos-1,'enc')}<div class="pt k-${f.t}">${esc(f.n)}<small>${FWT[f.t]}, strength ${f.str}</small></div>`;
+  if(!me) return head+`<p class="pp">${nm('B')} has ${cr(V.B.cred)} to get through.</p>`;
+  if(!ui.brk || ui.brk.fu!==I.u || ui.brk.v!==V.v){ const best=opts.find(o=>o.cost<=V.B.cred)||opts[0]; let m=all;
+    if(best) while(m && E.breakCost(V,best.bu,I.u,popc(m))>V.B.cred) m&=m-1;               // can't afford it all: start with what you can
+    ui.brk={fu:I.u,v:V.v,u:best?best.bu:null,m:best?m:0}; }
+  const b=ui.brk, n=popc(b.m), cost=b.u!=null&&n?E.breakCost(V,b.u,I.u,n):0, left=f.subs.filter((s,i)=>!(b.m&(1<<i)));
+  const next=!left.length?'You slip past untouched.':`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s).toLowerCase()).join(', ')}</span>.`;
+  let h=head;
+  if(!opts.length) h+=`<p class="pp">Nothing in your rig breaks a ${FWT[f.t]}. ${next}</p>`;
+  else { h+=`<p class="pp">Tap a line on the firewall to cut it or leave it. ${next}</p>`;
+    if(opts.length>1) h+=`<div class="brks">${opts.map(o=>{ const c=cardOf(o.bu); return `<button class="brk ${b.u===o.bu?'on':''}" data-act="bpick" data-u="${o.bu}"><span class="th a-${c.id}"></span><span>${esc(c.n)}<small>${cr(o.cost)} for all</small></span></button>`; }).join('')}</div>`; }
+  return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=V.B.cred?'':'disabled'}>${n===f.subs.length?'Cut through':n?`Cut ${n} of ${f.subs.length}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>V.B.cred?`${cr(cost)}, you have ${V.B.cred}`:`${cost} of your ${cr(V.B.cred)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${opts.length?'':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
+}
+function accessHTML(R,me){
+  const u=R.acc[R.ai], c=cardOf(u), from=E.where(V,u), L=leg();
+  const where=from==='R'?'Top of Research':from==='H'?'From the Boardroom':from==='X'?'In the Archive':'In '+E.srvName(V,R.k);
+  const note=c.k==='project'?`Worth ${E.plural(c.pts,'point')}. It’s yours.`:c.k==='asset'?(from==='X'?'Already in the trash.':c.d):c.k==='fw'?'Just a firewall. It can’t hurt you here.':'Good to know. Nothing to take.';
+  let b=''; if(me){ if(c.k==='project') b=`<button class="btn gh" data-act="do" data-a="take">Steal it<small>+${E.plural(c.pts,'point')}</small></button>`;
+    else { const can=L.some(a=>a.t==='trash'); if(c.k==='asset'&&from!=='X') b+=`<button class="btn danger" data-act="do" data-a="trash" ${can?'':'disabled'}>Trash it<small>${cr(c.trash)}</small></button>`; b+=`<button class="btn" data-act="do" data-a="leave">Leave it</button>`; } }
+  return `<div class="pt k-${kk(c)}">${esc(c.n)}<small>${where}${R.acc.length>1?`, card ${R.ai+1} of ${R.acc.length}`:''}</small></div><p class="pp">${note}</p><div class="bs">${b}</div>`;
+}
+function showHTML(){ const R=V.run; return R&&R.acc&&!ui.moving&&V.pend[0]&&V.pend[0].k==='acc'?bigCard(R.acc[R.ai],true):''; }
+
+// ----- labels pinned to the 3D world
+let pinH='';
+function drawPins(){
+  let h=''; const P=ui.place, T=P&&P.t, syn=sees('A');
+  if(inRun()){ const pd=V.pend[0]; if(pd&&pd.k==='enc'&&!ui.moving){ const I=E.iceOf(V,V.run.k)[V.run.pos-1], f=cardOf(I.u), me=live(), b=me&&ui.brk&&ui.brk.fu===I.u?ui.brk:{m:0,u:null};
+      h=`<div class="srts k-${f.t}" data-srt="${I.u}">${f.subs.map((s,i)=>{ const on=!!(b.m&(1<<i)); return `<button class="srt ${on?'cut':''}" data-act="bsub" data-i="${i}" style="top:${i*52}px" ${me&&b.u!=null?'':'disabled'} aria-pressed="${on}">${subIc(s)}<span>${subShort(s)}</span>${me&&b.u!=null?`<em>${on?'cut':'fires'}</em>`:''}</button>`; }).join('')}</div>`; } }
+  else {
+    const lane=(key,k,name,sub)=>{ const t=T&&T[key], act=t?(t.ok?`data-act="${P.act}" ${P.u!=null?`data-u="${P.u}"`:''}`:'data-act="placeno"'):T?'data-act="unplace"':'data-act="srv"';
+      return `<button class="lane ${T?(t?(t.ok&&!t.warn?'t':'t bad'):'dimmed'):''}" data-lane="${key}" data-k="${k}" ${act}><span class="lb">${name}<small>${t?t.s:sub}</small></span></button>`; };
+    h+=lane('R','R','Research',E.plural(V.A.deck.length,'card'))+lane('H','H','Boardroom',E.plural(V.A.hand.length,'card'))+lane('X','X','Archive',V.A.arch.length?E.plural(V.A.arch.length,'card'):'empty');
+    V.sites.forEach((s,i)=>{ const r=s.root; h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):'face-down'); });
+    if(T&&T.N) h+=lane('N','n','New site','&nbsp;');
+    for(const k of E.servers(V)){ for(const I of E.iceOf(V,k)){ const c=cardOf(I.u), s=I.rez||syn;
+        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" data-u="${I.u}" data-gate="${I.u}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
+      const st=E.site(V,k), r=st&&st.root; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
+        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" data-u="${r.u}" data-root="${r.u}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:''}</b>`:''}</button>`; } }
+  }
+  if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
+}
+function posPins(){
+  if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
+  for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
+    if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
+    else if(d.gate){ const g=A.gates[d.gate]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
+    else if(d.root){ const g=A.roots[d.root]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
+    else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
+    n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
+}
+
+// ----- the hand: cards keep their element, so they glide
+const handEls=new Map(); let handW='';
+function handGeo(n){ const H=$('#hand'), W=H.clientWidth||innerWidth, ch=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hc'))||0, el=H.querySelector('.card'), hh=el?el.offsetHeight:ch||110, cw=hh*5/7, av=Math.min(W-16,720), step=n>1?Math.min(cw+7,(av-cw)/(n-1)):0; return {cw,hh,step,x0:(W-(cw+step*(n-1)))/2,W}; }
+function layoutHand(){
+  const us=V?V[viewSeat()].hand:[], g=handGeo(us.length), f=ui.focus!=null?us.indexOf(ui.focus):-1; $('#hand').style.setProperty('--ov',Math.max(0,Math.round(g.cw-g.step))+'px');
+  us.forEach((u,i)=>{ const el=handEls.get(u); if(!el) return; const off=i-(us.length-1)/2, sp=f>=0&&i!==f&&g.step<g.cw?(i<f?-1:1)*Math.min(18,(g.cw-g.step)*.55)*(1/Math.abs(i-f)):0;
+    el.classList.toggle('up',i===f); el.style.zIndex=i+1; el.style.transform=`translate(${(g.x0+i*g.step+sp).toFixed(1)}px,${(i===f?-g.hh*.14:Math.abs(off)*Math.abs(off)*.9).toFixed(1)}px) rotate(${i===f?0:(off*1.5).toFixed(2)}deg)${i===f?' scale(1.1)':''}`; });
+}
+function syncHand(){
+  const vs=viewSeat(), H=$('#hand'), show=sees(vs)&&!watching()||watching()&&sees(vs), mine=live()&&E.actor(V)===vs, disc=V.pend[0]&&V.pend[0].k==='disc';
+  const key=G.gid+vs; if(handW!==key){ handW=key; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
+  if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden">Hidden</div>'; } return; }
+  const hid=H.querySelector('.hidden'); if(hid) hid.remove();
+  const us=V[vs].hand, L=mine&&!V.pend.length?E.legal(V):[], can=u=>disc||L.some(a=>a.u===u&&['install','op','event'].includes(a.t));
+  H.classList.toggle('off',V.phase==='play'&&E.actor(V)!==vs);
+  for(const [u,el] of [...handEls]) if(!us.includes(u)){ handEls.delete(u); el.classList.add('gone'); el.classList.remove('up'); if(el.dataset.to!=='x') el.style.transform+=' translateY(-70px) scale(.8)'; setTimeout(()=>el.remove(),260); if(ui.focus===u) ui.focus=null; }
+  let k=0; const fresh=[];
+  for(const u of us){ let el=handEls.get(u); if(!el){ const t=document.createElement('template'); t.innerHTML=smallCard(u); el=t.content.firstChild; H.appendChild(el); handEls.set(u,el);
+      if(handEls.size>1||us.length===1){ fresh.push(el); el.style.transition='none'; const from=drawFrom(vs), r=H.getBoundingClientRect(); el.style.transform=`translate(${from[0]-r.left-30}px,${from[1]-r.top-40}px) scale(.35) rotate(-14deg)`; el.style.transitionDelay=(k++*70)+'ms'; } }
+    const no=mine&&!can(u); el.classList.toggle('no',no); }
+  if(fresh.length){ void H.offsetWidth; fresh.forEach(el=>{ el.style.transition=''; }); setTimeout(()=>fresh.forEach(el=>{ el.style.transitionDelay=''; }),700); }
+  layoutHand();
+}
+function drawFrom(vs){ if(vs==='A'){ const A=WORLD.anchors(), L=A&&A.lanes.R; if(L&&WORLD.mode==='board') return [L.x,(L.top+L.y)/2]; } return [innerWidth-20,innerHeight-60]; }
