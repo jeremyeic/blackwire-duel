@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261221-1404-33ae67f8">
+<meta name="build" content="20261221-1430-35b14f2c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -285,7 +285,7 @@ details>*:last-child{margin-bottom:12px}
 .recap p{padding:2px 0}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.chips span{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(242,236,226,.1);font:600 14px/1 var(--cond)}
 .over{text-align:center}.over>.who .em{width:64px;height:64px;margin:0 auto 6px;display:block}
-.over h2{padding:0;font-size:38px}
+.over h2{padding:0;font-size:38px}.over .race .who{height:auto;min-height:54px;padding-top:6px;padding-bottom:6px}.over .race .nm small{white-space:normal;overflow:visible;line-height:1.15}
 .race{display:grid;gap:8px;margin:14px 0}.race .who{border-radius:9px;background:rgba(242,236,226,.06);height:48px;border:0!important}
 .race .pts i{width:12px;height:20px}
 .toast{position:fixed;left:12px;right:12px;top:calc(var(--st) + 94px);z-index:50;max-width:440px;margin:0 auto;padding:11px 8px 11px 14px;border-radius:12px;background:#29252b;box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 1px var(--line);display:flex;gap:10px;align-items:center;animation:rise .25s;font-size:15px;line-height:1.35}
@@ -339,7 +339,8 @@ details>*:last-child{margin-bottom:12px}
 .hb .ic{width:26px;height:26px;opacity:.9}
 .hb>span{flex:1}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair .hb{min-height:54px;padding:8px 12px;gap:9px;font-size:18px}
-.pair .hb .ic{width:21px;height:21px}
+.pair .hb .ic{width:21px;height:21px}.pair>:only-child{grid-column:1/-1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pan{border-radius:11px;background:rgba(20,18,21,.93);box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px}
 .namer{display:flex;align-items:center;gap:10px}.namer label{margin:0;white-space:nowrap;font-size:15px;flex:none}
 .gl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.gl:last-child{border:0}
@@ -376,6 +377,8 @@ details>*:last-child{margin-bottom:12px}
 }
 @media (max-width:350px){.ab{font-size:15px;gap:3px}.ab:not(.end) .ic{width:.9em;height:.9em}#acts{gap:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.spl,.ban{animation:none!important}.edge{display:none}}
+/* no 3D on this device: the title is plain text instead of neon */
+body.nogl #home h1.vh{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font:700 min(17vw,84px)/.92 var(--cond);text-transform:uppercase;text-align:center;white-space:normal;color:#ffe2ad;letter-spacing:.02em;margin:max(24px,var(--st)) auto -150px;max-width:5.2em;text-shadow:0 0 24px rgba(255,174,59,.55)}
 
 </style>
 </head>
@@ -3118,7 +3121,9 @@ const AIDS = Object.keys(C).filter(id => C[id].s==='A');
 
 // ---------- tuning (in "credits": 1 = the worth of one credit)
 const WA = {vp:27.5, crLo:2.45, crHi:1.19, lo:12.4, hi:9.46, hor:2.01, rezc:.223, rem:1.93, fwB:.17, find:.377, det:.385, run0:1.02, runP:.142, far:.0871, draw:.592, drawLow:.375, drawP:.517, drawFull:1.8, advN:9.72, advO:1.94, advL:2.36, sc:1.02, st:1.01, hold:.697, bond:2.51, rec:10.5, tower:.977, slot:1.95, honI:3.32, honA:4.26, man:.523, kill:-1.87, tcF:8.46, tcM:1.87, tcI:.59, stH:.351, stR:2.79, opB:.374, ot:.361, naked:.0388};
-const WB = {vp:1.99, crLo:3.84, crHi:.404, lo:3.11, hi:12.6, deny:.565, siteD:3.82, dens:.162, assetU:.158, honW:.491, tag:3.16, dmg:1.88, prog:1.99, death:35.8, runB:-.425, info:.818, trashV:.188, brk:3.76, brkN:2.39, skel:3.3, fixer:5.91, market:4.11, cool:.751, coolN:1.49, suit:2.31, probe:1.57, mole:1.15, insider:.4, draw:3.47, drawLow:.299, drawB:.978, drawFull:3.06, evC:.797, untag:9.15, kill:5.88, kl:29, bl:1.55, tBond:.909, tRec:18.4, tTow:.67};
+const WB1 = {vp:1.99, crLo:3.84, crHi:.404, lo:3.11, hi:12.6, deny:.565, siteD:3.82, dens:.162, assetU:.158, honW:.491, tag:3.16, dmg:1.88, prog:1.99, death:35.8, runB:-.425, info:.818, trashV:.188, brk:3.76, brkN:2.39, skel:3.3, fixer:5.91, market:4.11, cool:.751, coolN:1.49, suit:2.31, probe:1.57, mole:1.15, insider:.4, draw:3.47, drawLow:.299, drawB:.978, drawFull:3.06, evC:.797, untag:9.15, kill:5.88, kl:29, bl:1.55, tBond:.909, tRec:18.4, tTow:.67};   // patient: builds up, then breaks in where it counts
+const WB2 = {vp:7, crLo:1.45, crHi:.65, lo:3, hi:11, deny:.35, siteD:1.5, dens:1, assetU:.35, honW:.9, tag:2.6, dmg:1.1, prog:5, death:60, runB:-.3, info:.35, trashV:.5, brk:4.2, brkN:3.2, skel:3.2, fixer:3.9, market:5.4, cool:2.6, coolN:2.4, suit:1.6, probe:3.6, mole:2.2, insider:2.6, draw:1.05, drawLow:.55, drawB:.35, drawFull:.9, evC:.6, untag:3.2, kill:9, kl:30, bl:1.2, tBond:.8, tRec:4.6, tTow:4.2};   // lively: runs early and often
+let WB = WB1;
 
 // ---------- what each firewall costs to get through with a given set of breakers
 const tables = {};
@@ -3141,26 +3146,91 @@ function table(S){
   return tables[key]=T;
 }
 
-// ---------- public knowledge carried in S.m: site cards, top of Research and hand cards the Ghost has already seen
+// ---------- playing ahead: the same rules as E.apply, but changing the state in place and without the log, because
+// looking ahead needs thousands of moves. tests/ai_test.js plays random games through both and compares every state.
+// S.m carries what the Ghost has already looked at: site cards, top of Research and cards in the Syndicate's hand.
 const noMem = () => ({st:{}, top:[], hs:[]});
-function step(S,a){
-  const T=E.apply(S,a), m=T.m; T.log.length=0; if(!m){ T.fx=[]; return T; }
-  for(const f of T.fx){
-    if(f.k==='access'){ const w=E.where(T,f.u); if(w==='R'){ if(!m.top.includes(f.u)) m.top.push(f.u); } else if(w==='H'){ if(!m.hs.includes(f.u)) m.hs.push(f.u); } else if(w && w!=='X') m.st[T.sites[+w].no]=f.u; }
-    else if(f.k==='draw'){ if(f.who==='A' && m.top.length){ if(m.top[0]===f.u){ m.top.shift(); m.hs.push(f.u); } else m.top.length=0; } }
-    else if(f.k==='steal'||f.k==='trasha'){ const i=m.top.indexOf(f.u); if(i>=0) m.top.splice(i,1); const j=m.hs.indexOf(f.u); if(j>=0) m.hs.splice(j,1); }
-    else if((f.k==='install'||f.k==='play'||f.k==='disc') && f.who==='A'){ const j=m.hs.indexOf(f.u); if(j>=0) m.hs.splice(j,1);
-      if(f.k==='install' && C[cid(f.u)].k!=='fw'){ const i=T.sites.findIndex(s=>s.root&&s.root.u===f.u); if(i>=0) delete m.st[T.sites[i].no]; } }
-  }
-  T.fx=[]; return T;
-}
 const rootKnown = (S,st) => st.root.rez || (S.m && S.m.st[st.no]===st.root.u);
+const drop = (a,u) => { const i=a.indexOf(u); if(i>=0) a.splice(i,1); return i>=0; };
+function rnd(S){ let t=(S.rng=(S.rng+0x6D2B79F5)|0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
+function copy(S){ const ice=l=>l.map(I=>({u:I.u,rez:I.rez,arm:I.arm})), a=S.A, b=S.B, R=S.run, m=S.m||noMem();
+  return {v:0, rng:S.rng, phase:S.phase, cur:S.cur, clicks:S.clicks, turn:S.turn, siteNo:S.siteNo,
+    A:{cred:a.cred, hand:a.hand.slice(), deck:a.deck.slice(), arch:a.arch.slice(), scored:a.scored.slice(), pts:a.pts},
+    B:{cred:b.cred, hand:b.hand.slice(), deck:b.deck.slice(), heap:b.heap.slice(), scored:b.scored.slice(), pts:b.pts, tags:b.tags, rig:b.rig.map(x=>({u:x.u,cred:x.cred}))},
+    srv:{R:ice(S.srv.R), H:ice(S.srv.H), X:ice(S.srv.X)}, sites:S.sites.map(s=>({no:s.no, ice:ice(s.ice), root:s.root?{u:s.root.u,rez:s.root.rez,prog:s.root.prog,cred:s.root.cred}:null})),
+    run:R?{k:R.k,pos:R.pos,bypass:R.bypass,more:R.more,acc:R.acc?R.acc.slice():null,ai:R.ai,n:R.n}:null, pend:S.pend.map(p=>({k:p.k,who:p.who})), winner:S.winner,
+    flags:{ok:S.flags.ok,lastOk:S.flags.lastOk,suit:S.flags.suit,insider:S.flags.insider}, log:[], fx:[], m:{st:Object.assign({},m.st), top:m.top.slice(), hs:m.hs.slice()}}; }
+function over(S,who,how){ if(S.winner) return; S.winner={who,how}; S.phase='over'; S.run=null; S.pend=[]; }
+function drawOne(S,w){ const p=S[w]; if(!p.deck.length) return false; const u=p.deck.shift(); p.hand.push(u); if(w==='A'&&S.m.top.length){ if(S.m.top[0]===u){ S.m.top.shift(); S.m.hs.push(u); } else S.m.top.length=0; } return true; }
+const prune = S => { for(const s of S.sites) if(!s.root&&!s.ice.length){ S.sites=S.sites.filter(x=>x.root||x.ice.length); return; } };
+function newTurn(S,w){
+  S.cur=w; S.turn++; S.clicks=w==='A'?3:4; S.flags.suit=false; S.flags.insider=false;
+  if(w==='A'){ let n=1; for(const st of S.sites){ const r=st.root; if(!r||!r.rez) continue; const c=C[cid(r.u)];
+      if(c.take){ const t=Math.min(c.take,r.cred); r.cred-=t; S.A.cred+=t; if(r.cred<=0){ S.A.arch.push(r.u); st.root=null; } }
+      if(c.inc) S.A.cred+=c.inc; if(c.draw) n+=c.draw; }
+    prune(S); while(n-->0) if(!drawOne(S,'A')){ over(S,'B','drain'); return; }
+  } else { S.flags.ok=false; for(const x of S.B.rig.slice()){ const c=C[cid(x.u)]; if(c.inc) S.B.cred+=c.inc;
+      if(c.take){ const t=Math.min(c.take,x.cred); x.cred-=t; S.B.cred+=t; if(x.cred<=0){ S.B.rig=S.B.rig.filter(y=>y!==x); S.B.heap.push(x.u); } } } } }
+function endTurn(S){ const w=S.cur; if(S[w].hand.length>E.HAND){ S.pend.push({k:'disc',who:w}); return; } if(w==='B') S.flags.lastOk=S.flags.ok; newTurn(S,w==='A'?'B':'A'); }
+function hurt(S,n){ const h=S.B.hand; if(n>0&&!S.flags.suit&&S.B.rig.some(x=>cid(x.u)==='suit')){ S.flags.suit=true; n--; } if(n<=0) return;
+  if(n>h.length){ S.B.heap.push(...h.splice(0)); over(S,'A','flatline'); return; } while(n-->0) S.B.heap.push(h.splice(Math.floor(rnd(S)*h.length),1)[0]); }
+function goRun(S,k,byp,more){ const n=E.iceOf(S,k).length; S.run={k,pos:n,bypass:byp,more,acc:null,ai:0,n}; approach(S); }
+function approach(S){ const R=S.run; if(R.pos<=0){ getIn(S); return; } const I=E.iceOf(S,R.k)[R.pos-1], c=C[cid(I.u)];
+  if(!I.rez&&I.arm&&S.A.cred>=c.rez){ S.A.cred-=c.rez; I.rez=true; }
+  if(I.rez){ if(R.bypass){ R.bypass=0; passed(S); } else S.pend.push({k:'enc',who:'B'}); } else passed(S); }
+function passed(S){ S.run.pos--; S.pend.push({k:'jack',who:'B'}); }
+function endRun(S){ if(!S.run) return; S.pend=S.pend.filter(p=>p.k!=='enc'&&p.k!=='jack'&&p.k!=='acc'); S.run=null; prune(S); afterMove(S); }
+function afterMove(S){ if(S.phase==='play'&&!S.run&&!S.pend.length&&S.clicks<=0) endTurn(S); }
+function getIn(S){ const R=S.run, k=R.k, has=id=>S.B.rig.some(x=>cid(x.u)===id); S.flags.ok=true; let list=[];
+  if(k==='R'){ list=S.A.deck.slice(0,1+R.more+(has('probe')?1:0)); if(has('mole')) S.B.cred++; }
+  else if(k==='H'){ let n=1+R.more; if(has('insider')&&!S.flags.insider){ n++; S.flags.insider=true; } list=S.A.hand.slice(); for(let i=list.length-1;i>0;i--){ const j=Math.floor(rnd(S)*(i+1)); const t=list[i]; list[i]=list[j]; list[j]=t; } list=list.slice(0,n); }
+  else if(k==='X') list=S.A.arch.slice(); else { const s=S.sites[+k]; if(s&&s.root) list=[s.root.u]; }
+  if(!list.length){ endRun(S); return; } R.acc=list; R.ai=0; S.pend.push({k:'acc',who:'B'}); look(S); }
+function look(S){ const u=S.run.acc[S.run.ai], w=E.where(S,u), c=C[cid(u)], m=S.m; let st=null;
+  if(w==='R'){ if(!m.top.includes(u)) m.top.push(u); } else if(w==='H'){ if(!m.hs.includes(u)) m.hs.push(u); } else if(w&&w!=='X'){ st=S.sites[+w]; m.st[st.no]=u; }
+  if(c.trap&&st&&st.root.prog>0) hurt(S,c.trap*st.root.prog); }
+function sim(S,a){
+  const w=S.pend.length?S.pend[0].who:S.cur, p=S[w], c=a.u!=null?C[cid(a.u)]:null; S.v++;
+  switch(a.t){
+    case 'credit': S.clicks--; p.cred++; break;
+    case 'draw': S.clicks--; drawOne(S,w); break;
+    case 'end': S.clicks=0; break;
+    case 'install': S.clicks--; drop(p.hand,a.u);
+      if(w==='B'){ p.cred-=c.cost; p.rig.push({u:a.u,cred:c.load||0}); break; }
+      { const cost=E.installCost(S,a.u,a.to); let k=a.to; p.cred-=cost; drop(S.m.hs,a.u); if(k==='n'){ S.sites.push({no:++S.siteNo,ice:[],root:null}); k=String(S.sites.length-1); }
+        if(c.k==='fw') E.iceOf(S,k).push({u:a.u,rez:false,arm:true}); else { const st=S.sites[+k]; if(st.root) p.arch.push(st.root.u); delete S.m.st[st.no]; st.root={u:a.u,rez:false,prog:0,cred:0}; } }
+      break;
+    case 'op': S.clicks--; p.cred-=c.cost; drop(p.hand,a.u); drop(S.m.hs,a.u); p.arch.push(a.u); if(c.gain) p.cred+=c.gain; if(c.clicks) S.clicks+=c.clicks; if(c.tag) S.B.tags+=c.tag; if(c.dmg) hurt(S,c.dmg); break;
+    case 'adv': { S.clicks--; p.cred--; const st=S.sites[+a.s], r=st.root, d=C[cid(r.u)]; r.prog++;
+      if(d.k==='project'&&r.prog>=d.req){ st.root=null; p.scored.push(r.u); p.pts+=d.pts; if(d.bonus) p.cred+=d.bonus; prune(S); if(p.pts>=E.WIN) over(S,'A','points'); } break; }
+    case 'rez': { const I=a.p==='r'?S.sites[+a.k].root:E.iceOf(S,a.k)[+a.p], d=C[cid(I.u)]; p.cred-=d.rez; I.rez=true; if(d.load) I.cred=d.load; break; }
+    case 'arm': { const I=E.iceOf(S,a.k)[+a.p]; I.arm=!I.arm; break; }
+    case 'trashc': S.clicks--; p.cred-=2; S.B.rig=S.B.rig.filter(x=>x.u!==a.u); S.B.heap.push(a.u); break;
+    case 'untag': S.clicks--; p.cred-=2; p.tags--; break;
+    case 'event': S.clicks-=1+(c.extra||0); p.cred-=c.cost; drop(p.hand,a.u); p.heap.push(a.u); if(c.gain) p.cred+=c.gain; if(c.drawN) for(let i=0;i<c.drawN;i++) drawOne(S,'B'); if(c.untag) p.tags-=Math.min(c.untag,p.tags);
+      if(c.run) goRun(S,c.run==='any'?a.k:c.run,c.bypass||0,c.more||0); break;
+    case 'run': S.clicks--; goRun(S,a.k,0,0); break;
+    case 'jack': S.pend.shift(); endRun(S); break;
+    case 'go': S.pend.shift(); approach(S); break;
+    case 'fire': case 'brk': { S.pend.shift(); const I=E.iceOf(S,S.run.k)[S.run.pos-1], f=C[cid(I.u)], all=(1<<f.subs.length)-1; let mask=0;
+      if(a.t==='brk'){ mask=a.m&all; p.cred-=E.breakCost(S,a.u,I.u,(mask&1)+(mask>>1&1)+(mask>>2&1)); }
+      let on=true; for(let i=0;i<f.subs.length&&on;i++){ if(mask&(1<<i)) continue; const s=f.subs[i];
+        if(s[0]==='end'){ endRun(S); on=false; } else if(s[0]==='lose') S.B.cred-=Math.min(s[1],S.B.cred); else if(s[0]==='tag') S.B.tags+=s[1]; else if(s[0]==='dmg') hurt(S,s[1]);
+        else { let x=null; for(const y of S.B.rig) if(C[cid(y.u)].k==='prog'&&(!x||C[cid(y.u)].cost>C[cid(x.u)].cost)) x=y; if(x){ S.B.rig=S.B.rig.filter(y=>y!==x); S.B.heap.push(x.u); } }
+        if(S.winner) on=false; }
+      if(on) passed(S); break; }
+    case 'take': case 'leave': case 'trash': { const R=S.run, u=R.acc[R.ai], d=C[cid(u)];
+      if(a.t!=='leave'){ const k=E.where(S,u); if(a.t==='trash') p.cred-=d.trash; if(k==='H') drop(S.A.hand,u); else if(k==='R') drop(S.A.deck,u); else if(k==='X') drop(S.A.arch,u); else if(k!=null) S.sites[+k].root=null;
+        drop(S.m.top,u); drop(S.m.hs,u); if(a.t==='trash') S.A.arch.push(u); else { p.scored.push(u); p.pts+=d.pts; if(p.pts>=E.WIN){ over(S,'B','points'); break; } } }
+      R.ai++; if(R.ai>=R.acc.length){ S.pend.shift(); endRun(S); } else look(S); break; }
+    case 'disc': drop(p.hand,a.u); (w==='A'?p.arch:p.heap).push(a.u); if(w==='A') drop(S.m.hs,a.u); if(p.hand.length<=E.HAND){ S.pend.shift(); endTurn(S); } break;
+  }
+  afterMove(S); return S; }
 
 // Read the public log for what the Ghost has already looked at (card names only; both players are told these).
 const byName = {}; for(const id of AIDS) byName[C[id].n]=id;
 function readLog(S){
   const out={st:{}, top:[], hs:[]}; let at=null, last=null;
-  const drop=(a,id)=>{ const i=a.indexOf(id); if(i>=0) a.splice(i,1); };
   try { for(const e of S.log){ const t=e.t; let r;
     if(e.w==='B'){
       if(r=/^breaks into (Research|Boardroom|Archive|Site (\d+))\.$/.exec(t)){ at=r[2]||r[1][0]; if(at==='B') at='H'; last=null; if(at==='R') out.seen=0; }
@@ -3454,7 +3524,7 @@ function scored(S){ const L=E.legal(S), w=E.actor(S); if(!L.length) return L;
 function best(L){ let b=null; for(const a of L) if(!b||a.v>b.v) b=a; return b; }
 
 // ---------- how good a position is for the Syndicate at the start of a turn (win chance, fitted on self-play)
-const VW={A:[-2.343,0.54,0.21,0.34,0.226,0.004,-0.292,-0.097,0.203,0.107,0.108,-0.148,-0.05,0.089,-0.361,-0.448,-0.017,0.499,0.197,0.551,-0.487,-0.545,-0.343,0.125,-0.161,-0.136,0.259,0.158,0.694,0.03,2.347,-0.011,0.358,-0.04,0.001,0.073,0.495,-0.499,0.249,0.134,0.488,0.113,-0.473,-0.06,-0.355,0.035,-0.089,-0.279,0.965,-1.053,0],B:[-2.161,0.49,0.24,0.301,0.283,-0.032,-0.205,-0.085,0.113,0.085,0.102,-0.163,-0.062,0.101,-0.378,-0.365,0.013,0.085,0.212,0.165,-0.505,-0.539,-0.402,0.167,-0.169,-0.151,0.199,-0.097,0.449,0.05,1.328,0.051,-0.193,-0.024,0.062,0.031,0.545,-0.587,0.227,0.19,0.457,0.105,-0.37,-0.052,-0.347,0.072,-0.091,-0.225,0.934,-1.256,0]};
+const VW={A:[-1.786,0.422,0.257,0.314,0.248,-0.102,-0.323,0.216,0.148,0.042,0.101,-0.074,-0.055,0.131,-0.268,0.025,-0.058,-0.036,0.274,0.303,-0.332,-0.326,-0.393,-0.231,-0.09,-0.204,0.102,0.157,0.59,0.196,0.95,0.204,0.166,-0.059,0.159,0.126,0.447,-0.402,0.162,0.446,0.366,0.222,-0.481,-0.034,0.113,-0.205,-0.188,-0.134,0.893,-1.068,0],B:[-1.821,0.382,0.296,0.279,0.215,-0.1,-0.276,0.207,0.118,0.029,0.086,-0.075,-0.058,0.099,-0.259,0.029,-0.046,-0.15,0.285,0.018,-0.274,-0.276,-0.35,-0.278,-0.069,-0.156,0.025,0.043,0.521,0.101,0.707,-0.208,-0.018,-0.05,0.281,0.033,0.338,-0.603,0.169,0.505,0.354,0.205,-0.432,-0.024,0.137,-0.255,-0.202,-0.093,0.811,-1.257,0]};
 function feats(S){
   const a=S.A,b=S.B, G=synCtx(S), T=G.T.have, f=[1], has={}; let mk=0; for(const x of b.rig){ const id=cid(x.u); has[id]=(has[id]||0)+1; if(id==='market') mk+=x.cred; }
   const cr=a.cred, q=k=>pIn(S,k,G,cr,null);
@@ -3474,23 +3544,23 @@ function feats(S){
 function evalS(S){ const w=VW[S.cur]; let z=0; const f=feats(S); for(let i=0;i<f.length;i++) z+=w[i]*f[i]; return 1/(1+Math.exp(-z)); }
 
 // ---------- looking ahead: try the best few ideas on several possible deals, play both sides on for a turn or two, compare
-const PRM={K:7, H:2, steps:700, prior:.004};
-function rollout(S,H){ let n=0; while(S.phase==='play' && S.turn<H && n<90){ S=step(S,best(scored(S))); n++; } rollout.n+=n;
+const PRM={K:7, H:3, steps:1500, prior:.004, mix:3};
+function rollout(S,H){ let n=0; while(S.phase==='play' && S.turn<H && n<90){ sim(S,best(scored(S))); n++; } rollout.n+=n;
   return S.winner?(S.winner.who==='A'?1:0):evalS(S); }
 function same(a,b){ if(a.t!==b.t||a.to!==b.to||a.k!==b.k||a.s!==b.s||a.p!==b.p||a.m!==b.m) return false; return a.u===b.u||(a.u!=null&&b.u!=null&&cid(a.u)===cid(b.u)); }
 // moves that can never help: running where there is nothing, or guarding an Archive with nothing worth stealing
 function pointless(S,a){ const k=a.t==='run'||(a.t==='event'&&a.k)?a.k:a.t==='install'&&C[cid(a.u)].k==='fw'?a.to:null; if(k==null) return false;
   if(k==='X') return !S.A.arch.some(u=>PTS[u]); return a.t!=='install' && S.sites[+k]!=null && !S.sites[+k].root; }
 function think(S,seat,rand,P){
-  const lg=readLog(S), V0=view(S,seat,rand,lg), L=scored(V0).sort((x,y)=>y.v-x.v), top=L[0];
+  WB=WB1; const lg=readLog(S), V0=view(S,seat,rand,lg), L=scored(V0).sort((x,y)=>y.v-x.v), top=L[0];
   const c=[]; for(const a of L){ if(a.v<-20) break; if(pointless(V0,a)) continue; if(!c.some(x=>same(x.a,a))) c.push({a,s:0,n:0}); if(c.length>=P.K) break; }
   if(c.length<2) return [{a:c.length?c[0].a:top,q:null}];
   if(top.v>=250 || V0.pend.length&&V0.pend[0].k==='disc') return [{a:top,q:null}];
-  const H=S.turn+P.H, rounds=Math.max(1,Math.ceil(Math.log2(c.length))); let alive=c, out=[]; rollout.n=0;
+  const H=S.turn+P.H, rounds=Math.max(1,Math.ceil(Math.log2(c.length))); let alive=c, out=[], deal=0; rollout.n=0;
   const val=x=>x.s/x.n+P.prior*Math.max(-6,x.a.v-top.v);
   for(let r=1;r<=rounds;r++){ const lim=P.steps*r/rounds;
-    do { const V=view(S,seat,rand,lg); for(const x of alive){ const a=Object.assign({},x.a); delete a.v; const w=rollout(step(V,a),H); x.s+=seat==='A'?w:1-w; x.n++; rollout.n+=1.5; } } while(rollout.n<lim);
-    alive.sort((x,y)=>val(y)-val(x)); const keep=r===rounds?1:Math.ceil(alive.length/2); out=alive.slice(keep).concat(out); alive=alive.slice(0,keep); }
+    do { const V=view(S,seat,rand,lg); WB=seat==='A'&&P.mix&&++deal%P.mix===0?WB2:WB1; for(const x of alive){ const w=rollout(sim(copy(V),x.a),H); x.s+=seat==='A'?w:1-w; x.n++; rollout.n+=1.5; } } while(rollout.n<lim);
+    WB=WB1; alive.sort((x,y)=>val(y)-val(x)); const keep=r===rounds?1:Math.ceil(alive.length/2); out=alive.slice(keep).concat(out); alive=alive.slice(0,keep); }
   out=alive.concat(out); return out.map(x=>({a:x.a,q:x.s/x.n,n:x.n})); }
 
 // ---------- switching firewalls off to save credits (Mastermind only, just before the last action of a turn)
@@ -3500,10 +3570,11 @@ function armFix(S){
   for(const k of E.servers(S)){ const ice=E.iceOf(S,k); let cost=0; for(const I of ice) if(!I.rez) cost+=C[cid(I.u)].rez; if(!cost) continue; total+=cost;
     const st=E.site(S,k), r=st&&st.root, worth=k==='R'?G.dR*(1+G.probe):k==='H'?G.hp/Math.max(1,S.A.hand.length):k==='X'?G.xp:r?(PTS[r.u]?PTS[r.u]+r.prog*.1:C[cid(r.u)].trap?-1:.1):0;
     rows.push({k,cost,worth}); }
-  if(!total) return null;
-  const want={}; let left=cr; const tight=total>cr;                   // everything is affordable: leave it all on
-  rows.sort((a,b)=>b.worth-a.worth);
-  for(const x of rows){ const on=x.worth<0?false:!tight||x.worth>=.5||left>=x.cost; want[x.k]=on; if(on) left-=x.cost; }
+  if(!total || !cr) return null;
+  // only when one place matters most, can be paid for, and the rest would eat the credits it needs
+  rows.sort((a,b)=>b.worth-a.worth); const top=rows[0], want={}; let left=cr-top.cost;
+  const save=top.worth>=1 && left>=0 && total>cr;
+  for(const x of rows){ const on=x===top||!save||x.worth>top.worth*.6||left>=x.cost; want[x.k]=on; if(on&&x!==top) left-=x.cost; }
   for(const x of rows){ const ice=E.iceOf(S,x.k); for(let p=0;p<ice.length;p++) if(!ice[p].rez && ice[p].arm!==want[x.k]) return {t:'arm',k:x.k,p:String(p)}; }
   return null; }
 
@@ -3530,8 +3601,9 @@ function choose(S,seat,level,rand){
   const legal=E.legal(S); if(legal.length<2) return legal[0]||null;
   let a=null; try {
     if(level>=3){ a=seat==='A'?armFix(view(S,seat,rand)):null; if(!a) a=think(S,seat,rand,PRM)[0].a; }
-    else { const V=view(S,seat,rand); a=level===2?noisy(scored(V),rand,.35,1.5):rookie(V,rand); }
+    else { WB=WB2; const V=view(S,seat,rand); a=level===2?noisy(scored(V),rand,.35,1.5):rookie(V,rand); }
   } catch(e){ a=null; }
+  WB=WB1;
   const hit=a&&legal.find(x=>x.t===a.t&&x.u===a.u&&x.to===a.to&&x.k===a.k&&x.s===a.s&&x.p===a.p&&x.m===a.m);
   return hit || legal.find(x=>x.t==='credit'||x.t==='jack'||x.t==='leave') || legal[0]; }
 
@@ -4175,16 +4247,16 @@ function homeHTML(){
   const other=g=>{ const me=g.ai?opp(g.ai.seat):g.mySeat; return me?`${esc(g.names[opp(me)])}`:`${esc(g.names.A)} vs ${esc(g.names.B)}`; };
   const side=(s,id,t)=>`<button class="side ${s} ${ui.hseat===s?'on':''}" data-act="hseat" data-s="${s}" aria-pressed="${ui.hseat===s}"><i class="art-bg a-${id}"></i><span>${SIDE[s]}<small>${t}</small></span></button>`;
   const learned=prefs.seen.les1||prefs.seen.les2;
-  return `<div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
+  return `<h1 class="vh">Blackwire</h1><div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
   <div class="col">
-   ${live1?hb('gopen','again',`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
+   ${live1?hb('gopen','again',live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
    ${ui.joinBox?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label><div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
    ${NEAR.on?`<div class="pair">${hb('hostnear','near','Host nearby')}${hb('joinnear','join','Join nearby')}</div>`:''}
    ${ui.nearBox?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
-   <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):hb('rules','book','Rules')}</div>
+   <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):''}</div>
    <div class="pan namer"><label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off"></div>
    ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
    <div class="pair">${hb('lessons','bulb','Lessons')}${hb('rules','book','Rules')}</div>
@@ -4467,7 +4539,7 @@ function safeReplay(g){
 function openGame(gid, opts={}){
   G=games[gid]; if(!G) return;
   if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); }
-  enter(opts);
+  enter(opts); ui.fresh=!G.moves.length;                              // nothing of it known here yet: catch up without acting it out
   if(G.net.internet){ ui.quietUntil=Date.now()+5000; NET.connect(G.gid); } else NET.disconnect();
   if(looking(G) && G.net.internet && !LOOK[G.gid]) startLook(G);
   if(isNet() && G.mySeat){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
@@ -4638,7 +4710,7 @@ function syncCurrent(rewrite, newMoves){
     news.push(decorate(top));
   }
   applied=G.moves.length; const N=decorate(stack[stack.length-1]);
-  if(rewrite || !G.mySeat || Q.length+news.length>14) jump(N);          // too much to act out, or a different past: go straight there
+  if(rewrite || !G.mySeat || Q.length+news.length>14 || (ui.fresh && quiet() && news.length)) jump(N);          // too much to act out, or a different past: go straight there
   else if(news.length){ if(newMoves && !quiet()) hap('medium'); news.forEach(n=>setState(n,false)); }
   else { S.names=N.names; if(V) V.names=N.names; saveStore(); if(!playing) render(); }
 }

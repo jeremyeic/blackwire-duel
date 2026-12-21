@@ -4,16 +4,16 @@ function homeHTML(){
   const other=g=>{ const me=g.ai?opp(g.ai.seat):g.mySeat; return me?`${esc(g.names[opp(me)])}`:`${esc(g.names.A)} vs ${esc(g.names.B)}`; };
   const side=(s,id,t)=>`<button class="side ${s} ${ui.hseat===s?'on':''}" data-act="hseat" data-s="${s}" aria-pressed="${ui.hseat===s}"><i class="art-bg a-${id}"></i><span>${SIDE[s]}<small>${t}</small></span></button>`;
   const learned=prefs.seen.les1||prefs.seen.les2;
-  return `<div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
+  return `<h1 class="vh">Blackwire</h1><div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
   <div class="col">
-   ${live1?hb('gopen','again',`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
+   ${live1?hb('gopen','again',live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
    ${ui.joinBox?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label><div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
    ${NEAR.on?`<div class="pair">${hb('hostnear','near','Host nearby')}${hb('joinnear','join','Join nearby')}</div>`:''}
    ${ui.nearBox?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
-   <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):hb('rules','book','Rules')}</div>
+   <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):''}</div>
    <div class="pan namer"><label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off"></div>
    ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
    <div class="pair">${hb('lessons','bulb','Lessons')}${hb('rules','book','Rules')}</div>

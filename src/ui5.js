@@ -21,7 +21,7 @@ function safeReplay(g){
 function openGame(gid, opts={}){
   G=games[gid]; if(!G) return;
   if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); }
-  enter(opts);
+  enter(opts); ui.fresh=!G.moves.length;                              // nothing of it known here yet: catch up without acting it out
   if(G.net.internet){ ui.quietUntil=Date.now()+5000; NET.connect(G.gid); } else NET.disconnect();
   if(looking(G) && G.net.internet && !LOOK[G.gid]) startLook(G);
   if(isNet() && G.mySeat){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
@@ -192,7 +192,7 @@ function syncCurrent(rewrite, newMoves){
     news.push(decorate(top));
   }
   applied=G.moves.length; const N=decorate(stack[stack.length-1]);
-  if(rewrite || !G.mySeat || Q.length+news.length>14) jump(N);          // too much to act out, or a different past: go straight there
+  if(rewrite || !G.mySeat || Q.length+news.length>14 || (ui.fresh && quiet() && news.length)) jump(N);          // too much to act out, or a different past: go straight there
   else if(news.length){ if(newMoves && !quiet()) hap('medium'); news.forEach(n=>setState(n,false)); }
   else { S.names=N.names; if(V) V.names=N.names; saveStore(); if(!playing) render(); }
 }

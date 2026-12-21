@@ -264,7 +264,7 @@ details>*:last-child{margin-bottom:12px}
 .recap p{padding:2px 0}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.chips span{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(242,236,226,.1);font:600 14px/1 var(--cond)}
 .over{text-align:center}.over>.who .em{width:64px;height:64px;margin:0 auto 6px;display:block}
-.over h2{padding:0;font-size:38px}
+.over h2{padding:0;font-size:38px}.over .race .who{height:auto;min-height:54px;padding-top:6px;padding-bottom:6px}.over .race .nm small{white-space:normal;overflow:visible;line-height:1.15}
 .race{display:grid;gap:8px;margin:14px 0}.race .who{border-radius:9px;background:rgba(242,236,226,.06);height:48px;border:0!important}
 .race .pts i{width:12px;height:20px}
 .toast{position:fixed;left:12px;right:12px;top:calc(var(--st) + 94px);z-index:50;max-width:440px;margin:0 auto;padding:11px 8px 11px 14px;border-radius:12px;background:#29252b;box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 1px var(--line);display:flex;gap:10px;align-items:center;animation:rise .25s;font-size:15px;line-height:1.35}
@@ -318,7 +318,8 @@ details>*:last-child{margin-bottom:12px}
 .hb .ic{width:26px;height:26px;opacity:.9}
 .hb>span{flex:1}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair .hb{min-height:54px;padding:8px 12px;gap:9px;font-size:18px}
-.pair .hb .ic{width:21px;height:21px}
+.pair .hb .ic{width:21px;height:21px}.pair>:only-child{grid-column:1/-1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pan{border-radius:11px;background:rgba(20,18,21,.93);box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px}
 .namer{display:flex;align-items:center;gap:10px}.namer label{margin:0;white-space:nowrap;font-size:15px;flex:none}
 .gl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.gl:last-child{border:0}
@@ -355,3 +356,5 @@ details>*:last-child{margin-bottom:12px}
 }
 @media (max-width:350px){.ab{font-size:15px;gap:3px}.ab:not(.end) .ic{width:.9em;height:.9em}#acts{gap:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.spl,.ban{animation:none!important}.edge{display:none}}
+/* no 3D on this device: the title is plain text instead of neon */
+body.nogl #home h1.vh{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font:700 min(17vw,84px)/.92 var(--cond);text-transform:uppercase;text-align:center;white-space:normal;color:#ffe2ad;letter-spacing:.02em;margin:max(24px,var(--st)) auto -150px;max-width:5.2em;text-shadow:0 0 24px rgba(255,174,59,.55)}

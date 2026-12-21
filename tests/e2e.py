@@ -18,6 +18,8 @@ results = []
 # ---------------- mock game relay (moves) + ntfy alerts: tests/mock_relay.py ----------------
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mock_relay import RELAY, serve_relay
+import ui
+GPU = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']      # the 3D city is slow without it
 
 def serve(handler, port):
     s = ThreadingHTTPServer(('127.0.0.1', port), handler); s.daemon_threads = True
@@ -33,7 +35,7 @@ URL = LIVE or 'http://127.0.0.1:%d/' % SITE_PORT
 INIT = """(() => { const R='http://127.0.0.1:%d'; window.__RELAY=R;
   const of=window.fetch; window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);
   window.__hide=h=>{ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'}); Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!h}); document.dispatchEvent(new Event('visibilitychange')); };
-  window.__flashes=0; const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('turnflash')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
+  window.__flashes=0; try{ if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify({fast:true,gfx:1})); }catch(e){} const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('ban')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.documentElement) watch(); else document.addEventListener('readystatechange', watch, {once:true});
 })();""" % RELAY_PORT
 if LIVE: INIT = INIT.replace(" window.__RELAY=R;", "").replace("window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);", "")
@@ -65,71 +67,26 @@ def new_ctx(browser, **kw):
     if LIVE: ctx.route('https://ntfy.sh/**', _fake_ntfy); ctx.route('https://game-relay.jeremyeichhorn.workers.dev/alert', _fake_ntfy)
     return ctx
 
+def dismiss(ph): ui.dismiss(ph.page)
 def bar(ph):
-    """Close an open run choice (its X shows the board) so the top bar is reachable."""
+    """Let the last move play out and put away whatever is open, so the top bar is reachable."""
+    ui.idle(ph.page); dismiss(ph)
     for _ in range(4):
-        dismiss(ph)
-        sc = ph.page.locator('#layer .scrim')
-        if not sc.count(): return
-        print('  bar: closing', ph.ev('() => (document.querySelector("#layer .scrim h2")||{}).textContent'))
-        for sel in ('.scrim [data-act=peek]', '.scrim [data-act=close]', '.scrim [data-act=closeover]'):
-            if ph.page.locator(sel).count():
-                try: ph.page.locator(sel).first.click(timeout=2000); break
-                except Exception: pass
-        time.sleep(0.3)
-def dismiss(ph):
-    for _ in range(6):
-        did = False
-        for sel in ['.gate [data-act=gateok]', '.toast [data-act=toastok]', '.recap[data-act=recapok]']:
-            loc = ph.page.locator(sel)
-            if loc.count() and loc.first.is_visible():
-                try: loc.first.click(timeout=1500); did = True
-                except Exception: pass
-        if not did: return
-
+        if ph.page.locator('#layer .scrim, #layer .insp').count(): ph.page.keyboard.press('Escape'); time.sleep(0.15)
+        if ph.page.locator('#layer [data-act=closeover]').count(): ph.click('#layer [data-act=closeover]')
 def choose(ph, rng):
+    ui.idle(ph.page, 0)
     L = ph.ev('() => window.__BW.canAct() ? window.__BW.E.legal(window.__BW.S) : []')
     if not L: return None
     w = [0.05 if a['t'] == 'end' else 0.03 if a['t'] == 'arm' else 0.4 if a['t'] == 'rez' else 2 if a['t'] in ('run', 'adv') else 5 if a['t'] == 'take' else 1 for a in L]
     return rng.choices(L, weights=w)[0]
 
+BY = random.Random(99)
 def ui_do(ph, a):
-    """Perform one move by clicking through the real UI."""
-    dismiss(ph)
-    t = a['t']; side = ph.ev('() => window.__BW.E.actor(window.__BW.S)')
-    card = lambda u: ph.click('#app [data-act=card][data-u="%d"]' % u)
-    if ph.visible('.scrim [data-act=close]') and t not in ('go', 'jack', 'fire', 'take', 'leave', 'trash', 'brk', 'disc'):
-        ph.click('.scrim [data-act=close]')
+    """Perform one move through the real interface: taps and drags in turn."""
+    ui.idle(ph.page); bar(ph)
     if ph.ev('() => !!window.__BW.ui.peek'): ph.click('[data-act=unpeek]')
-    if t in ('credit', 'draw', 'untag'): ph.click('.abtn[data-a="%s"]' % t)
-    elif t == 'end': ph.click('[data-act=endturn]'); ph.click('[data-act=confirmok]')
-    elif t == 'install':
-        card(a['u'])
-        if side == 'A': ph.click('[data-act=install]'); ph.click('[data-act=doinstall][data-k="%s"]' % a['to'])
-        else: ph.click('[data-act=ginstall]')
-    elif t == 'op': card(a['u']); ph.click('[data-act=doop]')
-    elif t == 'event':
-        card(a['u'])
-        if 'k' in a: ph.click('.scrim [data-act=runpick][data-u="%d"]' % a['u']); ph.click('[data-act=doevk][data-k="%s"]' % a['k'])
-        else: ph.click('[data-act=doev]')
-    elif t in ('adv', 'rez', 'arm'):
-        u = ph.ev('(a) => { const S=window.__BW.S, E=window.__BW.E; if(a.t==="adv"||a.p==="r") return S.sites[+(a.s||a.k)].root.u; return E.iceOf(S,a.k)[+a.p].u; }', a)
-        card(u)
-        if t == 'adv': ph.click('[data-act=doadv]')
-        elif t == 'rez': ph.click('[data-act=dorez]')
-        else: ph.click('[data-act=doarm]'); ph.click('.scrim [data-act=close]')
-    elif t == 'trashc': card(a['u']); ph.click('[data-act=dotrashc]')
-    elif t == 'run': ph.click('.abtn[data-act=runpick]'); ph.click('[data-act=dorun][data-k="%s"]' % a['k'])
-    elif t in ('go', 'jack', 'fire', 'take', 'leave', 'trash'): ph.click('.scrim [data-act=do][data-a="%s"]' % t)
-    elif t == 'brk':
-        ph.click('[data-act=bpick][data-u="%d"]' % a['u'])
-        n = ph.ev('() => document.querySelectorAll("[data-act=bsub]").length')
-        for i in range(n):
-            want = bool(a['m'] & (1 << i)); box = ph.page.locator('[data-act=bsub][data-i="%d"]' % i)
-            if box.is_checked() != want: box.click()
-        ph.click('[data-act=dobrk]')
-    elif t == 'disc': ph.click('[data-act=disc][data-u="%d"]' % a['u'])
-    else: raise Exception('unknown move ' + t)
+    ui.move(ph.page, a, BY.choice(['tap', 'drag']))
 
 def wait_moves(ph, n, timeout=15):
     t0 = time.time()
@@ -148,15 +105,10 @@ def no_errors(name, *phones):
 
 def host_online(ph, name, seat='A'):
     ph.page.goto(URL); ph.page.fill('#myname', name)
-    if seat != 'A': ph.page.locator('details.adv summary').click(); ph.click('[data-act=hseat][data-s="%s"]' % seat)
+    ph.click('[data-act=hseat][data-s="%s"]' % seat)
     ph.click('[data-act=hostnet]'); dismiss_primer(ph)
     return ph.ev('() => window.__BW.G.gid')
-def dismiss_primer(ph):
-    for _ in range(4):
-        dismiss(ph)
-        if ph.visible('.scrim [data-act=close]'):
-            try: ph.click('.scrim [data-act=close]', timeout=2000)
-            except Exception: time.sleep(0.3)
+def dismiss_primer(ph): time.sleep(0.3); bar(ph)
 def join_online(ph, name, code):
     ph.page.goto(URL); ph.page.fill('#myname', name); ph.click('[data-act=joinnet]'); ph.page.fill('#jcode', code); ph.click('[data-act=joingo]')
     ph.page.wait_for_function('() => window.__BW.G && window.__BW.G.mySeat', timeout=15000)
@@ -194,8 +146,8 @@ def play_two(A, B, rng, steps, undo_at=(), label='online'):
 # ---------------- tests ----------------
 def t_onephone_full(browser):
     ctx = new_ctx(browser); ph = Phone(ctx, 'solo'); rng = random.Random(7)
-    ph.page.goto(URL); check('home loads', ph.page.locator('h1').inner_text().strip() == 'BLACKWIRE')
-    ph.shot('home'); ph.click('[data-act=local]'); dismiss(ph); dismiss_primer(ph)
+    ph.page.goto(URL); check('home loads', ph.page.locator('h1').text_content().strip().upper() == 'BLACKWIRE')
+    ph.shot('home'); ph.click('[data-act=local]'); dismiss_primer(ph)
     games = 0
     for g in range(2):
         n = 0
@@ -211,11 +163,11 @@ def t_onephone_full(browser):
         over = ph.ev('() => window.__BW.S.phase') == 'over'
         check('one phone: game %d finishes (%d moves)' % (g + 1, n), over)
         if over:
-            games += 1; time.sleep(0.5); ph.shot('solo-over-%d' % g)
+            games += 1; ui.idle(ph.page, 800); ph.shot('solo-over-%d' % g)
             w = ph.ev('() => { const S=window.__BW.S; return {w:S.winner, A:S.A.pts, B:S.B.pts, hand:S.B.hand.length, deck:S.A.deck.length}; }')
             ok = (w['w']['how'] == 'points' and ((w['w']['who'] == 'A' and w['A'] >= 7) or (w['w']['who'] == 'B' and w['B'] >= 7))) or (w['w']['how'] == 'flatline' and w['w']['who'] == 'A') or (w['w']['how'] == 'drain' and w['w']['who'] == 'B' and w['deck'] == 0)
             check('one phone: winner is consistent with the end state', ok, w)
-            title = ph.page.locator('.scrim .banner h2').inner_text()
+            ph.page.wait_for_selector('.over h2', timeout=8000); title = ph.page.locator('.over h2').inner_text()
             check('one phone: final screen names the winner', ph.ev('() => window.__BW.S.names[window.__BW.S.winner.who]') in title, title)
             ph.click('[data-act=rematch][data-swap="1"]'); dismiss(ph)
             sw = ph.ev('() => window.__BW.S.phase === "play" && window.__BW.G.moves.length === 0')
@@ -243,7 +195,7 @@ def t_online(browser):
     # switch to one phone on A, B watches
     bar(A); A.click('[data-act=menu]'); A.click('[data-act=onephone]')
     B.page.wait_for_function('() => window.__BW.G.oneSeat === "A"', timeout=10000)
-    check('online: other phone shows watching live', 'Watching live' in B.page.locator('.turnbar').inner_text())
+    check('online: other phone shows watching live', 'playing both sides' in B.page.locator('#acts').inner_text())
     B.shot('watching')
     n0 = A.moves(); i = 0
     while i < 8 and A.ev('() => window.__BW.S.phase') == 'play':
@@ -257,7 +209,7 @@ def t_online(browser):
     check('online: turn flash fired on the receiving phone', A.ev('() => window.__flashes') + B.ev('() => window.__flashes') > 0)
     ok = play_two(A, B, rng, 400)
     check('online: plays to the end in step', ok and A.ev('() => window.__BW.S.phase') == 'over', A.ev('() => window.__BW.S.phase'))
-    time.sleep(0.4); A.shot('online-over-A'); B.shot('online-over-B')
+    ui.idle(A.page, 800); ui.idle(B.page, 800); A.shot('online-over-A'); B.shot('online-over-B')
     check('online: both phones agree on the winner', A.ev('() => JSON.stringify(window.__BW.S.winner)') == B.ev('() => JSON.stringify(window.__BW.S.winner)'))
     no_errors('online', A, B); A.ctx.close(); B.ctx.close()
 
@@ -407,22 +359,21 @@ def t_seat(browser):
 
 def t_reopen(pw):
     d = tempfile.mkdtemp(prefix='bw-persist-'); rng = random.Random(9)
-    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block')
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block', args=GPU)
     ctx.add_init_script(INIT); ph = Phone(ctx, 'persist')
-    ph.page.goto(URL); ph.click('[data-act=local]'); dismiss(ph); dismiss_primer(ph)
+    ph.page.goto(URL); ph.click('[data-act=local]'); dismiss_primer(ph)
     for _ in range(15):
         a = choose(ph, rng); m0 = ph.moves(); ui_do(ph, a); wait_moves(ph, m0 + 1, 5)
     h = ph.hash(); n = ph.moves(); gid = ph.ev('() => window.__BW.G.gid'); ctx.close()
-    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block')
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block', args=GPU)
     ctx.add_init_script(INIT); ph = Phone(ctx, 'persist2'); ph.page.goto(URL)
     ph.page.wait_for_function('() => window.__BW.G', timeout=8000)
     check('reopen: game restored after closing the browser', ph.hash() == h and ph.moves() == n)
     dismiss(ph)
-    if ph.page.locator('.scrim [data-act=peek]').count(): ph.click('.scrim [data-act=peek]')
-    try: ph.click('[data-act=menu]'); ph.click('[data-act=home]')
+    try: bar(ph); ph.click('[data-act=menu]'); ph.click('[data-act=home]')
     except Exception:
         ph.shot('fail-reopen'); print('REOPEN STATE', ph.ev('() => JSON.stringify({pend:window.__BW.S.pend, sheet:window.__BW.ui.sheet, gate:window.__BW.ui.gate, top:(()=>{const b=document.querySelector("[data-act=menu]").getBoundingClientRect(); const el=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return el&&el.outerHTML.slice(0,200);})()})')); raise
-    check('reopen: home lists the saved game', ph.page.locator('[data-act=gopen][data-g="%s"]' % gid).count() == 1)
+    check('reopen: home lists the saved game', ph.page.locator('[data-act=gopen][data-g="%s"]' % gid).count() >= 1)
     ph.shot('home-saved')
     ph.click('[data-act=gopen][data-g="%s"]' % gid); dismiss(ph)
     check('reopen: open from the list', ph.hash() == h)
@@ -433,7 +384,7 @@ def t_offline(browser):
     ph.page.goto(URL); ph.page.wait_for_function('() => navigator.serviceWorker && navigator.serviceWorker.controller || new Promise(r=>navigator.serviceWorker.ready.then(()=>r(false)))', timeout=10000)
     ph.page.reload(); time.sleep(1)
     ctx.set_offline(True); ph.page.reload()
-    check('offline: page loads from the service worker cache', ph.page.locator('h1').inner_text().strip() == 'BLACKWIRE')
+    check('offline: page loads from the service worker cache', ph.page.locator('h1').text_content().strip().upper() == 'BLACKWIRE')
     check('offline: sound library cached', ph.ev('() => typeof ggwave_factory === "function"'))
     ctx.close()
 
@@ -451,7 +402,7 @@ def chirp_wav(page, texts, path, proto):
     out += [0.0] * 48000
     wav_write(path, out)
 def snd_ctx(pw, d, wav):
-    args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required']
+    args = GPU + ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required']
     ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, args=args, service_workers='block', permissions=['microphone'])
     ctx.add_init_script(INIT); return ctx
 def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
@@ -459,7 +410,7 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     silence = os.path.join(tmp, 'silence.wav'); wav_write(silence, [0.0] * 48000)
     A = Phone(snd_ctx(pw, dA, silence), 'sndA'); A.page.goto(URL); A.page.fill('#myname', 'Ana')
     A.ev('(p) => window.__BW.SND.setOpt("proto", p)', proto)
-    A.click('[data-act=hostsnd]')
+    A.click('[data-act=hseat][data-s=A]'); A.click('[data-act=soundsheet]'); A.click('[data-act=hostsnd]')
     try: A.page.wait_for_function('() => window.__BW.G && window.__BW.SND.started', timeout=15000)
     except Exception:
         print('SND STATE', A.ev('() => ({G:!!window.__BW.G, started:window.__BW.SND.started, err:window.__BW.SND.err, diag:window.__BW.SND.diag()})'), A.errors); raise
@@ -474,7 +425,7 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     wav = os.path.join(tmp, 'toB.wav'); chirp_wav(A.page, texts, wav, proto); A.ctx.close()
     B = Phone(snd_ctx(pw, dB, wav), 'sndB'); B.page.goto(URL); B.page.fill('#myname', 'Ben')
     B.ev('(p) => window.__BW.SND.setOpt("proto", p)', proto)
-    B.click('[data-act=joinsnd]')
+    B.click('[data-act=soundsheet]'); B.click('[data-act=joinsnd]')
     try:
         B.page.wait_for_function('() => window.__BW.G && window.__BW.G.moves.length >= ' + str(nA), timeout=90000)
         got = True
@@ -482,13 +433,13 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     check('sound: guest joins by sound and receives all moves (%s)' % proto, got and B.hash() == hA, (B.moves(), B.ev('() => window.__BW.SND.diag()')))
     if not got: B.ctx.close(); return False
     B.shot('sound-joined')
-    dismiss(B); m0 = B.moves(); B.click('.abtn[data-a="credit"]'); wait_moves(B, m0 + 1, 5)
+    bar(B); m0 = B.moves(); B.click('#acts [data-a="credit"]'); wait_moves(B, m0 + 1, 5)
     B.page.wait_for_function('() => (window.__sndLog||[]).length >= 1 && !window.__BW.SND.sending && !window.__BW.SND.queued', timeout=30000)
     btexts = B.ev('() => window.__sndLog'); hB = B.hash()
     check('sound: quick-resend button shown while sound is on', B.visible('[data-act=qresend]'))
     wav2 = os.path.join(tmp, 'toA.wav'); chirp_wav(B.page, btexts, wav2, proto); no_errors('sound guest', B); B.ctx.close()
     A = Phone(snd_ctx(pw, dA, wav2), 'sndA2'); A.page.goto(URL); A.page.wait_for_function('() => window.__BW.G', timeout=8000)
-    dismiss(A); A.click('.bar2 [data-act=soundon]')
+    bar(A); A.click('[data-act=soundon]')
     try: A.page.wait_for_function('() => window.__BW.G.moves.length >= ' + str(nA + 1), timeout=60000); ok = True
     except Exception: ok = False
     check('sound: host hears the guest reply and move', ok and A.hash() == hB, (A.moves(), A.ev('() => window.__BW.SND.diag()')))
@@ -500,7 +451,7 @@ TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('online', lambda pw, b
          ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
          ('sound', lambda pw, b: t_sound(pw) or t_sound(pw, 'GGWAVE_PROTOCOL_AUDIBLE_FAST'))]
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome', headless=True)
+    browser = pw.chromium.launch(channel='chrome', headless=True, args=GPU)
     for name, fn in TESTS:
         if ONLY and name not in ONLY.split(','): continue
         print('==', name)
