@@ -66,6 +66,11 @@ if(AI_PART.part==='match'){
       for(const s of L){ ok(E.legal(S).some(q=>key(q)===key(s.a)), 'advice is not legal '+J(s)); ok(s.label && s.label.length<=48 && !/undefined|NaN|null|!/.test(s.label), 'label '+s.label); ok(s.why && /[.]$/.test(s.why) && s.why.length<=190 && !/undefined|NaN|null|!|  /.test(s.why), 'why '+s.why); } }
   };
   for(const [a,b] of [[1,2],[2,1],[3,3]]){ const o=match(a,b,AI_PART.from,AI_PART.n,probe); ok(o.max<700, 'a game took '+o.max+' moves'); }
+  // the look-ahead has its own fast copy of the rules: it must agree with E.apply on every kind of move
+  const same=S=>J([S.A,S.B,S.srv,S.sites,S.run,S.pend,S.phase,S.cur,S.clicks,S.turn,S.rng,S.flags,S.winner,S.siteNo]); let simmed=0;
+  for(let g=0; g<60; g++){ let S=E.newGame({gid:'sim'+AI_PART.from+g}), n=0; const T=AI_INNER.copy(S);
+    while(S.phase==='play' && n++<900){ const L=E.legal(S).filter(a=>(a.t!=='end'&&a.t!=='arm')||r()<.1), a=L[Math.floor(r()*L.length)]; S=E.apply(S,a); AI_INNER.sim(T,a); simmed++;
+      if(same(S)!==same(T)){ ok(false,'fast rules differ from the engine after '+J(a)); break; } } }
   ok(AI.choose(E.newGame({gid:'wait1'}),'B',3,gen(1))===null && AI.advise(E.newGame({gid:'wait1'}),'B',gen(1)).length===0, 'answers when it is not that seat’s move');
-  print('RULES '+J({checks,hidden,tips,kinds,fails}));
+  print('RULES '+J({checks,hidden,tips,simmed,kinds,fails}));
 }

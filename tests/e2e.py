@@ -301,11 +301,11 @@ def t_relay(browser):
     A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
     ok = play_two(A, B, rng, 6, label='relay'); check('relay: first moves in step', ok)
     topic = A.ev('() => window.__BW.NET.topicOf(window.__BW.G.gid)')
-    check('relay: both phones hold a socket', len(RELAY.sockets(topic)) == 2, len(RELAY.sockets(topic)))
-    RELAY.drop(topic)
+    if not LIVE: check('relay: both phones hold a socket', len(RELAY.sockets(topic)) == 2, len(RELAY.sockets(topic)))
+    if not LIVE: RELAY.drop(topic)
     A.page.wait_for_function('() => window.__BW.NET.status === "online"', timeout=15000)
     B.page.wait_for_function('() => window.__BW.NET.status === "online"', timeout=15000)
-    check('relay: both reconnect after a dropped connection', len(RELAY.sockets(topic)) == 2)
+    if not LIVE: check('relay: both reconnect after a dropped connection', len(RELAY.sockets(topic)) == 2)
     ok = play_two(A, B, rng, 6, label='relay'); check('relay: moves flow again after reconnecting', ok)
     # the relay forgets the game; B closes and reopens it: A answers B's catch-up request
     RELAY.clear(); n = A.moves()
@@ -314,6 +314,54 @@ def t_relay(browser):
     check('relay: a reload on the same game in step', A.hash() == B.hash())
     check('relay: messages reached the relay as one game topic', topic.startswith('blackwire-' + code + '-'), topic)
     no_errors('relay', A, B); A.ctx.close(); B.ctx.close()
+
+HIDDEN = open(os.path.join(ROOT, 'tests', 'table_hidden.js'), encoding='utf-8').read()
+def t_table(browser):
+    """A third device as the table: it follows and plays the open moves of whoever's turn it is, and shows nothing private."""
+    A = Phone(new_ctx(browser), 'A7'); B = Phone(new_ctx(browser), 'B7'); T = Phone(new_ctx(browser), 'T7'); rng = random.Random(int(os.environ.get('SEED', 5)))
+    code = host_online(A, 'Ana'); join_online(B, 'Ben', code)
+    A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000); play_two(A, B, rng, 4, label='table')
+    T.page.set_viewport_size({'width': 820, 'height': 1180}); T.page.goto(URL); T.click('[data-act=astable]'); T.page.fill('#jcode', code); T.click('[data-act=joingo]')
+    T.page.wait_for_function('() => window.__BW.G && window.__BW.G.hostSeat && window.__BW.G.joined', timeout=15000); T.page.wait_for_function('n => window.__BW.G.moves.length >= n', arg=A.moves(), timeout=15000)
+    check('table: it catches up and names both players', T.hash() == A.hash() and T.ev('() => window.__BW.G.names') == {'A': 'Ana', 'B': 'Ben'}, T.ev('() => window.__BW.G.names'))
+    check('table: it takes no seat', T.ev('() => window.__BW.G.mySeat') is None and B.ev('() => window.__BW.G.names.B') == 'Ben')
+    leaks = []; by = {'table': 0, 'phone': 0}; undone = 0; seen = 0; shots = {}
+    for i in range(int(os.environ.get('STEPS', 110))):
+        if A.ev('() => window.__BW.S.phase') == 'over': break
+        ui.idle(T.page, 0); dismiss(T); found = T.ev('() => { %s }' % HIDDEN); seen += 1
+        for f in found:
+            if f not in leaks: leaks.append(f)
+        kind = T.ev("() => { const S = window.__BW.S, p = S.pend[0]; return p ? p.k : S.sites.length > 1 ? 'board' : ''; }")
+        if SHOTS and kind and shots.get(kind, 0) < 1 and i > 12:
+            shots[kind] = 1
+            for w, h in ((820, 1180), (1180, 820), (393, 852)):
+                T.page.set_viewport_size({'width': w, 'height': h}); time.sleep(1.2); T.shot('table-%s-%dx%d' % (kind, w, h))
+            T.page.set_viewport_size({'width': 820, 'height': 1180}); time.sleep(.8)
+        n0 = A.moves(); open_moves = T.ev('() => window.__BW.canAct() ? window.__BW.E.legal(window.__BW.S).filter(a => window.__BW.tableMay(a)) : []')
+        if open_moves and rng.random() < .5:
+            w = [0.1 if a['t'] == 'end' else 3 if a['t'] in ('run', 'adv') else 1 for a in open_moves]; a = rng.choices(open_moves, weights=w)[0]
+            try: ui_do(T, a); by['table'] += 1
+            except Exception as e: T.shot('fail-table'); check('table: plays %s' % json.dumps(a), False, str(e)[:300]); break
+            who = T
+        else:
+            me = A if A.ev('() => window.__BW.canAct()') else B; a = choose(me, rng)
+            if a is None: time.sleep(.2); continue
+            try: ui_do(me, a); by['phone'] += 1
+            except Exception as e: me.shot('fail-table-phone'); check('table: a phone plays %s' % json.dumps(a), False, str(e)[:300]); break
+            who = me
+        if not all(wait_moves(p, n0 + 1, 12) for p in (A, B, T)): check('table: everyone gets move %d' % (n0 + 1), False, (a, [p.moves() for p in (A, B, T)])); break
+        if len({p.hash() for p in (A, B, T)}) != 1: check('table: in step after move %d' % n0, False, a); break
+        if who is T and undone < 2 and rng.random() < .3 and T.ev('() => window.__BW.canUndo()'):
+            undone += 1; ui.idle(T.page); dismiss(T); T.page.locator('[data-act=undo]').last.click(); T.click('[data-act=undook]')
+            check('table: a take-back made on it reaches everyone', all(wait_moves(p, n0 + 2, 12) for p in (A, B, T)) and len({p.hash() for p in (A, B, T)}) == 1)
+        if who is not T: check('table: no take-back for a move made on a phone', False) if T.ev('() => window.__BW.canUndo()') else None
+    print('     moves', by, 'scans', seen)
+    check('table: moves were made on it and on the phones', by['table'] > 5 and by['phone'] > 5, by)
+    check('table: nothing private on it, in %d looks' % seen, not leaks, leaks[:6])
+    check('table: a move that needs a hand is refused', T.ev("() => { const X = window.__BW, S = X.S; if (S.phase !== 'play') return true; const n = X.G.moves.length, a = X.E.legal(S).find(a => !X.tableMay(a)); return !a || X.act(a) === false && X.G.moves.length === n; }"))
+    dismiss(T); bar(T); T.click('[data-act=menu]'); t = T.page.inner_text('.sheet'); check('table: its menu has no player actions', 'New game' not in t and 'phone' not in t.lower(), t); T.shot('table-menu')
+    no_errors('table', A, B, T)
+    for p in (A, B, T): p.ctx.close()
 
 def t_seat(browser):
     """A phone that enters the code of a game already under way asks which player it is and takes over that side
@@ -448,18 +496,19 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     return ok
 
 TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
-         ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
+         ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('table', lambda pw, b: t_table(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
          ('sound', lambda pw, b: t_sound(pw) or t_sound(pw, 'GGWAVE_PROTOCOL_AUDIBLE_FAST'))]
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome', headless=True, args=GPU)
-    for name, fn in TESTS:
-        if ONLY and name not in ONLY.split(','): continue
-        print('==', name)
-        try: fn(pw, browser)
-        except Exception as e:
-            import traceback; traceback.print_exc(); check(name + ': ran without exceptions', False, str(e)[:400])
-    browser.close()
-fails = [r for r in results if not r[1]]
-print('\n%d checks, %d failed' % (len(results), len(fails)))
-for f in fails: print('  FAIL', f[0], f[2] if f[2] else '')
-sys.exit(1 if fails else 0)
+if __name__ == '__main__':
+  with sync_playwright() as pw:
+      browser = pw.chromium.launch(channel='chrome', headless=True, args=GPU)
+      for name, fn in TESTS:
+          if ONLY and name not in ONLY.split(','): continue
+          print('==', name)
+          try: fn(pw, browser)
+          except Exception as e:
+              import traceback; traceback.print_exc(); check(name + ': ran without exceptions', False, str(e)[:400])
+      browser.close()
+  fails = [r for r in results if not r[1]]
+  print('\n%d checks, %d failed' % (len(results), len(fails)))
+  for f in fails: print('  FAIL', f[0], f[2] if f[2] else '')
+  sys.exit(1 if fails else 0)

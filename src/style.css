@@ -327,12 +327,25 @@ details>*:last-child{margin-bottom:12px}
 .gl .btn{flex:none;min-height:44px;padding:4px 14px;font-size:16px}
 .gl .del{width:44px;height:44px;display:grid;place-items:center;color:var(--faint);flex:none}
 
+/* ---------- the table device: a screen for everyone, so no hand ---------- */
+.table #hand{height:auto;touch-action:auto;padding:10px 12px calc(10px + var(--sb))}
+.tstrip{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;max-width:900px;margin:0 auto}
+.tz{min-width:0;--c:var(--syn)}.tz.B{--c:var(--gh)}.tlog{display:none}
+.tzh{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;text-align:left;font:600 16px/1.1 var(--cond);color:var(--c)}
+.bks{display:flex;flex:none;padding-left:12px}.bks i{width:21px;height:30px;margin-left:-12px;border-radius:3px;background-size:cover;box-shadow:0 0 0 1px rgba(0,0,0,.65)}
+.tzs{display:flex;gap:6px;flex-wrap:wrap}.tzs button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 9px 0 0;border-radius:8px;overflow:hidden;background:rgba(242,236,226,.09);font:600 15px/1 var(--cond)}
+.tzs .th{width:44px;height:44px}.tzs em{font-style:normal;color:var(--lamp)}.tzs .none{color:var(--faint);font-size:15px}
+.tnote{grid-column:1/-1;margin:2px 0 0;font-size:14px;line-height:1.3;color:var(--dim);text-align:center}
+.sub{color:var(--dim);font-size:15px;line-height:1.35}
+
 /* ---------- wide and short screens ---------- */
 @media (min-width:760px) and (min-height:600px){
  #dock{align-self:center;width:min(760px,100%)}#dock>*:first-child,#dock .rig:first-child .rig{border-radius:14px 14px 0 0}
  #top,#rival .who,.rig{padding-left:14px;padding-right:14px}
  .lane .lb{font-size:19px}.lane .lb small{font-size:15px}.gate b,.root b{font-size:16px}
  .scrim{align-items:center}.sheet{border-radius:16px;padding-bottom:18px}
+ .table #dock{width:min(980px,100%)}.tstrip{grid-template-columns:1fr minmax(0,1.25fr) 1fr;gap:6px 22px}
+ .tlog{display:block;max-height:118px;overflow:hidden;font-size:15px;line-height:1.35;color:var(--dim)}.tlog p{margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlog p:first-child{color:var(--text)}.tlog .A b{color:var(--syn)}.tlog .B b{color:var(--gh)}
 }
 @media (max-height:520px) and (orientation:landscape){
  :root{--hc:clamp(76px,27vh,112px)}

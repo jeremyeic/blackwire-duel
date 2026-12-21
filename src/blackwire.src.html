@@ -559,8 +559,9 @@ const NET = (() => {
       if (d.p) { if (d.s) { if (d.p === 'h') here[d.s] = Date.now(); else delete here[d.s]; } return; }
       if (typeof d.message !== 'string') return;
       if (d.id) { if (d.id > lastId) lastId = d.id; const k = wsGid + ':' + d.id; if (seen.has(k)) return; seen.add(k); }
-      if (sent.has(d.message)) return;              // our own echo
-      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+      const own = sent.has(d.message);              // our own message, back with its place in the log: SYNC wants its moves
+      onText('=', 'internet', d.time);              // a new message begins (SYNC reads what it says about itself)
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', d.time); });
     };
     s.onclose = () => { if (ws !== s) return; ws = null; here = {}; if (!wsGid) return; status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); later(); };
     s.onerror = () => {};                             // onclose follows
@@ -614,7 +615,7 @@ const NET = (() => {
       const r = await fetch(BASE + '/' + topicOf(gid) + '/json?since=all', {cache: 'no-store'});
       if (!r.ok) return null;
       return (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (_) { return null; } })
-        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: d.message.split('\n').map(t => t.trim()).filter(Boolean)}));
+        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: ['=', ...d.message.split('\n').map(t => t.trim()).filter(Boolean)]}));
     } catch (_) { return null; }
   }
   return { connect, disconnect, publish, topicOf, history, here: isHere, BASE,
@@ -858,16 +859,18 @@ const NEAR = (() => {
   let gids = new Set(), hosts = new Set();
   try { gids = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); hosts = new Set(JSON.parse(localStorage.getItem(HKEY) || '[]')); } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...gids])); localStorage.setItem(HKEY, JSON.stringify([...hosts])); } catch (_) {} };
-  const post = o => { try { if (o.gid && hosts.has(o.gid)) o.host = true; bridge.postMessage(o); } catch (_) {} };
-  let cur = null, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
+  let verOf = () => '000000', onRelog = () => {}, onVer = () => {};      // SYNC's: the version of a game's log (it changes when a game is switched)
+  const post = o => { try { if (o.gid){ if (hosts.has(o.gid)) o.host = true; o.ver = verOf(o.gid); } bridge.postMessage(o); } catch (_) {} };
+  let cur = null, curVer = '', hosting = false, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
   const last = {}, own = {};   // per game: the newest message id this page has had, and the ids of its own sends
+  let onlineHistory = () => Promise.resolve(null);
   let onText = () => {}, onStatus = () => {}, me = () => '', describe = () => '';
   const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
   const hello = () => { if (cur) post({op: 'here', gid: cur, p: shown() ? 'h' : 'g', s: me() || ''}); };
   function open(gid){
-    if (cur === gid) return;
-    close();
-    cur = gid; status = 'connecting'; peers = 0; here = {};
+    if (cur === gid && curVer === verOf(gid)) return;
+    if (cur !== gid) close();
+    cur = gid; curVer = verOf(gid); hosting = hosts.has(gid); status = 'connecting'; peers = 0; here = {};
     post({op: 'open', gid, label: describe(gid) || ''});
     onStatus(); hello();
   }
@@ -890,21 +893,29 @@ const NEAR = (() => {
       setTimeout(() => { if (waits[id]) { delete waits[id]; res(null); } }, 12000);
     });
   }
+  const emit = (text, time, own) => { onText('=', 'internet', time); text.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', time); }); };
   // The app calls these.
+  // v: the version of the log. A new one (the game was switched) counts from 1 again.
+  const logs = {};
+  let onLeft = () => {};
+  function newLog(gid, v){ if (!v || logs[gid] === v) return; if (logs[gid]){ last[gid] = 0; own[gid] = new Set(); onRelog(gid); } logs[gid] = v; }
   W.__near = {
-    msgs(gid, list){
+    msgs(gid, list, v){
       if (gid !== cur) return;
+      newLog(gid, v);
       for (const d of list) {
         if (d.id <= (last[gid] || 0) || (own[gid] && own[gid].has(d.id))) continue;   // like NET: each message once per page
         last[gid] = d.id;
-        d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+        emit(d.message, d.time);
       }
     },
-    status(gid, s, n){ if (gid !== cur) return; status = s; peers = n; onStatus(); },
+    status(gid, s, n, own, v){ if (gid !== cur) return; if (v && v > verOf(gid)) onVer(gid, v); status = s; peers = n; hosting = !!own; onStatus(); },
     here(gid, seat, p){ if (gid !== cur || !seat) return; if (p === 'h') here[seat] = 1; else delete here[seat]; },
-    sent(gid, id){ (own[gid] = own[gid] || new Set()).add(id); },
+    // One of this page's own messages has its place in the log now: SYNC needs to see it there, like NET's echoes.
+    sent(gid, id, text, time, v){ if (gid !== cur) return; newLog(gid, v); const s = own[gid] = own[gid] || new Set(); if (s.has(id) || id <= (last[gid] || 0)) return; s.add(id); if (text) emit(text, time, true); },
     reply(id, v){ const w = waits[id]; delete waits[id]; if (w) w(v); },
     rooms(list){ rooms = list || []; if (onRooms) onRooms(rooms); },
+    left(gid, v){ onLeft(gid, v); },                                       // the others have taken this game online
     shown(){ hello(); },
     alerts(st){ alertState = st || alertState; note = ''; drawAlerts(); }
   };
@@ -952,6 +963,7 @@ const NEAR = (() => {
     const R = {connect: NET.connect, disconnect: NET.disconnect, publish: NET.publish, history: NET.history, here: NET.here,
       status: d('status').get, pending: d('pending').get, lastErr: d('lastErr').get, gid: d('gid').get,
       onText: d('onText').set, onStatus: d('onStatus').set, me: d('me').set};
+    onlineHistory = R.history;
     Object.defineProperties(NET, {
       connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } tellAlerts(true); }},
       disconnect: {value: () => { close(); R.disconnect(); tellAlerts(false); }},
@@ -974,13 +986,20 @@ const NEAR = (() => {
     has: gid => on && gids.has(gid),
     // Call before NET.connect / publish for a game played nearby: mark(gid, true) when this device hosts it
     // (it made the game: Host nearby, a rematch, one device to two), mark(gid) when it joins.
-    mark(gid, host){ gids.add(gid); if (host) hosts.add(gid); save(); },
+    // again: the game was switched to a new log, so who hosts is decided afresh.
+    mark(gid, host, again){ gids.add(gid); if (host) hosts.add(gid); else if (again) hosts.delete(gid); save(); },
+    // The game has gone online: tell the devices nearby, now and when they come by later.
+    unmark(gid){ if (on && gids.has(gid)) post({op: 'left', gid}); gids.delete(gid); hosts.delete(gid); save(); },
     // f(list) gets [{gid, label}]: the games of this kind other devices nearby have open now. NEAR.browse(null) stops.
     browse(f){ onRooms = f; post({op: 'browse', on: !!f}); },
     get rooms(){ return rooms; },
     get peers(){ return peers; },
     here: seat => !!here[seat],     // is that seat's player looking at the open nearby game, as last heard (tests)
     get status(){ return status; },
+    get hosting(){ return hosting; },                  // does this device keep the open game's order?
+    set verOf(f){ verOf = f; }, set onRelog(f){ onRelog = f; }, set onVer(f){ onVer = f; }, set onLeft(f){ onLeft = f; },
+    onlineHistory: gid => onlineHistory(gid),
+    awake(on){ try { app.postMessage({op: 'awake', on: !!on}); } catch (_) {} },
     // describe(gid) -> the label other devices see in their Join nearby list, e.g. "Ana vs Guest"
     set describe(f){ describe = f || (() => ''); },
     relabel(){ if (cur) post({op: 'label', gid: cur, label: describe(cur) || ''}); },
@@ -1003,6 +1022,272 @@ const NEAR = (() => {
   };
 })();
 /*@@NEAR-END@@*/
+/*@@SYNC-BEGIN@@*/
+// ===== SYNC: one order of moves for every device, switching between online and nearby, and table devices =====
+// Master copy: games-ios/nearby/sync.js (tools/near_copy.py copies it into each game, right after the NEAR block).
+//
+// Every message of a game goes through one log: the relay's online, the hosting device's nearby. All devices read it
+// in the same order, their own messages included (NET and NEAR hand those back too), so they can all follow one rule:
+// THE FIRST MOVE IN THE LOG THAT FITS COUNTS. A device plays its own move at once and takes it back if the log had
+// another one first. So two devices may play for the same player (a phone and the table device) with no conflict.
+//
+//   settled   the first r.ok moves of g.moves are in the log; anything after them was made here and is on its way
+//   B line    'B' gid index hash     sent before each move: the state the move was made on. A move made on another
+//                                    state (its maker had missed something) never fits by accident
+//   T line    'T' gid mode version   first in every message once a game has been switched. A game's version goes up each
+//                                    time it moves between online ('o') and nearby ('n'), or to a new hosting device.
+//                                    Messages of an older version are ignored, so nothing late gets in after a switch.
+//                                    Version: 2 base-36 digits that count up, then 4 random ones (two devices that
+//                                    switch at the same moment without hearing each other: the higher one wins)
+// Older copies of the games ignore both lines.
+const SYNC = (() => {
+  let o = null;                        // the game's hooks, from setup()
+  const recs = new Map();              // gid -> what this page knows about the log
+  const V0 = '000000', now = () => Date.now();
+  const b36 = (n, w) => n.toString(36).padStart(w, '0');
+  const fresh = () => ({ok: 0, buf: {}, tries: 0, last: now(), stuck: 0, asked: 0, st: null});
+  const rec = g => { let r = recs.get(g.gid); if (!r) recs.set(g.gid, r = fresh()); return r; };
+  const ver = g => g.ver || V0;
+  const mode = g => NEAR.has(g.gid) ? 'n' : 'o';
+  const cur = () => o && o.cur();
+  const two = g => !!(g && g.role !== 'local' && g.net && g.net.internet);
+
+  // ---- the state after the first i moves of g, kept so that a normal move costs one step
+  function at(g, i){
+    const r = rec(g), c = r.st;
+    let k = 0;
+    if (c && c.codes.length <= i){ while (k < c.codes.length && c.codes[k] === g.moves[k]) k++; if (k < c.codes.length) k = -1; } else k = -1;
+    let x = k < 0 ? {codes: [], s: o.start(g), h: null} : c;
+    if (x.codes.length < i){ let s = x.s; const codes = x.codes.slice(); for (let j = codes.length; j < i; j++){ s = o.step(s, g.moves[j]); codes.push(g.moves[j]); } x = {codes, s, h: null}; }
+    r.st = x;
+    return x;
+  }
+  const hashAt = (g, i) => { const x = at(g, i); return x.h || (x.h = o.hash(x.s)); };
+  // does this move fit the state after k moves? (made on that state, and legal there)
+  function fits(g, k, e){
+    try { if (e.base && e.base !== hashAt(g, k)) return false; o.step(at(g, k).s, e.code); return true; } catch (_) { return false; }
+  }
+
+  // ---- reading the log
+  let ctx = {gid: '', ver: V0, base: null};      // what the message being read said about itself
+  // First thing in the game's onText. True: nothing more to do with this line.
+  function line(text){
+    const t = String(text || '').trim();
+    if (t === '='){ ctx = {gid: '', ver: V0, base: null}; return true; }     // a new message begins
+    const k = t[0], gid = t.slice(1, 6), g = o.games()[gid];
+    if (k === 'T'){
+      const m = /^T([0-9a-z]{5})([no])([0-9a-z]{6})$/.exec(t);
+      if (m){ ctx.gid = gid; ctx.ver = m[3]; if (g) heard(g, m[2], m[3]); }
+      return true;
+    }
+    if (k === 'B'){ const m = /^B([0-9a-z]{5})([0-9a-z]{2})([0-9A-Z]{4})$/.exec(t); ctx.base = m ? {gid, i: parseInt(m[2], 36), h: m[3]} : null; return true; }
+    if (g && 'MXY'.includes(k) && old(g, k)) { ctx.base = null; return true; }
+    return false;
+  }
+  // From before the game's last switch? (An older copy of the game never says; it can only be playing the current one.)
+  function old(g, k){
+    const v = ctx.gid === g.gid ? ctx.ver : V0;
+    if (v >= ver(g)) return false;
+    return !(v === V0 && k === 'M' && !(ctx.base && ctx.base.gid === g.gid));
+  }
+
+  // A move line. Null when nothing changes; otherwise {rewrite, newMoves, lost}: g.moves has changed, and the game
+  // brings its state up to date (rewrite: moves were replaced, so from the start). lost: moves made here that went.
+  function move(g, m, via){
+    const e = {code: m.code, chk: m.chk, base: ctx.base && ctx.base.gid === g.gid && ctx.base.i === m.i ? ctx.base.h : null}; ctx.base = null;
+    g.exp = g.exp || {};
+    if (via === 'sound') return heardMove(g, m, e);
+    const r = rec(g); if (r.ok > g.moves.length) r.ok = g.moves.length;
+    if (m.i === r.ok - 1 && o.undo(g.moves[m.i]) && !o.undo(m.code) && fits(g, m.i, e)){
+      // a take-back that crossed with the next player's move: the move stands
+      const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null;
+      drain(g, r); return {rewrite: true, newMoves: true, lost, crossed: true};
+    }
+    if (m.i < r.ok) return null;                                             // that place is taken
+    const list = r.buf[m.i] = r.buf[m.i] || [];
+    if (list.length < 8 && !list.some(x => x.code === e.code && x.base === e.base)) list.push(e);
+    return drain(g, r);
+  }
+  // Settle as much as the log allows, strictly in order. (A log that has forgotten how the game began, after 30 quiet days,
+  // gets the moves again from a device that still has them: they count as unsent there.)
+  function drain(g, r){
+    let res = null;
+    for (;;){
+      const k = r.ok, hit = (r.buf[k] || []).find(e => fits(g, k, e));
+      if (!hit) break;
+      for (const j of Object.keys(r.buf)) if (+j <= k) delete r.buf[j];
+      r.ok = k + 1;
+      if (g.moves[k] === hit.code) continue;                                 // as we had it
+      res = res || {rewrite: false, newMoves: true, lost: []};
+      if (k < g.moves.length){ res.rewrite = true; res.lost.push(...g.moves.slice(k)); g.moves.length = k; r.st = null; for (const j of Object.keys(g.exp)) if (+j >= k) delete g.exp[j]; }
+      g.moves.push(hit.code); if (hit.chk) g.exp[k] = hit.chk;
+    }
+    r.stuck = Object.keys(r.buf).length ? r.stuck || now() : 0;
+    if (r.ok >= g.moves.length) r.tries = 0;
+    return res;
+  }
+  // By sound there is no log: phones hear each other directly, and only the player whose turn it is moves.
+  function heardMove(g, m, e){
+    const n = g.moves.length, r = rec(g);
+    if (m.i < n){
+      const mine = g.moves[m.i]; if (mine === m.code) return null;
+      if (o.undo(mine) && !o.undo(m.code)){ const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null; return {rewrite: true, newMoves: true, lost, crossed: true}; }
+      if (o.undo(m.code)) return null;
+      return {disagree: m.i};
+    }
+    g.buf = g.buf || {}; g.buf[m.i] = {code: m.code, chk: m.chk};
+    let res = null;
+    while (g.buf[g.moves.length]){ const k = g.moves.length, b = g.buf[k]; g.exp[k] = b.chk; g.moves.push(b.code); delete g.buf[k]; res = {rewrite: false, newMoves: true, lost: []}; }
+    return res;
+  }
+
+  // ---- sending: every message says its version first, and each move says what it was made on
+  const rawPublish = NET.publish;
+  function publish(gid, lines){
+    const g = o && o.games()[gid], head = g && ver(g) !== V0 ? 'T' + gid + mode(g) + ver(g) : '';
+    let body = [], len = 0;
+    const flush = () => { if (body.length) rawPublish(gid, head ? [head, ...body] : body); body = []; len = 0; };
+    for (const l of lines || []){
+      if (!l) continue;
+      const add = [];
+      if (g && l[0] === 'M' && l.slice(1, 6) === gid && (!o.base || o.base(g))){ const i = parseInt(l.slice(6, 8), 36); try { if (i < g.moves.length) add.push('B' + gid + b36(i, 2) + hashAt(g, i)); } catch (_) {} }
+      add.push(l);
+      const n = add.reduce((a, x) => a + x.length + 1, 0);
+      if (len + n > 3300) flush();                                           // under NET's own limit, so it never splits one of ours
+      body.push(...add); len += n;
+    }
+    flush();
+  }
+  NET.publish = publish;
+
+  // ---- switching
+  // Start a switch from this device: to 'n' or 'o', or to the same mode with this device hosting ("carry on without
+  // the host's device"). If the log can be reached, the switch happens when our T line comes back in it: by then this
+  // device has everything that came before, and so will every other device when it gets there. If not, right away.
+  function go(g, to){
+    if (!two(g) || (to === 'n' && !NEAR.on)) return;
+    const t = parseInt(ver(g).slice(0, 2), 36) + (to === mode(g) ? 2 : 1);
+    if (g.want || t > 1295) return;
+    const v = b36(t, 2) + b36(Math.floor(Math.random() * 1679616), 4);
+    g.want = {ver: v, to}; o.save();                       // saved: the switch is finished even if the app closes right now
+    go2(g);
+  }
+  let going = '';                      // the version this page is switching to
+  function go2(g){
+    const {ver: v, to} = g.want; if (v <= ver(g)){ g.want = null; return; }
+    going = v;
+    if (NET.status === 'online' && NET.gid === g.gid) { rawPublish(g.gid, ['T' + g.gid + to + v]); setTimeout(() => { if (g.want && g.want.ver === v) heard(g, to, v); }, 4000); if (o.refresh) o.refresh(); }
+    else heard(g, to, v);
+  }
+  // The game has moved on to another version (from the log, or our own switch when the log can't be reached).
+  function heard(g, to, v){
+    if (v <= ver(g)){ if (g.want && g.want.ver <= ver(g)) g.want = null; return; }
+    const mine = !!(g.want && g.want.ver === v), was = mode(g);
+    g.ver = v; g.want = null; recs.set(g.gid, fresh());
+    g.moved = false;
+    if (to === 'n'){ if (NEAR.on) NEAR.mark(g.gid, mine, true); else g.moved = true; }   // a web page can't play nearby: say where the game went
+    else NEAR.unmark(g.gid);
+    if (o.renew) o.renew(g);
+    o.save();
+    if (g !== cur()) return;
+    const changed = was !== to && !g.moved;
+    setTimeout(() => {
+      if (g !== cur() || ver(g) !== v) return;
+      if (changed || (to === 'n' && NEAR.on)) o.connect(g);                  // (re)connect: a new log, or a new host for it
+      if (mine) publish(g.gid, o.full(g));
+      if (was !== to) o.toast(g.moved ? 'Moved to nearby play' : to === 'n' ? 'Playing nearby now' : 'Playing online now',
+        g.moved ? 'The players carry on nearby in the Pocket Table app.' : to === 'n' ? 'No internet needed. Keep the devices close.' : 'Everyone in the game needs internet now.');
+      o.refresh();
+    }, 0);
+  }
+  NEAR.verOf = gid => { const g = o && o.games()[gid]; return g ? ver(g) : V0; };
+  NEAR.onRelog = gid => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) recs.set(gid, fresh()); };
+  NEAR.onVer = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'n', v); };     // the log on this device is newer than the page knew
+  NEAR.onLeft = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'o', v); };
+
+  // ---- once a second, for the game on screen
+  let seenGid = '', seenAt = 0;
+  const openedAt = g => { if (seenGid !== g.gid){ seenGid = g.gid; seenAt = now(); } return seenAt; };
+  let downAt = 0, downGid = '', polled = 0, hostedAt = 0, shownState = '';
+  const down = () => downAt ? now() - downAt : 0;
+  function tick(){
+    const g = cur();
+    if (!g || !two(g) || g.moved){ downAt = 0; return; }
+    // a switch this device had begun when the app closed
+    if (g.want && going !== g.want.ver && now() - openedAt(g) > 3000) go2(g);
+    const r = rec(g), up = NET.status === 'online' && NET.gid === g.gid;
+    if (up || downGid !== g.gid) downAt = 0;
+    if (!up && !downAt){ downAt = now(); downGid = g.gid; }
+    if (up && !o.busy(g)){
+      // moves made here that the log still doesn't have: send them again (they may have been made offline)
+      if (g.moves.length > r.ok && !NET.pending && now() - r.last > Math.min(60000, 4000 * 2 ** r.tries)){
+        r.last = now(); r.tries++;
+        publish(g.gid, o.moves(g, r.ok));
+      }
+      // moves in the log that don't join on to ours: ask for the whole game
+      if (r.stuck && now() - r.stuck > 3000 && now() - r.asked > 20000){ r.asked = now(); publish(g.gid, [o.ask(g)]); }
+    }
+    if (mode(g) === 'n' && !up){
+      // The table device is always on, so it takes over by itself when the hosting phone has gone to sleep.
+      if (g.table && !NEAR.hosting && down() > 4000 && now() - hostedAt > 30000){ hostedAt = now(); go(g, 'n'); }
+      // Perhaps the others have gone back online: the relay would have the switch.
+      if (down() > 8000 && now() - polled > 45000 && (typeof navigator === 'undefined' || navigator.onLine !== false)){ polled = now(); lookOnline(g); }
+    }
+    const s = g.gid + mode(g) + (up ? 1 : 0) + (down() > 6000 ? 1 : 0) + (g.want ? 1 : 0); if (s !== shownState){ shownState = s; o.refresh(); }
+  }
+  async function lookOnline(g){
+    const h = await NEAR.onlineHistory(g.gid); if (!h || g !== cur() || mode(g) !== 'n') return;
+    let best = null;
+    h.forEach(x => x.lines.forEach(l => { const m = /^T([0-9a-z]{5})o([0-9a-z]{6})$/.exec(l); if (m && m[1] === g.gid && m[2] > ver(g) && (!best || m[2] > best)) best = m[2]; }));
+    if (best) heard(g, 'o', best);
+  }
+
+  // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
+  function banner(bar){
+    const g = cur(); if (!g || !two(g)) return '';
+    if (g.moved) return bar('This game is being played nearby in the Pocket Table app.', 'data-sync="o"', 'Bring it back online');
+    if (g.want) return bar('Switching…', '', '');
+    if (down() < 6000) return '';
+    if (mode(g) === 'o') return NEAR.on ? bar('No connection. Are you together?', 'data-sync="n"', 'Play nearby') : '';
+    return NEAR.hosting ? bar('Nobody else is connected. Are you apart?', 'data-sync="o"', 'Play online')
+      : bar('The device that hosts this game is away.', 'data-sync="n"', 'Carry on without it') + bar('Are you apart?', 'data-sync="o"', 'Play online');
+  }
+  // For the connection sheet (in the app): where this game is played
+  function modeRow(){
+    const g = cur(); if (!NEAR.on || !g || !two(g)) return '';
+    const m = mode(g), b = (k, t) => `<button ${k === m ? '' : `data-sync="${k}"`} class="${k === m ? 'on' : ''}">${t}</button>`;
+    return `<h3>Play this game</h3><div class="seg">${b('o', 'Online')}${b('n', 'Nearby')}</div><p class="sub">Every device in the game switches with you.</p>`;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-sync]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault(); const g = cur(); if (g) go(g, b.dataset.sync);
+  }, true);
+
+  // A table device keeps its screen on while its game is open.
+  let lock = null, awake = false;
+  function stayAwake(on){
+    if (on === awake) return; awake = on;
+    if (NEAR.on) return NEAR.awake(on);
+    try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (awake) lock = l; else l.release(); }, () => {}); else if (lock) { lock.release(); lock = null; } } catch (_) {}
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && awake && !NEAR.on){ awake = false; stayAwake(true); } });
+
+  return {
+    // Hooks: games() cur() | base(g): false for a table whose moves aren't one list (Marvels' grand table)
+    // start(g) step(state, code) hash(state) undo(code): the rules, step must not change `state`
+    // moves(g, from): move lines | full(g): everything another device needs | ask(g): "send me the game" line
+    // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
+    // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
+    setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
+    line, move, go, banner, modeRow, tick, ver, mode,
+    // the game's setup changed (options learnt from the host's invite): work the states out again
+    reset(g){ rec(g).st = null; },
+    settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,
+    // "Resend everything": everyone takes this device's copy of the game
+    force(g){ if (two(g)) go(g, mode(g)); }
+  };
+})();
+/*@@SYNC-END@@*/
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
 // ===== THE CITY, THE CARDS, THE SOUND, THE COMPUTER PLAYER =====

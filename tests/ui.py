@@ -44,7 +44,8 @@ def move(p, a, by='tap'):
         if by == 'drag': drag(p, '#runb', lambda: lane(p, a['k']))
         else: p.click('#runb'); tap_lane(p, a['k'])
     elif t == 'adv':
-        p.click(f'''#pins .root[data-u="{p.evaluate("s=>__BW.S.sites[+s].root.u", a['s'])}"]''', position={'x': 8, 'y': 12}); p.click('.insp [data-act=doadv]')
+        u, no = p.evaluate("s=>[__BW.S.sites[+s].root.u, __BW.S.sites[+s].no]", a['s'])      # on the table a face-down card is marked by its place
+        p.click(f'#pins .root[data-u="{u}"], #pins .root[data-at="s{no}:r"]', position={'x': 8, 'y': 12}); p.click('.insp [data-act=doadv]')
     elif t in ('rez', 'arm'):
         u = p.evaluate("a=>a.p==='r'?__BW.S.sites[+a.k].root.u:__BW.E.iceOf(__BW.S,a.k)[+a.p].u", a)
         p.locator(f'#pins [data-u="{u}"]').first.dispatch_event('click'); p.click(f'.insp [data-act={"dorez" if t == "rez" else "doarm"}]')

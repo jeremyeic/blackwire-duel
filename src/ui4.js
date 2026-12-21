@@ -1,21 +1,23 @@
 // ---------- home ----------
 function homeHTML(){
-  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0)), live1=list.find(g=>!/^Finished/.test(g.sum||'')&&(g.mySeat||g.role!=='join')), hb=(act,i,t,s,cls='',x='')=>`<button class="hb ${cls}" data-act="${act}" ${x}>${i?ic(i):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0)), live1=list.find(g=>!/^Finished/.test(g.sum||'')&&(g.mySeat||g.table||g.role!=='join')), hb=(act,i,t,s,cls='',x='')=>`<button class="hb ${cls}" data-act="${act}" ${x}>${i?ic(i):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   const other=g=>{ const me=g.ai?opp(g.ai.seat):g.mySeat; return me?`${esc(g.names[opp(me)])}`:`${esc(g.names.A)} vs ${esc(g.names.B)}`; };
   const side=(s,id,t)=>`<button class="side ${s} ${ui.hseat===s?'on':''}" data-act="hseat" data-s="${s}" aria-pressed="${ui.hseat===s}"><i class="art-bg a-${id}"></i><span>${SIDE[s]}<small>${t}</small></span></button>`;
-  const learned=prefs.seen.les1||prefs.seen.les2;
+  const learned=prefs.seen.les1||prefs.seen.les2, codeRow=`<div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div>`;
   return `<h1 class="vh">Blackwire</h1><div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
   <div class="col">
-   ${live1?hb('gopen','again',live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
+   ${live1?hb('gopen','again',live1.table?`Table: ${other(live1)}`:live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
-   ${ui.joinBox?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label><div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
+   ${ui.joinBox&&!ui.asTable?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label>${codeRow}</div>`:''}
    ${NEAR.on?`<div class="pair">${hb('hostnear','near','Host nearby')}${hb('joinnear','join','Join nearby')}</div>`:''}
-   ${ui.nearBox?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
+   ${ui.nearBox&&!ui.asTable?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
    <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):''}</div>
+   ${hb('astable','eye','Use this device as the table','Shows the board for a game on other devices')}
+   ${ui.asTable?`<div class="pan" id="tablebox"><p class="dimt" style="margin:0 0 10px">Lay this device where you can both see it. It shows the city, and the player to move can play on it. Hands and face-down cards stay hidden.</p><label for="jcode">Game code, from Connection in a player’s menu</label>${codeRow}${ui.nearBox?`<label>Or a game open on a device nearby</label><div id="nearlist">${nearListHTML()}</div>`:''}</div>`:''}
    <div class="pan namer"><label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off"></div>
-   ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
+   ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.table?'Table, ':'')+(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
    <div class="pair">${hb('lessons','bulb','Lessons')}${hb('rules','book','Rules')}</div>
   </div>`;
 }
@@ -25,16 +27,16 @@ function renderLayer(){
   let base='', key='';
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
-    else if(isNet() && !G.mySeat){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
+    else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
     else if(ui.gate && V===S) base=gateHTML();
   }
   put('lbase',base);
-  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.k2??''):'';
+  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??''):'';
   if(last.lsheet!==h){ const o=$('#lsheet .sheet'), top=o&&key===layK?o.scrollTop:0, op=o&&key===layK?[...o.querySelectorAll('details')].map(d=>d.open):null;
     put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',key===layK);
     if(n){ if(op) n.querySelectorAll('details').forEach((d,i)=>{ if(op[i]!=null) d.open=op[i]; }); n.scrollTop=top; } }
   layK=key;
-  const inv=ui.invite&&!ui.home?`<div class="toast"><div><b>New game</b>${esc(ui.invite.name)} started another one.</div><button class="btn" data-act="invno">Not now</button><button class="btn main" data-act="invjoin">Join it</button></div>`:'';
+  const inv=ui.invite&&!ui.home?`<div class="toast"><div><b>New game</b>${esc(ui.invite.name)} started another one.</div><button class="btn" data-act="invno">Not now</button><button class="btn main" data-act="invjoin">${isTable()?'Show it here':'Join it'}</button></div>`:'';
   put('ltoast',inv||(ui.toastQ.length?`<div class="toast" role="status"><div><b>${ui.toastQ[0].t}</b>${ui.toastQ[0].p}</div><button class="ib" data-act="toastok" aria-label="OK">${ic('x')}</button></div>`:''));
 }
 function gateHTML(){
@@ -46,25 +48,31 @@ function waitJoinHTML(){
   const L=LOOK[G.gid], near=NEAR.has(G.gid), box=(t,p,x='')=>`<div class="scrim mid"><div class="sheet"><h2>${t}</h2><p>${p}</p>${x}<div class="stack"><button class="btn" data-act="joincancel">Cancel</button></div></div></div>`;
   if(L && !L.none) return box(`Looking up game ${G.gid}…`,near?'Reading the game from the devices nearby.':'Reading the game from the relay.');
   const st=`<p class="dimt" id="netst">${near?NEAR.line():G.net.internet?'Internet: '+NET.status:''}</p><div class="stack"><button class="btn" data-act="link">Connection settings</button></div>`;
+  if(isTable()) return box(`Looking for game ${G.gid}…`,'Keep it open on the players’ devices, and check the code matches theirs.',st);
   if(L) return box(`Game ${G.gid}`,near?'Nothing has come from the devices nearby for this game yet. Keep it open on the host’s device, close by: it sends the game again and this device picks it up.':'Nothing has been sent with this code yet. Check it matches the code on the other phone. If it’s an older game, open it on the other phone: it sends the game again and this phone picks it up.',st);
   return box(`Joining game ${G.gid}…`,`Waiting for the host’s invite. ${near?'Keep the game open on the host’s device, close by.':G.net.internet?'Check the code matches the one on the other phone. If they just started, this takes a moment.':''}${G.net.sound?' Hold the phones close; ask the host to tap Resend in their Connection menu.':''}`,st);
 }
 function overHTML(){
   const w=S.winner, how={points:'reached 7 points.',flatline:'flatlined the Ghost.',drain:'outlasted the Syndicate: Research ran dry.'}[w.how], mine=iWon(), solo2=G.ai;
   const row=x=>`<div class="who ${x}">${em(x)}<span class="nm" style="text-align:left">${nm(x)}<small>${S[x].scored.map(u=>esc(cardOf(u).n)).join(', ')||'nothing scored'}</small></span>${ptsHTML(x,S[x].pts).replace(/ id="[^"]*"/,'')}<span class="st" style="font-size:26px">${S[x].pts}</span></div>`;
-  return `<div class="scrim mid"><div class="sheet over" role="dialog" aria-modal="true"><button class="x" data-act="closeover" aria-label="Close">${ic('x')}</button><div class="who ${w.who}" style="display:block;height:auto;background:none">${em(w.who)}</div><h2>${solo2||isNet()&&!shared()&&!watching()?(mine?'You win':`${nm(w.who)} wins`):`${nm(w.who)} wins`}</h2><p class="dimt">The ${SIDE[w.who]} ${how}</p>
+  return `<div class="scrim mid"><div class="sheet over" role="dialog" aria-modal="true"><button class="x" data-act="closeover" aria-label="Close">${ic('x')}</button><div class="who ${w.who}" style="display:block;height:auto;background:none">${em(w.who)}</div><h2>${solo2||isNet()&&!shared()&&!watching()&&!isTable()?(mine?'You win':`${nm(w.who)} wins`):`${nm(w.who)} wins`}</h2><p class="dimt">The ${SIDE[w.who]} ${how}</p>
    <div class="race">${row('A')}${row('B')}</div><p class="dimt">${E.plural(Math.ceil(S.turn/2),'round')}. Credits left: ${S.A.cred} and ${S.B.cred}.</p>
-   <div class="stack"><button class="btn main" data-act="rematch" data-swap="1">Play again, swap sides</button></div><div class="stack two"><button class="btn" data-act="rematch">Same sides</button><button class="btn" data-act="closeover">See the city</button></div></div></div>`;
+   ${isTable()?'<p class="dimt">Start a new game on a player’s device, and it can show here too.</p><div class="stack two"><button class="btn" data-act="home">Home</button><button class="btn main" data-act="closeover">See the city</button></div>':'<div class="stack"><button class="btn main" data-act="rematch" data-swap="1">Play again, swap sides</button></div><div class="stack two"><button class="btn" data-act="rematch">Same sides</button><button class="btn" data-act="closeover">See the city</button></div>'}</div></div>`;
 }
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
-  if(s.k==='card') return inspHTML(s.u);
+  if(s.k==='card') return inspHTML(s.u,s.at,s.ref);
   const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:rulesHTML,lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
 }
-function lastMoveLabel(){ const l=[...S.log].reverse().find(x=>x.v===S.v && x.t!=='takes back a move.')||S.log[S.log.length-1]; return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move'; }
+function lastMoveLabel(){
+  const cs=[]; for(const c of G.moves){ if(c==='u') cs.pop(); else cs.push(c); }                       // the move that would go
+  if((cs[cs.length-1]||'')[0]==='m') return 'A firewall armed or put on hold.';                         // the log doesn't mention it
+  const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
+  return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
+}
 const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
@@ -77,15 +85,20 @@ function locate(u){
   return {z:'deck'};
 }
 const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="${act}" ${x} ${ok?'':'disabled'}>${t}${s?`<small>${s}</small>`:''}</button>`;
-function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
-function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
-function inspHTML(u){
-  const c=cardOf(u), loc=locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, hidden=loc.z==='hand'&&!sees(loc.w)||inPlay&&!o.rez&&!sees('A');
+function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run on ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
+function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
+// at: a face-down card on the table, by its place. ref: a card from the rules, not the copy that's in this game.
+function inspHTML(u,at,ref){
+  if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
+  const c=cardOf(u), loc=ref?{z:'none'}:locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, T=isTable(), hidden=loc.z==='hand'&&!sees(loc.w)||loc.z==='deck'||inPlay&&!o.rez&&!sees('A');
   let more='', b='', where='', big;
   if(hidden){ big=`<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>`;
-    if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When you reach it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, you walk past.</div>`; }
+    if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When ${T?'the Ghost reaches':'you reach'} it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, ${T?'the Ghost walks':'you walk'} past.</div>`; }
     else if(loc.z==='root'){ where='Face-down card in '+E.srvName(V,loc.k); more=`<div class="box">A project worth points, something that earns money, or a trap.${o.prog?` It has been advanced ${o.prog===1?'once':o.prog+' times'}. If it’s a Honeypot, that’s ${2*o.prog} damage.`:''}</div>`; }
-    if(inPlay) b=runBtn(loc.k);
+    if(T && inPlay && main() && V.cur==='A'){                            // the table: only what everyone already knows about it
+      if(loc.z==='root' && o.prog) b=btn('doadv',`data-k="${loc.k}"`,'Advance','1 action and 1 credit',V.A.cred>=1,'syn');
+      else more+=`<p class="dimt">${nm('A')} can look at it${loc.z==='ice'?', arm it or wake it up':' or advance it'} on their own device.</p>`; }
+    if(inPlay) b+=runBtn(loc.k);
   } else {
     big=bigCard(u); const mine=main(), A=V.cur==='A', L=leg();
     where={hand:'',rig:'In the Ghost’s rig',heap:'In the Ghost’s discard pile',arch:'In the Archive',scoredA:'Scored by the Syndicate',scoredB:'Stolen by the Ghost',ice:`On ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`,root:`In ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`}[loc.z]||'';
@@ -102,7 +115,7 @@ function inspHTML(u){
     if(loc.z==='ice'){ const I=loc.I;
       if(!I.rez&&sees('A')) more+=`<div class="box">${I.arm?`<b>Armed.</b> It wakes up when the Ghost arrives, if you have ${cr(c.rez)} then.`:'<b>On hold.</b> It stays asleep even if the Ghost arrives, so you keep your credits.'}</div>`;
       if(mine&&A&&!I.rez) b+=btn('doarm',`data-k="${loc.k}" data-p="${loc.p}"`,I.arm?'Put on hold':'Arm it','free, and secret',true,'')+btn('dorez',`data-k="${loc.k}" data-p="${loc.p}"`,'Activate now',cr(c.rez)+', shows it',V.A.cred>=c.rez,'');
-      if(I.rez&&viewSeat()==='B'){ const q=breakOptions(u); more+=`<div class="box">${q.length?`Your cheapest way through is <b>${esc(cardOf(q[0].bu).n)}</b>, ${cr(q[0].cost)}.`:`You have nothing that breaks a ${FWT[c.t]} yet.`}</div>`; } }
+      if(I.rez&&viewSeat()==='B'&&!T){ const q=breakOptions(u); more+=`<div class="box">${q.length?`Your cheapest way through is <b>${esc(cardOf(q[0].bu).n)}</b>, ${cr(q[0].cost)}.`:`You have nothing that breaks a ${FWT[c.t]} yet.`}</div>`; } }
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
@@ -115,7 +128,7 @@ function srvSheet(k){
     :k==='H'?`The Syndicate’s hand, ${E.plural(V.A.hand.length,'card')}. A run here shows the Ghost one of them at random.`
     :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}, face-up. A run here lets the Ghost steal any project in it.`
     :st?`${st.root?'One card is installed here'+(st.root.prog?`, advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
-  const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" data-u="${I.u}" aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
+  const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
   return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(u=>smallCard(u)).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
 }
 function stripSheet(w){
@@ -133,9 +146,10 @@ const pileSheet = p => `<h2>${p==='X'?'Archive':'Used and lost cards'}</h2><div 
 
 // ----- menu and settings
 function menuHTML(){
+  if(isTable()) return `<h2>Blackwire</h2><p class="dimt">Code <span class="code">${G.gid}</span>. This device is the table: it shows the city, and the player to move can play here.</p><div class="stack"><button class="btn" data-act="link">Connection</button></div><div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button></div><div class="stack"><button class="btn" data-act="settings">Settings</button><button class="btn main" data-act="home">Home</button></div>`;
   if(G.lesson) return `<h2>Lesson</h2><div class="stack"><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn main" data-act="home">Leave the lesson</button></div>`;
   const net=isNet(), near=net&&NEAR.has(G.gid); let l='';
-  if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${near?'':', sound and alerts'}</button>`;
+  if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${NEAR.on?'':', sound and alerts'}</button>`;
     l+=watching()?'<button class="btn" data-act="takeover">Take over and play both sides here</button>':G.oneSeat?'<button class="btn main" data-act="twophones">Back to two phones</button>':'<button class="btn" data-act="onephone">Switch to one phone<small>play both sides here, the other one watches</small></button>'; l+='</div>'; }
   else if(!G.ai) l='<div class="stack"><button class="btn" data-act="upgrade">Play on two phones</button><button class="btn" data-act="players">Names</button></div>';
   return `<h2>Blackwire</h2>${l}<div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="askrematch">New game</button></div><div class="stack"><button class="btn main" data-act="home">Home</button></div>`;
@@ -146,7 +160,7 @@ function settingsHTML(){
   return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
-   ${alertsHTML(ui.home)}
+   ${isTable()?'':alertsHTML(ui.home)}
    <div class="stack"><button class="btn" data-act="resettips">Show the explanations again</button></div>`;
 }
 const playersHTML = () => `<h2>Who’s playing?</h2><label for="rnA">The Syndicate</label><input type="text" id="rnA" maxlength="8" value="${esc(G.names.A)}" autocomplete="off"><label for="rnB">The Ghost</label><input type="text" id="rnB" maxlength="8" value="${esc(G.names.B)}" autocomplete="off"><div class="stack two"><button class="btn" data-act="swapnames">Swap sides</button><button class="btn main" data-act="rename">Save</button></div>`;
@@ -165,10 +179,11 @@ const protos=()=>`<select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="
 function linkSheet(){
   if(!isNet()) return `<h2>One phone</h2><p>You’re passing one phone back and forth. You can carry this game on with a phone each: the other one catches up on every move so far.</p><div class="stack"><button class="btn main" data-act="upgrade">Play on two phones</button></div>`;
   const near=NEAR.has(G.gid), on=SND.started&&G.net.sound;
-  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span></p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}</div>`:''}
+  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span>${isTable()?'. This device is the table.':''}</p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}</div>`:''}
    <div class="set"><span>${near?'Nearby':'Internet'}<small id="netst">${netLine()}</small></span>${near?'':sw(G.net.internet,'tnet','Internet')}</div>
-   ${alertsHTML()}
-   ${SND.available()?`<div class="set"><span>Sound<small>Chirps from speaker to microphone. Keep the phones within a metre.</small></span>${sw(G.net.sound,'tsnd','Sound')}</div>
+   ${SYNC.modeRow()}
+   ${isTable()?'':alertsHTML()}
+   ${SND.available()&&!isTable()?`<div class="set"><span>Sound<small>Chirps from speaker to microphone. Keep the phones within a metre.</small></span>${sw(G.net.sound,'tsnd','Sound')}</div>
    <details><summary>Sound settings</summary><label for="sproto">Kind of chirp. Each phone hears every kind.</label>${protos()}<label for="svol">Chirp volume</label><input type="range" id="svol" min="5" max="100" step="5" value="${SND.opt.vol}"><div class="meter"><i id="lvl"></i></div>
    <div class="stack two"><button class="btn" data-act="stest" ${SND.started?'':'disabled'}>Test speaker</button><button class="btn" data-act="resendsnd" ${on?'':'disabled'}>Resend by sound</button></div><div class="stack"><button class="btn" data-act="fullsnd" ${on?'':'disabled'}>Send the whole game by sound</button></div><p class="diag" id="diag">${esc(SND.diag(' · move #'+G.moves.length))}</p></details>`:''}
    <div class="set"><span>Game check<small>Move <span id="smove">${G.moves.length}</span>. Both phones should show the same letters.</small></span><b class="code" id="shash" style="font-size:20px">${P.stateHash(S)}</b></div>
@@ -189,7 +204,7 @@ function upgradeSheet(){
 }
 // ----- rules
 function rulesHTML(){
-  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u)).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
+  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u,{act:'cardref'})).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
   return `<h2>How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. Each has its own 30-card deck.</p>
   <details open><summary>Winning</summary>${ul(['First to <b>7 points</b>. The Syndicate scores projects, the Ghost steals them.','The Syndicate also wins if the Ghost takes more damage than they have cards in hand.','The Ghost also wins if the Syndicate has to draw from an empty Research.'])}</details>
   <details><summary>The Syndicate’s turn</summary>${ul(['A free card, then <b>3 actions</b>.','An action can be: 1 credit, draw a card, install a card, play an operation, or advance a card (1 credit more).','Projects and assets go in <b>sites</b>, face-down, one per site, up to 5 sites.','<b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there.','Activating an asset or firewall costs credits but no action.','A project scores the moment it has all its advances.'])}</details>
@@ -221,7 +236,7 @@ function dropInfo(u){           // what this card in hand can do right now
 }
 const uSideOf = u => u<30?'A':'B';
 function runPlace(u){ const t={}; for(const k of E.servers(S)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`}; }
-function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
+function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:isTable()?`${st.root.prog+1} advances`:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
 function openPlace(p){ ui.sheet=null; ui.place=p; const o={}; for(const k in p.t) if(p.t[k].ok) o[k]={col:p.t[k].warn?'#ff4d4d':V.cur==='A'?'#ffae3b':'#7fe3ff',k:1}; WORLD.targets(o); syncWorld(); snd('open'); render(); }
 function unplace(){ if(!ui.place) return; ui.place=null; WORLD.targets(null); syncWorld(); render(); }
 

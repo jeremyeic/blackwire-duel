@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261221-1430-35b14f2c">
+<meta name="build" content="20261221-1503-19de3777">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -348,12 +348,25 @@ details>*:last-child{margin-bottom:12px}
 .gl .btn{flex:none;min-height:44px;padding:4px 14px;font-size:16px}
 .gl .del{width:44px;height:44px;display:grid;place-items:center;color:var(--faint);flex:none}
 
+/* ---------- the table device: a screen for everyone, so no hand ---------- */
+.table #hand{height:auto;touch-action:auto;padding:10px 12px calc(10px + var(--sb))}
+.tstrip{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;max-width:900px;margin:0 auto}
+.tz{min-width:0;--c:var(--syn)}.tz.B{--c:var(--gh)}.tlog{display:none}
+.tzh{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;text-align:left;font:600 16px/1.1 var(--cond);color:var(--c)}
+.bks{display:flex;flex:none;padding-left:12px}.bks i{width:21px;height:30px;margin-left:-12px;border-radius:3px;background-size:cover;box-shadow:0 0 0 1px rgba(0,0,0,.65)}
+.tzs{display:flex;gap:6px;flex-wrap:wrap}.tzs button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 9px 0 0;border-radius:8px;overflow:hidden;background:rgba(242,236,226,.09);font:600 15px/1 var(--cond)}
+.tzs .th{width:44px;height:44px}.tzs em{font-style:normal;color:var(--lamp)}.tzs .none{color:var(--faint);font-size:15px}
+.tnote{grid-column:1/-1;margin:2px 0 0;font-size:14px;line-height:1.3;color:var(--dim);text-align:center}
+.sub{color:var(--dim);font-size:15px;line-height:1.35}
+
 /* ---------- wide and short screens ---------- */
 @media (min-width:760px) and (min-height:600px){
  #dock{align-self:center;width:min(760px,100%)}#dock>*:first-child,#dock .rig:first-child .rig{border-radius:14px 14px 0 0}
  #top,#rival .who,.rig{padding-left:14px;padding-right:14px}
  .lane .lb{font-size:19px}.lane .lb small{font-size:15px}.gate b,.root b{font-size:16px}
  .scrim{align-items:center}.sheet{border-radius:16px;padding-bottom:18px}
+ .table #dock{width:min(980px,100%)}.tstrip{grid-template-columns:1fr minmax(0,1.25fr) 1fr;gap:6px 22px}
+ .tlog{display:block;max-height:118px;overflow:hidden;font-size:15px;line-height:1.35;color:var(--dim)}.tlog p{margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlog p:first-child{color:var(--text)}.tlog .A b{color:var(--syn)}.tlog .B b{color:var(--gh)}
 }
 @media (max-height:520px) and (orientation:landscape){
  :root{--hc:clamp(76px,27vh,112px)}
@@ -925,8 +938,9 @@ const NET = (() => {
       if (d.p) { if (d.s) { if (d.p === 'h') here[d.s] = Date.now(); else delete here[d.s]; } return; }
       if (typeof d.message !== 'string') return;
       if (d.id) { if (d.id > lastId) lastId = d.id; const k = wsGid + ':' + d.id; if (seen.has(k)) return; seen.add(k); }
-      if (sent.has(d.message)) return;              // our own echo
-      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+      const own = sent.has(d.message);              // our own message, back with its place in the log: SYNC wants its moves
+      onText('=', 'internet', d.time);              // a new message begins (SYNC reads what it says about itself)
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', d.time); });
     };
     s.onclose = () => { if (ws !== s) return; ws = null; here = {}; if (!wsGid) return; status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); later(); };
     s.onerror = () => {};                             // onclose follows
@@ -980,7 +994,7 @@ const NET = (() => {
       const r = await fetch(BASE + '/' + topicOf(gid) + '/json?since=all', {cache: 'no-store'});
       if (!r.ok) return null;
       return (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (_) { return null; } })
-        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: d.message.split('\n').map(t => t.trim()).filter(Boolean)}));
+        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: ['=', ...d.message.split('\n').map(t => t.trim()).filter(Boolean)]}));
     } catch (_) { return null; }
   }
   return { connect, disconnect, publish, topicOf, history, here: isHere, BASE,
@@ -1224,16 +1238,18 @@ const NEAR = (() => {
   let gids = new Set(), hosts = new Set();
   try { gids = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); hosts = new Set(JSON.parse(localStorage.getItem(HKEY) || '[]')); } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...gids])); localStorage.setItem(HKEY, JSON.stringify([...hosts])); } catch (_) {} };
-  const post = o => { try { if (o.gid && hosts.has(o.gid)) o.host = true; bridge.postMessage(o); } catch (_) {} };
-  let cur = null, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
+  let verOf = () => '000000', onRelog = () => {}, onVer = () => {};      // SYNC's: the version of a game's log (it changes when a game is switched)
+  const post = o => { try { if (o.gid){ if (hosts.has(o.gid)) o.host = true; o.ver = verOf(o.gid); } bridge.postMessage(o); } catch (_) {} };
+  let cur = null, curVer = '', hosting = false, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
   const last = {}, own = {};   // per game: the newest message id this page has had, and the ids of its own sends
+  let onlineHistory = () => Promise.resolve(null);
   let onText = () => {}, onStatus = () => {}, me = () => '', describe = () => '';
   const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
   const hello = () => { if (cur) post({op: 'here', gid: cur, p: shown() ? 'h' : 'g', s: me() || ''}); };
   function open(gid){
-    if (cur === gid) return;
-    close();
-    cur = gid; status = 'connecting'; peers = 0; here = {};
+    if (cur === gid && curVer === verOf(gid)) return;
+    if (cur !== gid) close();
+    cur = gid; curVer = verOf(gid); hosting = hosts.has(gid); status = 'connecting'; peers = 0; here = {};
     post({op: 'open', gid, label: describe(gid) || ''});
     onStatus(); hello();
   }
@@ -1256,21 +1272,29 @@ const NEAR = (() => {
       setTimeout(() => { if (waits[id]) { delete waits[id]; res(null); } }, 12000);
     });
   }
+  const emit = (text, time, own) => { onText('=', 'internet', time); text.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', time); }); };
   // The app calls these.
+  // v: the version of the log. A new one (the game was switched) counts from 1 again.
+  const logs = {};
+  let onLeft = () => {};
+  function newLog(gid, v){ if (!v || logs[gid] === v) return; if (logs[gid]){ last[gid] = 0; own[gid] = new Set(); onRelog(gid); } logs[gid] = v; }
   W.__near = {
-    msgs(gid, list){
+    msgs(gid, list, v){
       if (gid !== cur) return;
+      newLog(gid, v);
       for (const d of list) {
         if (d.id <= (last[gid] || 0) || (own[gid] && own[gid].has(d.id))) continue;   // like NET: each message once per page
         last[gid] = d.id;
-        d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+        emit(d.message, d.time);
       }
     },
-    status(gid, s, n){ if (gid !== cur) return; status = s; peers = n; onStatus(); },
+    status(gid, s, n, own, v){ if (gid !== cur) return; if (v && v > verOf(gid)) onVer(gid, v); status = s; peers = n; hosting = !!own; onStatus(); },
     here(gid, seat, p){ if (gid !== cur || !seat) return; if (p === 'h') here[seat] = 1; else delete here[seat]; },
-    sent(gid, id){ (own[gid] = own[gid] || new Set()).add(id); },
+    // One of this page's own messages has its place in the log now: SYNC needs to see it there, like NET's echoes.
+    sent(gid, id, text, time, v){ if (gid !== cur) return; newLog(gid, v); const s = own[gid] = own[gid] || new Set(); if (s.has(id) || id <= (last[gid] || 0)) return; s.add(id); if (text) emit(text, time, true); },
     reply(id, v){ const w = waits[id]; delete waits[id]; if (w) w(v); },
     rooms(list){ rooms = list || []; if (onRooms) onRooms(rooms); },
+    left(gid, v){ onLeft(gid, v); },                                       // the others have taken this game online
     shown(){ hello(); },
     alerts(st){ alertState = st || alertState; note = ''; drawAlerts(); }
   };
@@ -1318,6 +1342,7 @@ const NEAR = (() => {
     const R = {connect: NET.connect, disconnect: NET.disconnect, publish: NET.publish, history: NET.history, here: NET.here,
       status: d('status').get, pending: d('pending').get, lastErr: d('lastErr').get, gid: d('gid').get,
       onText: d('onText').set, onStatus: d('onStatus').set, me: d('me').set};
+    onlineHistory = R.history;
     Object.defineProperties(NET, {
       connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } tellAlerts(true); }},
       disconnect: {value: () => { close(); R.disconnect(); tellAlerts(false); }},
@@ -1340,13 +1365,20 @@ const NEAR = (() => {
     has: gid => on && gids.has(gid),
     // Call before NET.connect / publish for a game played nearby: mark(gid, true) when this device hosts it
     // (it made the game: Host nearby, a rematch, one device to two), mark(gid) when it joins.
-    mark(gid, host){ gids.add(gid); if (host) hosts.add(gid); save(); },
+    // again: the game was switched to a new log, so who hosts is decided afresh.
+    mark(gid, host, again){ gids.add(gid); if (host) hosts.add(gid); else if (again) hosts.delete(gid); save(); },
+    // The game has gone online: tell the devices nearby, now and when they come by later.
+    unmark(gid){ if (on && gids.has(gid)) post({op: 'left', gid}); gids.delete(gid); hosts.delete(gid); save(); },
     // f(list) gets [{gid, label}]: the games of this kind other devices nearby have open now. NEAR.browse(null) stops.
     browse(f){ onRooms = f; post({op: 'browse', on: !!f}); },
     get rooms(){ return rooms; },
     get peers(){ return peers; },
     here: seat => !!here[seat],     // is that seat's player looking at the open nearby game, as last heard (tests)
     get status(){ return status; },
+    get hosting(){ return hosting; },                  // does this device keep the open game's order?
+    set verOf(f){ verOf = f; }, set onRelog(f){ onRelog = f; }, set onVer(f){ onVer = f; }, set onLeft(f){ onLeft = f; },
+    onlineHistory: gid => onlineHistory(gid),
+    awake(on){ try { app.postMessage({op: 'awake', on: !!on}); } catch (_) {} },
     // describe(gid) -> the label other devices see in their Join nearby list, e.g. "Ana vs Guest"
     set describe(f){ describe = f || (() => ''); },
     relabel(){ if (cur) post({op: 'label', gid: cur, label: describe(cur) || ''}); },
@@ -1369,6 +1401,272 @@ const NEAR = (() => {
   };
 })();
 /*@@NEAR-END@@*/
+/*@@SYNC-BEGIN@@*/
+// ===== SYNC: one order of moves for every device, switching between online and nearby, and table devices =====
+// Master copy: games-ios/nearby/sync.js (tools/near_copy.py copies it into each game, right after the NEAR block).
+//
+// Every message of a game goes through one log: the relay's online, the hosting device's nearby. All devices read it
+// in the same order, their own messages included (NET and NEAR hand those back too), so they can all follow one rule:
+// THE FIRST MOVE IN THE LOG THAT FITS COUNTS. A device plays its own move at once and takes it back if the log had
+// another one first. So two devices may play for the same player (a phone and the table device) with no conflict.
+//
+//   settled   the first r.ok moves of g.moves are in the log; anything after them was made here and is on its way
+//   B line    'B' gid index hash     sent before each move: the state the move was made on. A move made on another
+//                                    state (its maker had missed something) never fits by accident
+//   T line    'T' gid mode version   first in every message once a game has been switched. A game's version goes up each
+//                                    time it moves between online ('o') and nearby ('n'), or to a new hosting device.
+//                                    Messages of an older version are ignored, so nothing late gets in after a switch.
+//                                    Version: 2 base-36 digits that count up, then 4 random ones (two devices that
+//                                    switch at the same moment without hearing each other: the higher one wins)
+// Older copies of the games ignore both lines.
+const SYNC = (() => {
+  let o = null;                        // the game's hooks, from setup()
+  const recs = new Map();              // gid -> what this page knows about the log
+  const V0 = '000000', now = () => Date.now();
+  const b36 = (n, w) => n.toString(36).padStart(w, '0');
+  const fresh = () => ({ok: 0, buf: {}, tries: 0, last: now(), stuck: 0, asked: 0, st: null});
+  const rec = g => { let r = recs.get(g.gid); if (!r) recs.set(g.gid, r = fresh()); return r; };
+  const ver = g => g.ver || V0;
+  const mode = g => NEAR.has(g.gid) ? 'n' : 'o';
+  const cur = () => o && o.cur();
+  const two = g => !!(g && g.role !== 'local' && g.net && g.net.internet);
+
+  // ---- the state after the first i moves of g, kept so that a normal move costs one step
+  function at(g, i){
+    const r = rec(g), c = r.st;
+    let k = 0;
+    if (c && c.codes.length <= i){ while (k < c.codes.length && c.codes[k] === g.moves[k]) k++; if (k < c.codes.length) k = -1; } else k = -1;
+    let x = k < 0 ? {codes: [], s: o.start(g), h: null} : c;
+    if (x.codes.length < i){ let s = x.s; const codes = x.codes.slice(); for (let j = codes.length; j < i; j++){ s = o.step(s, g.moves[j]); codes.push(g.moves[j]); } x = {codes, s, h: null}; }
+    r.st = x;
+    return x;
+  }
+  const hashAt = (g, i) => { const x = at(g, i); return x.h || (x.h = o.hash(x.s)); };
+  // does this move fit the state after k moves? (made on that state, and legal there)
+  function fits(g, k, e){
+    try { if (e.base && e.base !== hashAt(g, k)) return false; o.step(at(g, k).s, e.code); return true; } catch (_) { return false; }
+  }
+
+  // ---- reading the log
+  let ctx = {gid: '', ver: V0, base: null};      // what the message being read said about itself
+  // First thing in the game's onText. True: nothing more to do with this line.
+  function line(text){
+    const t = String(text || '').trim();
+    if (t === '='){ ctx = {gid: '', ver: V0, base: null}; return true; }     // a new message begins
+    const k = t[0], gid = t.slice(1, 6), g = o.games()[gid];
+    if (k === 'T'){
+      const m = /^T([0-9a-z]{5})([no])([0-9a-z]{6})$/.exec(t);
+      if (m){ ctx.gid = gid; ctx.ver = m[3]; if (g) heard(g, m[2], m[3]); }
+      return true;
+    }
+    if (k === 'B'){ const m = /^B([0-9a-z]{5})([0-9a-z]{2})([0-9A-Z]{4})$/.exec(t); ctx.base = m ? {gid, i: parseInt(m[2], 36), h: m[3]} : null; return true; }
+    if (g && 'MXY'.includes(k) && old(g, k)) { ctx.base = null; return true; }
+    return false;
+  }
+  // From before the game's last switch? (An older copy of the game never says; it can only be playing the current one.)
+  function old(g, k){
+    const v = ctx.gid === g.gid ? ctx.ver : V0;
+    if (v >= ver(g)) return false;
+    return !(v === V0 && k === 'M' && !(ctx.base && ctx.base.gid === g.gid));
+  }
+
+  // A move line. Null when nothing changes; otherwise {rewrite, newMoves, lost}: g.moves has changed, and the game
+  // brings its state up to date (rewrite: moves were replaced, so from the start). lost: moves made here that went.
+  function move(g, m, via){
+    const e = {code: m.code, chk: m.chk, base: ctx.base && ctx.base.gid === g.gid && ctx.base.i === m.i ? ctx.base.h : null}; ctx.base = null;
+    g.exp = g.exp || {};
+    if (via === 'sound') return heardMove(g, m, e);
+    const r = rec(g); if (r.ok > g.moves.length) r.ok = g.moves.length;
+    if (m.i === r.ok - 1 && o.undo(g.moves[m.i]) && !o.undo(m.code) && fits(g, m.i, e)){
+      // a take-back that crossed with the next player's move: the move stands
+      const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null;
+      drain(g, r); return {rewrite: true, newMoves: true, lost, crossed: true};
+    }
+    if (m.i < r.ok) return null;                                             // that place is taken
+    const list = r.buf[m.i] = r.buf[m.i] || [];
+    if (list.length < 8 && !list.some(x => x.code === e.code && x.base === e.base)) list.push(e);
+    return drain(g, r);
+  }
+  // Settle as much as the log allows, strictly in order. (A log that has forgotten how the game began, after 30 quiet days,
+  // gets the moves again from a device that still has them: they count as unsent there.)
+  function drain(g, r){
+    let res = null;
+    for (;;){
+      const k = r.ok, hit = (r.buf[k] || []).find(e => fits(g, k, e));
+      if (!hit) break;
+      for (const j of Object.keys(r.buf)) if (+j <= k) delete r.buf[j];
+      r.ok = k + 1;
+      if (g.moves[k] === hit.code) continue;                                 // as we had it
+      res = res || {rewrite: false, newMoves: true, lost: []};
+      if (k < g.moves.length){ res.rewrite = true; res.lost.push(...g.moves.slice(k)); g.moves.length = k; r.st = null; for (const j of Object.keys(g.exp)) if (+j >= k) delete g.exp[j]; }
+      g.moves.push(hit.code); if (hit.chk) g.exp[k] = hit.chk;
+    }
+    r.stuck = Object.keys(r.buf).length ? r.stuck || now() : 0;
+    if (r.ok >= g.moves.length) r.tries = 0;
+    return res;
+  }
+  // By sound there is no log: phones hear each other directly, and only the player whose turn it is moves.
+  function heardMove(g, m, e){
+    const n = g.moves.length, r = rec(g);
+    if (m.i < n){
+      const mine = g.moves[m.i]; if (mine === m.code) return null;
+      if (o.undo(mine) && !o.undo(m.code)){ const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null; return {rewrite: true, newMoves: true, lost, crossed: true}; }
+      if (o.undo(m.code)) return null;
+      return {disagree: m.i};
+    }
+    g.buf = g.buf || {}; g.buf[m.i] = {code: m.code, chk: m.chk};
+    let res = null;
+    while (g.buf[g.moves.length]){ const k = g.moves.length, b = g.buf[k]; g.exp[k] = b.chk; g.moves.push(b.code); delete g.buf[k]; res = {rewrite: false, newMoves: true, lost: []}; }
+    return res;
+  }
+
+  // ---- sending: every message says its version first, and each move says what it was made on
+  const rawPublish = NET.publish;
+  function publish(gid, lines){
+    const g = o && o.games()[gid], head = g && ver(g) !== V0 ? 'T' + gid + mode(g) + ver(g) : '';
+    let body = [], len = 0;
+    const flush = () => { if (body.length) rawPublish(gid, head ? [head, ...body] : body); body = []; len = 0; };
+    for (const l of lines || []){
+      if (!l) continue;
+      const add = [];
+      if (g && l[0] === 'M' && l.slice(1, 6) === gid && (!o.base || o.base(g))){ const i = parseInt(l.slice(6, 8), 36); try { if (i < g.moves.length) add.push('B' + gid + b36(i, 2) + hashAt(g, i)); } catch (_) {} }
+      add.push(l);
+      const n = add.reduce((a, x) => a + x.length + 1, 0);
+      if (len + n > 3300) flush();                                           // under NET's own limit, so it never splits one of ours
+      body.push(...add); len += n;
+    }
+    flush();
+  }
+  NET.publish = publish;
+
+  // ---- switching
+  // Start a switch from this device: to 'n' or 'o', or to the same mode with this device hosting ("carry on without
+  // the host's device"). If the log can be reached, the switch happens when our T line comes back in it: by then this
+  // device has everything that came before, and so will every other device when it gets there. If not, right away.
+  function go(g, to){
+    if (!two(g) || (to === 'n' && !NEAR.on)) return;
+    const t = parseInt(ver(g).slice(0, 2), 36) + (to === mode(g) ? 2 : 1);
+    if (g.want || t > 1295) return;
+    const v = b36(t, 2) + b36(Math.floor(Math.random() * 1679616), 4);
+    g.want = {ver: v, to}; o.save();                       // saved: the switch is finished even if the app closes right now
+    go2(g);
+  }
+  let going = '';                      // the version this page is switching to
+  function go2(g){
+    const {ver: v, to} = g.want; if (v <= ver(g)){ g.want = null; return; }
+    going = v;
+    if (NET.status === 'online' && NET.gid === g.gid) { rawPublish(g.gid, ['T' + g.gid + to + v]); setTimeout(() => { if (g.want && g.want.ver === v) heard(g, to, v); }, 4000); if (o.refresh) o.refresh(); }
+    else heard(g, to, v);
+  }
+  // The game has moved on to another version (from the log, or our own switch when the log can't be reached).
+  function heard(g, to, v){
+    if (v <= ver(g)){ if (g.want && g.want.ver <= ver(g)) g.want = null; return; }
+    const mine = !!(g.want && g.want.ver === v), was = mode(g);
+    g.ver = v; g.want = null; recs.set(g.gid, fresh());
+    g.moved = false;
+    if (to === 'n'){ if (NEAR.on) NEAR.mark(g.gid, mine, true); else g.moved = true; }   // a web page can't play nearby: say where the game went
+    else NEAR.unmark(g.gid);
+    if (o.renew) o.renew(g);
+    o.save();
+    if (g !== cur()) return;
+    const changed = was !== to && !g.moved;
+    setTimeout(() => {
+      if (g !== cur() || ver(g) !== v) return;
+      if (changed || (to === 'n' && NEAR.on)) o.connect(g);                  // (re)connect: a new log, or a new host for it
+      if (mine) publish(g.gid, o.full(g));
+      if (was !== to) o.toast(g.moved ? 'Moved to nearby play' : to === 'n' ? 'Playing nearby now' : 'Playing online now',
+        g.moved ? 'The players carry on nearby in the Pocket Table app.' : to === 'n' ? 'No internet needed. Keep the devices close.' : 'Everyone in the game needs internet now.');
+      o.refresh();
+    }, 0);
+  }
+  NEAR.verOf = gid => { const g = o && o.games()[gid]; return g ? ver(g) : V0; };
+  NEAR.onRelog = gid => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) recs.set(gid, fresh()); };
+  NEAR.onVer = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'n', v); };     // the log on this device is newer than the page knew
+  NEAR.onLeft = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'o', v); };
+
+  // ---- once a second, for the game on screen
+  let seenGid = '', seenAt = 0;
+  const openedAt = g => { if (seenGid !== g.gid){ seenGid = g.gid; seenAt = now(); } return seenAt; };
+  let downAt = 0, downGid = '', polled = 0, hostedAt = 0, shownState = '';
+  const down = () => downAt ? now() - downAt : 0;
+  function tick(){
+    const g = cur();
+    if (!g || !two(g) || g.moved){ downAt = 0; return; }
+    // a switch this device had begun when the app closed
+    if (g.want && going !== g.want.ver && now() - openedAt(g) > 3000) go2(g);
+    const r = rec(g), up = NET.status === 'online' && NET.gid === g.gid;
+    if (up || downGid !== g.gid) downAt = 0;
+    if (!up && !downAt){ downAt = now(); downGid = g.gid; }
+    if (up && !o.busy(g)){
+      // moves made here that the log still doesn't have: send them again (they may have been made offline)
+      if (g.moves.length > r.ok && !NET.pending && now() - r.last > Math.min(60000, 4000 * 2 ** r.tries)){
+        r.last = now(); r.tries++;
+        publish(g.gid, o.moves(g, r.ok));
+      }
+      // moves in the log that don't join on to ours: ask for the whole game
+      if (r.stuck && now() - r.stuck > 3000 && now() - r.asked > 20000){ r.asked = now(); publish(g.gid, [o.ask(g)]); }
+    }
+    if (mode(g) === 'n' && !up){
+      // The table device is always on, so it takes over by itself when the hosting phone has gone to sleep.
+      if (g.table && !NEAR.hosting && down() > 4000 && now() - hostedAt > 30000){ hostedAt = now(); go(g, 'n'); }
+      // Perhaps the others have gone back online: the relay would have the switch.
+      if (down() > 8000 && now() - polled > 45000 && (typeof navigator === 'undefined' || navigator.onLine !== false)){ polled = now(); lookOnline(g); }
+    }
+    const s = g.gid + mode(g) + (up ? 1 : 0) + (down() > 6000 ? 1 : 0) + (g.want ? 1 : 0); if (s !== shownState){ shownState = s; o.refresh(); }
+  }
+  async function lookOnline(g){
+    const h = await NEAR.onlineHistory(g.gid); if (!h || g !== cur() || mode(g) !== 'n') return;
+    let best = null;
+    h.forEach(x => x.lines.forEach(l => { const m = /^T([0-9a-z]{5})o([0-9a-z]{6})$/.exec(l); if (m && m[1] === g.gid && m[2] > ver(g) && (!best || m[2] > best)) best = m[2]; }));
+    if (best) heard(g, 'o', best);
+  }
+
+  // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
+  function banner(bar){
+    const g = cur(); if (!g || !two(g)) return '';
+    if (g.moved) return bar('This game is being played nearby in the Pocket Table app.', 'data-sync="o"', 'Bring it back online');
+    if (g.want) return bar('Switching…', '', '');
+    if (down() < 6000) return '';
+    if (mode(g) === 'o') return NEAR.on ? bar('No connection. Are you together?', 'data-sync="n"', 'Play nearby') : '';
+    return NEAR.hosting ? bar('Nobody else is connected. Are you apart?', 'data-sync="o"', 'Play online')
+      : bar('The device that hosts this game is away.', 'data-sync="n"', 'Carry on without it') + bar('Are you apart?', 'data-sync="o"', 'Play online');
+  }
+  // For the connection sheet (in the app): where this game is played
+  function modeRow(){
+    const g = cur(); if (!NEAR.on || !g || !two(g)) return '';
+    const m = mode(g), b = (k, t) => `<button ${k === m ? '' : `data-sync="${k}"`} class="${k === m ? 'on' : ''}">${t}</button>`;
+    return `<h3>Play this game</h3><div class="seg">${b('o', 'Online')}${b('n', 'Nearby')}</div><p class="sub">Every device in the game switches with you.</p>`;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-sync]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault(); const g = cur(); if (g) go(g, b.dataset.sync);
+  }, true);
+
+  // A table device keeps its screen on while its game is open.
+  let lock = null, awake = false;
+  function stayAwake(on){
+    if (on === awake) return; awake = on;
+    if (NEAR.on) return NEAR.awake(on);
+    try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (awake) lock = l; else l.release(); }, () => {}); else if (lock) { lock.release(); lock = null; } } catch (_) {}
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && awake && !NEAR.on){ awake = false; stayAwake(true); } });
+
+  return {
+    // Hooks: games() cur() | base(g): false for a table whose moves aren't one list (Marvels' grand table)
+    // start(g) step(state, code) hash(state) undo(code): the rules, step must not change `state`
+    // moves(g, from): move lines | full(g): everything another device needs | ask(g): "send me the game" line
+    // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
+    // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
+    setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
+    line, move, go, banner, modeRow, tick, ver, mode,
+    // the game's setup changed (options learnt from the host's invite): work the states out again
+    reset(g){ rec(g).st = null; },
+    settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,
+    // "Resend everything": everyone takes this device's copy of the game
+    force(g){ if (two(g)) go(g, mode(g)); }
+  };
+})();
+/*@@SYNC-END@@*/
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
 // ===== THE CITY, THE CARDS, THE SOUND, THE COMPUTER PLAYER =====
@@ -3122,7 +3420,7 @@ const AIDS = Object.keys(C).filter(id => C[id].s==='A');
 // ---------- tuning (in "credits": 1 = the worth of one credit)
 const WA = {vp:27.5, crLo:2.45, crHi:1.19, lo:12.4, hi:9.46, hor:2.01, rezc:.223, rem:1.93, fwB:.17, find:.377, det:.385, run0:1.02, runP:.142, far:.0871, draw:.592, drawLow:.375, drawP:.517, drawFull:1.8, advN:9.72, advO:1.94, advL:2.36, sc:1.02, st:1.01, hold:.697, bond:2.51, rec:10.5, tower:.977, slot:1.95, honI:3.32, honA:4.26, man:.523, kill:-1.87, tcF:8.46, tcM:1.87, tcI:.59, stH:.351, stR:2.79, opB:.374, ot:.361, naked:.0388};
 const WB1 = {vp:1.99, crLo:3.84, crHi:.404, lo:3.11, hi:12.6, deny:.565, siteD:3.82, dens:.162, assetU:.158, honW:.491, tag:3.16, dmg:1.88, prog:1.99, death:35.8, runB:-.425, info:.818, trashV:.188, brk:3.76, brkN:2.39, skel:3.3, fixer:5.91, market:4.11, cool:.751, coolN:1.49, suit:2.31, probe:1.57, mole:1.15, insider:.4, draw:3.47, drawLow:.299, drawB:.978, drawFull:3.06, evC:.797, untag:9.15, kill:5.88, kl:29, bl:1.55, tBond:.909, tRec:18.4, tTow:.67};   // patient: builds up, then breaks in where it counts
-const WB2 = {vp:7, crLo:1.45, crHi:.65, lo:3, hi:11, deny:.35, siteD:1.5, dens:1, assetU:.35, honW:.9, tag:2.6, dmg:1.1, prog:5, death:60, runB:-.3, info:.35, trashV:.5, brk:4.2, brkN:3.2, skel:3.2, fixer:3.9, market:5.4, cool:2.6, coolN:2.4, suit:1.6, probe:3.6, mole:2.2, insider:2.6, draw:1.05, drawLow:.55, drawB:.35, drawFull:.9, evC:.6, untag:3.2, kill:9, kl:30, bl:1.2, tBond:.8, tRec:4.6, tTow:4.2};   // lively: runs early and often
+const WB2 = {vp:6.5, crLo:3.61, crHi:.724, lo:3, hi:11, deny:.35, siteD:.716, dens:1, assetU:.164, honW:.647, tag:3.66, dmg:1.24, prog:5.72, death:60, runB:-.3, info:.35, trashV:.28, brk:3.87, brkN:2.83, skel:4.53, fixer:5.87, market:7.01, cool:2.24, coolN:1.57, suit:2.89, probe:1.76, mole:1.12, insider:.594, draw:4.37, drawLow:.385, drawB:.332, drawFull:2.13, evC:.6, untag:13.5, kill:7.75, kl:26.5, bl:1.64, tBond:2.55, tRec:11.7, tTow:2.08};   // lively: runs early and often
 let WB = WB1;
 
 // ---------- what each firewall costs to get through with a given set of breakers
@@ -3544,7 +3842,7 @@ function feats(S){
 function evalS(S){ const w=VW[S.cur]; let z=0; const f=feats(S); for(let i=0;i<f.length;i++) z+=w[i]*f[i]; return 1/(1+Math.exp(-z)); }
 
 // ---------- looking ahead: try the best few ideas on several possible deals, play both sides on for a turn or two, compare
-const PRM={K:7, H:3, steps:1500, prior:.004, mix:3};
+const PRM={K:7, H:3, steps:700, prior:.004, mix:3};
 function rollout(S,H){ let n=0; while(S.phase==='play' && S.turn<H && n<90){ sim(S,best(scored(S))); n++; } rollout.n+=n;
   return S.winner?(S.winner.who==='A'?1:0):evalS(S); }
 function same(a,b){ if(a.t!==b.t||a.to!==b.to||a.k!==b.k||a.s!==b.s||a.p!==b.p||a.m!==b.m) return false; return a.u===b.u||(a.u!=null&&b.u!=null&&cid(a.u)===cid(b.u)); }
@@ -3588,12 +3886,14 @@ const gum=rand=>-Math.log(-Math.log(rand()*.9998+.0001));
 function noisy(L,rand,amt,cut){ const top=best(L).v; let b=null, bv=-1e9; for(const a of L){ if(a.v<top-cut||a.v<-20) continue; const v=a.v+gum(rand)*amt; if(v>bv){ bv=v; b=a; } } return b; }
 function rookie(V,rand){
   const L=scored(V), pd=V.pend[0], top=best(L);
+  if(pd&&pd.k==='acc'&&rand()<.45){ const x=L.find(a=>a.t==='leave'); if(x) return x; }       // forgets to clear things away
+  if(pd&&pd.k==='enc'&&rand()<.2) return L.find(a=>a.t==='fire');                                // or to use a breaker
   if(pd) return pd.k==='disc'?noisy(L,rand,1.5,6):pd.k==='jack'?(rand()<.75?L.find(a=>a.t==='go'):top):noisy(L,rand,1,5);
   if(top.v>=250) return top.v<1000&&rand()<.06?noisy(L.filter(a=>a.v<250&&a.v>-20),rand,1,3)||top:top;
   const seen=k=>E.iceOf(V,k).some(I=>I.rez);
   for(const a of L){ if(a.v<-20) continue;
     if(V.cur==='A'){ if(a.t==='install'){ const c=C[cid(a.u)]; if(c.k==='fw') a.v=Math.min(a.v,4)*.5; else if(c.pts) a.v=Math.max(a.v*.6,1.2); } else if(a.t==='adv') a.v=Math.max(a.v,1.4); }
-    else if(a.t==='run'){ const k=a.k; if(k==='X') a.v=a.v>0?a.v:-9; else if(!seen(k)) a.v=Math.min(6,Math.max(a.v,0)+1); else a.v=Math.min(a.v,5); if(V.sites[k]&&!V.sites[k].root) a.v=-9; }
+    else if(a.t==='run'){ const k=a.k; if(k==='X') a.v=a.v>0?a.v:-9; else if(!seen(k)) a.v=Math.min(3.2,Math.max(a.v,0)*.5+.8); else a.v=Math.min(a.v*.6,3.2); if(V.sites[k]&&!V.sites[k].root) a.v=-9; }
     else if(a.t==='install'&&C[cid(a.u)].brk) a.v*=.7; }
   return noisy(L,rand,.9,2.6); }
 function choose(S,seat,level,rand){
@@ -3724,7 +4024,7 @@ let games = LS.get('games', {}) || {};
 let G = null, S = null, V = null, stack = [], applied = 0;
 let myName = LS.get('name','');
 const ui = {home:true, sheet:null, gate:null, recap:null, tbase:null, lastActor:null, overSeen:null, toastQ:[], joining:null, invite:null,
-  hseat:LS.get('seat','B'), joinBox:false, nearBox:false, optsOpen:false, peek:false, brk:null, quietUntil:0, place:null, moving:null, sure:-1, focus:null, at:'', cap:'', known:false};
+  hseat:LS.get('seat','B'), joinBox:false, nearBox:false, optsOpen:false, peek:false, brk:null, quietUntil:0, quietCap:0, asTable:false, place:null, moving:null, sure:-1, focus:null, at:'', cap:'', known:false};
 const quiet = () => Date.now() < ui.quietUntil;
 
 // ---------- sound and touch ----------
@@ -3820,17 +4120,41 @@ function bigCard(u,sm){
 
 // ---------- who sees what ----------
 const isNet = () => !!(G && G.role!=='local');
-const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat);
+const isTable = () => !!(G && G.table);      // the table device: no seat, shows only what both players may see
+const watching = () => !!(isNet() && !G.table && G.oneSeat && G.oneSeat!==G.mySeat);
 const solo = () => !!(G && (G.ai || G.lesson));
 const shared = () => !!(G && (G.role==='local'&&!solo() || G.oneSeat&&G.oneSeat===G.mySeat));       // both sides played on this device
-function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
+function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(G.table) return 'B'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
 const viewSeat = () => seatOf(V);
-function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
+function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(G.moved) return false; if(G.table) return !!G.hostSeat; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
 const live = () => V===S && canAct() && !ui.gate;                     // the screen is up to date and it's this player's choice
 const main = () => live() && !S.pend.length && S.phase==='play';
-const sees = side => shared() && !prefs.hide ? true : side===viewSeat();
+const sees = side => isTable() ? false : shared() && !prefs.hide ? true : side===viewSeat();
 const nm = w => esc((V||S).names[w]);
-const leg = () => live() ? E.legal(S) : [];
+const leg = () => !live() ? [] : isTable() ? E.legal(S).filter(tableMay) : E.legal(S);
+// What the player to move may do on the table device: the moves that need nothing only one player knows. Everything from
+// a hand (install, play, discard) and everything that would name a face-down card (activating it, its hold, advancing it
+// for the first time: only projects and Honeypots can be) is done on that player's own device. A card that has been
+// advanced already is known to be one that can be.
+function tableMay(a){
+  switch(a.t){
+    case 'credit': case 'draw': case 'end': case 'run': case 'untag': case 'trashc':            // open to see: credits, decks, servers, tags, the rig
+    case 'go': case 'jack': case 'fire': case 'brk': case 'take': case 'leave': case 'trash':   // a run: the firewall faced and the card found are open
+    case 'undo': return true;                                                                     // canUndo() has its own rule
+    case 'adv': { const st=S.sites[+a.s]; return !!(st && st.root && st.root.prog>0); }
+    default: return false;
+  }
+}
+// Where a card lies ('R:0', 's3:r'), for a face-down card the page must not name on the table. A site keeps its own number.
+const spot = (k,p) => (E.CENTRAL.includes(k)?k:'s'+V.sites[+k].no)+':'+p;
+function atSpot(at){
+  const [s,p]=String(at).split(':'), k=E.CENTRAL.includes(s)?s:String(V.sites.findIndex(x=>'s'+x.no===s)); if(k==='-1') return null;
+  const o=p==='r'?(E.site(V,k)||{}).root:(E.iceOf(V,k)||[])[+p]; return o?{k,p,o}:null;
+}
+const veiled = o => isTable() && !o.rez;                                    // face-down on the table: marked by its place only
+const cardAt = (o,k,p) => veiled(o) ? `data-at="${spot(k,p)}"` : `data-u="${o.u}"`;
+const pinAt = (o,k,p) => veiled(o) ? spot(k,p) : o.u;
+const unpin = d => { if(!d.includes(':')) return d; const x=atSpot(d); return x?x.o.u:''; };
 
 // ---------- prices ----------
 const popc = m => { let n=0; for(;m;m&=m-1) n++; return n; };
@@ -3847,7 +4171,7 @@ const priceTag = k => { const p=pathInfo(k); return !p.n?'open':p.blocked?'block
 const lk = (st,k) => E.CENTRAL.includes(k)?k:'s'+(st.sites[+k]||{no:'?'}).no;         // engine server key -> lane key (sites keep their number)
 const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
 function worldModel(st){
-  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:c.t,str:c.str,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
+  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?c.str:null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
   const m=[{key:'R',kind:'R',count:st.A.deck.length,ice:ice('R')},{key:'H',kind:'H',count:st.A.hand.length,ice:ice('H')},{key:'X',kind:'X',count:st.A.arch.length,ice:ice('X')}];
   st.sites.forEach((s,i)=>{ const r=s.root, c=r&&cardOf(r.u), show=r&&(syn||r.rez);
     m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });
@@ -3868,9 +4192,9 @@ const inRun = () => !!(V && (ui.moving || V.run && !ui.peek));
 // Each region is a small string; it only touches the page when the string changes, so buttons keep their focus and motion.
 const last={};
 function put(id,h){ if(last[id]===h) return false; last[id]=h; $('#'+id).innerHTML=h; return true; }
-function modeLabel(){ return !G?'':G.lesson?'Lesson':G.ai?'Solo':G.role==='local'?'Pass and play':watching()?'Watching':G.oneSeat?'One phone':NEAR.has(G.gid)?'Nearby':'Two phones'; }
+function modeLabel(){ return !G?'':G.table?'Table':G.lesson?'Lesson':G.ai?'Solo':G.role==='local'?'Pass and play':watching()?'Watching':G.oneSeat?'One phone':NEAR.has(G.gid)?'Nearby':'Two phones'; }
 function render(){
-  const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home);
+  const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home); B.toggle('table',!!V&&!ui.home&&isTable());
   if(!V || ui.home){ $('#home').innerHTML=homeHTML(); for(const k in last) delete last[k]; $('#pins').innerHTML=''; $('#fx').querySelectorAll('.ring').forEach(n=>n.remove()); renderLayer(); return; }
   const vs=viewSeat(), os=opp(vs), run=inRun();
   B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('placing',!!ui.place);
@@ -3904,19 +4228,19 @@ const ptsHTML = (w,n) => `<span class="pts" id="pts-${w}" role="img" aria-label=
 function whoHTML(w,me){
   const p=V[w], act=V.phase==='play'&&V.cur===w, pips=act?`<span class="pips" role="img" aria-label="${E.plural(V.clicks,'action')} left">${[...Array(Math.max(V.clicks,w==='A'?3:4))].map((_,i)=>`<i class="${i<V.clicks?'on':''}"></i>`).join('')}</span>`:'';
   return `<button class="who ${w} ${act?'act':''}" data-act="stripinfo" data-w="${w}" id="strip-${w}">${em(w)}<span class="nm">${nm(w)}${V.names[w]===SIDE[w]?'':`<small>${SIDE[w]}</small>`}</span>${me?pips:''}
-   ${w==='B'&&p.tags?`<span class="st tag" id="tags-B" aria-label="${E.plural(p.tags,'tag')}">${ic('tag')}${p.tags}</span>`:''}${me?'':`<span class="st" id="hand-${w}" aria-label="${E.plural(p.hand.length,'card')} in hand">${ic('hand')}${p.hand.length}</span>`}
+   ${w==='B'&&p.tags?`<span class="st tag" id="tags-B" aria-label="${E.plural(p.tags,'tag')}">${ic('tag')}${p.tags}</span>`:''}${me&&!isTable()?'':`<span class="st" id="hand-${w}" aria-label="${E.plural(p.hand.length,'card')} in hand">${ic('hand')}${p.hand.length}</span>`}
    <span class="st cr" id="cred-${w}" aria-label="${cr(p.cred)}">${ic('cred')}${p.cred}</span>${ptsHTML(w,p.pts)}${me?'':pips}</button>`;
 }
 function rigHTML(){
   const hunt=main()&&V.cur==='A'&&V.B.tags>0;
   return `<div class="rig" id="rig"><button class="mem" data-act="statinfo" aria-label="Memory: ${E.memUsed(V)} of ${E.memMax(V)} used">${ic('mem')}${E.memUsed(V)}/${E.memMax(V)}</button>${V.B.rig.map(x=>{ const c=cardOf(x.u);
-    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load?`<em>${x.cred}</em>`:''}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
+    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load?`<em>${x.cred}</em>`:''}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
 }
 function actsHTML(){
   if(V.phase!=='play') return `<button class="ab end sure" data-act="showover">Scores</button>`;
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
-  if(!live()){ const who=a==null?'':nm(a); return `<div class="ab" style="opacity:.75">${G&&isNet()&&!G.mySeat?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
-  if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">Discard ${E.plural(V[a].hand.length-E.HAND,'card')}</div>`;
+  if(!live()){ const who=a==null?'':nm(a); return `<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
+  if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">${isTable()?`${nm(a)} discards ${V[a].hand.length-E.HAND} on their own device`:`Discard ${E.plural(V[a].hand.length-E.HAND,'card')}`}</div>`;
   const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
@@ -3928,8 +4252,9 @@ const undoBtn = () => canUndo()?`<button class="ab" style="flex:0 0 46px" data-a
 function canUndo(){
   if(!S || S.phase==='over' || stack.length<2 || !G || G.lesson) return false;
   if(G.ai) return canAct() && stack.some((s,i)=>i<stack.length-1&&E.actor(s)===opp(G.ai.seat));
+  if(isTable()) return canAct() && G.mineAt===G.moves.length-1;             // only a move made on it, while it's the last one
   if(shared()) return true;
-  if(watching() || !G.mySeat) return false;
+  if(G.moved || watching() || !G.mySeat) return false;
   return S.by===G.mySeat;
 }
 
@@ -3937,6 +4262,7 @@ function canUndo(){
 function sayHTML(){
   if(G.lesson) return lessonHTML();
   const bar=(t,act,l,cls='')=>`<div class="bar ${cls}"><div>${t}</div>${act?`<button class="btn" data-act="${act}">${l}</button>`:''}</div>`; let h='';
+  h+=SYNC.banner((t,attr,l)=>`<div class="bar"><div>${t}</div>${l?`<button class="btn" ${attr}>${l}</button>`:''}</div>`);
   if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
   if(isNet() && G.role==='host' && !G.joined && V.phase!=='over' && !ui.cap) h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby. On their device: Blackwire, then <b>Join nearby</b>.':`Code <span class="code">${G.gid}</span>. Waiting for the other phone to join.`,'link','How');
@@ -3944,13 +4270,14 @@ function sayHTML(){
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
-  const pd=V.pend[0]; if(pd&&pd.k==='disc') return `<div class="cap"><span>Your hand is over 5 cards. Choose one to discard.</span></div>`;
+  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over 5 cards. Choose one to discard.</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
   const s=hint(); return s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
 }
 // the coach's suggestions, worked out once per position and off the drawing path
 let hintFor=null, hints=[], hintT=0;
-function hint(){ if(!prefs.coach || !main()) return null; if(hintFor===V) return hints[0]||null;
+function hint(){ if(!prefs.coach || isTable() || !main()) return null;             // on the table: its suggestions come from a hand
+  if(hintFor===V) return hints[0]||null;
   clearTimeout(hintT); hintT=setTimeout(()=>{ if(!main()||ui.home) return; const v=V; try{ hints=AI.advise(v,E.actor(v),Math.random)||[]; }catch(_){ hints=[]; } hintFor=v; if(V===v){ put('say',sayHTML()); } },260); return null; }
 
 // ----- a run: what's in front of you, and what you can do about it
@@ -3965,7 +4292,7 @@ function panelHTML(){
   const minis=me?`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`:`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button></div>`;
   if(pd.k==='jack'){ const ice=E.iceOf(V,R.k), nx=R.pos>0?ice[R.pos-1]:null, c=nx&&cardOf(nx.u);
     const t=!nx?`The way into ${srv} is clear.`:nx.rez?`Next is <b>${esc(c.n)}</b>, a ${FWT[c.t]} of strength ${c.str}.`:sees('A')?`Next is your <b>${esc(c.n)}</b>, ${nx.arm?'armed':'on hold'}.`:`Next is a <b>face-down firewall</b>. It wakes if it’s armed and they can pay. They have ${cr(V.A.cred)}.`;
-    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
+    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':isTable()?`${nm('B')} is at the door`:'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
   if(pd.k==='enc') return encounterHTML(R,me)+minis;
   if(pd.k==='acc') return accessHTML(R,me)+minis;
   return '';
@@ -3978,17 +4305,17 @@ function encounterHTML(R,me){
     if(best) while(m && E.breakCost(V,best.bu,I.u,popc(m))>V.B.cred) m&=m-1;               // can't afford it all: start with what you can
     ui.brk={fu:I.u,v:V.v,u:best?best.bu:null,m:best?m:0}; }
   const b=ui.brk, n=popc(b.m), cost=b.u!=null&&n?E.breakCost(V,b.u,I.u,n):0, left=f.subs.filter((s,i)=>!(b.m&(1<<i)));
-  const next=!left.length?'You slip past untouched.':`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s).toLowerCase()).join(', ')}</span>.`;
+  const T=isTable(), next=!left.length?(T?`${nm('B')} slips past untouched.`:'You slip past untouched.'):`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s)).map(t=>t[0].toLowerCase()+t.slice(1)).join(', ')}</span>.`;
   let h=head;
-  if(!opts.length) h+=`<p class="pp">Nothing in your rig breaks a ${FWT[f.t]}. ${next}</p>`;
+  if(!opts.length) h+=`<p class="pp">Nothing in ${T?'the':'your'} rig breaks a ${FWT[f.t]}. ${next}</p>`;
   else { h+=`<p class="pp">Tap a line on the firewall to cut it or leave it. ${next}</p>`;
     if(opts.length>1) h+=`<div class="brks">${opts.map(o=>{ const c=cardOf(o.bu); return `<button class="brk ${b.u===o.bu?'on':''}" data-act="bpick" data-u="${o.bu}"><span class="th a-${c.id}"></span><span>${esc(c.n)}<small>${cr(o.cost)} for all</small></span></button>`; }).join('')}</div>`; }
-  return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=V.B.cred?'':'disabled'}>${n===f.subs.length?'Cut through':n?`Cut ${n} of ${f.subs.length}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>V.B.cred?`${cr(cost)}, you have ${V.B.cred}`:`${cost} of your ${cr(V.B.cred)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${opts.length?'':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
+  return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=V.B.cred?'':'disabled'}>${n===f.subs.length?'Cut through':n?`Cut ${n} of ${f.subs.length}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>V.B.cred?`${cr(cost)}, ${T?nm('B')+' has':'you have'} ${V.B.cred}`:`${cost} of ${T?'':'your '}${cr(V.B.cred)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${opts.length?'':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
 }
 function accessHTML(R,me){
   const u=R.acc[R.ai], c=cardOf(u), from=E.where(V,u), L=leg();
   const where=from==='R'?'Top of Research':from==='H'?'From the Boardroom':from==='X'?'In the Archive':'In '+E.srvName(V,R.k);
-  const note=c.k==='project'?`Worth ${E.plural(c.pts,'point')}. It’s yours.`:c.k==='asset'?(from==='X'?'Already in the trash.':c.d):c.k==='fw'?'Just a firewall. It can’t hurt you here.':'Good to know. Nothing to take.';
+  const note=c.k==='project'?`Worth ${E.plural(c.pts,'point')}. ${isTable()?`It goes to ${nm('B')}.`:'It’s yours.'}`:c.k==='asset'?(from==='X'?'Already in the trash.':c.d):c.k==='fw'?isTable()?'Just a firewall. It does nothing here.':'Just a firewall. It can’t hurt you here.':'Good to know. Nothing to take.';
   let b=''; if(me){ if(c.k==='project') b=`<button class="btn gh" data-act="do" data-a="take">Steal it<small>+${E.plural(c.pts,'point')}</small></button>`;
     else { const can=L.some(a=>a.t==='trash'); if(c.k==='asset'&&from!=='X') b+=`<button class="btn danger" data-act="do" data-a="trash" ${can?'':'disabled'}>Trash it<small>${cr(c.trash)}</small></button>`; b+=`<button class="btn" data-act="do" data-a="leave">Leave it</button>`; } }
   return `<div class="pt k-${kk(c)}">${esc(c.n)}<small>${where}${R.acc.length>1?`, card ${R.ai+1} of ${R.acc.length}`:''}</small></div><p class="pp">${note}</p><div class="bs">${b}</div>`;
@@ -4007,10 +4334,10 @@ function drawPins(){
     h+=lane('R','R','Research',E.plural(V.A.deck.length,'card'))+lane('H','H','Boardroom',E.plural(V.A.hand.length,'card'))+lane('X','X','Archive',V.A.arch.length?E.plural(V.A.arch.length,'card'):'empty');
     V.sites.forEach((s,i)=>{ const r=s.root; h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):'face-down'); });
     if(T&&T.N) h+=lane('N','n','New site','&nbsp;');
-    for(const k of E.servers(V)){ for(const I of E.iceOf(V,k)){ const c=cardOf(I.u), s=I.rez||syn;
-        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" data-u="${I.u}" data-gate="${I.u}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
+    for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
+        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
       const st=E.site(V,k), r=st&&st.root; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
-        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" data-u="${r.u}" data-root="${r.u}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:''}</b>`:''}</button>`; } }
+        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" ${cardAt(r,k,'r')} data-root="${pinAt(r,k,'r')}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:''}</b>`:''}</button>`; } }
   }
   if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
 }
@@ -4018,8 +4345,8 @@ function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
     if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
-    else if(d.gate){ const g=A.gates[d.gate]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
-    else if(d.root){ const g=A.roots[d.root]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
+    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
+    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
     else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
 }
@@ -4032,9 +4359,17 @@ function layoutHand(){
   us.forEach((u,i)=>{ const el=handEls.get(u); if(!el) return; const off=i-(us.length-1)/2, sp=f>=0&&i!==f&&g.step<g.cw?(i<f?-1:1)*Math.min(18,(g.cw-g.step)*.55)*(1/Math.abs(i-f)):0;
     el.classList.toggle('up',i===f); el.style.zIndex=i+1; el.style.transform=`translate(${(g.x0+i*g.step+sp).toFixed(1)}px,${(i===f?-g.hh*.14:Math.abs(off)*Math.abs(off)*.9).toFixed(1)}px) rotate(${i===f?0:(off*1.5).toFixed(2)}deg)${i===f?' scale(1.1)':''}`; });
 }
+// the table shows how many cards each player holds, what they've scored and the last moves, never a hand
+function tableStrip(){
+  const zone=w=>{ const p=V[w], n=p.hand.length; return `<div class="tz ${w}"><button class="tzh" data-act="stripinfo" data-w="${w}"><span class="bks" aria-hidden="true">${`<i class="a-back${w}"></i>`.repeat(Math.min(n,9))}</span><span>${nm(w)} holds ${E.plural(n,'card')}</span></button>
+    <div class="tzs">${p.scored.length?p.scored.map(u=>`<button data-act="card" data-u="${u}"><span class="th a-${cardOf(u).id}"></span>${esc(cardOf(u).n)}<em>${cardOf(u).pts}</em></button>`).join(''):`<span class="none">Nothing ${w==='A'?'scored':'stolen'} yet</span>`}</div></div>`; };
+  const a=V.phase==='play'?E.actor(V):null, note=!a?'':a==='A'?`${nm(a)} plays cards and wakes up face-down ones on their own device.`:`${nm(a)} plays cards from the hand on their own device.`;
+  return `<div class="tstrip">${zone('A')}<div class="tlog">${V.log.slice(-5).reverse().map(l=>`<p class="${l.w||''}">${said(l)}</p>`).join('')}</div>${zone('B')}${note?`<p class="tnote">${note}</p>`:''}</div>`;
+}
 function syncHand(){
+  if(isTable()){ if(handW!=='table'){ handW='table'; handEls.clear(); delete last.hand; } put('hand',tableStrip()); return; }
   const vs=viewSeat(), H=$('#hand'), show=sees(vs)&&!watching()||watching()&&sees(vs), mine=live()&&E.actor(V)===vs, disc=V.pend[0]&&V.pend[0].k==='disc';
-  const key=G.gid+vs; if(handW!==key){ handW=key; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
+  const key=G.gid+vs; if(handW!==key){ handW=key; delete last.hand; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
   if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden">Hidden</div>'; } return; }
   const hid=H.querySelector('.hidden'); if(hid) hid.remove();
   const us=V[vs].hand, L=mine&&!V.pend.length?E.legal(V):[], can=u=>disc||L.some(a=>a.u===u&&['install','op','event'].includes(a.t));
@@ -4066,7 +4401,7 @@ function settle(){
   render(); placeWorld(); SFX.music(V.phase==='over'?(iWon()?'win':'lose'):V.run?'run':'board');
   after();
 }
-const iWon = () => { const w=S.winner&&S.winner.who; return shared()||watching()?true:w===viewSeat(); };
+const iWon = () => iWonAs(S);
 let overT=0;
 function after(){                  // things that wait until the table is still
   if(S.phase==='over' && ui.overSeen!==S.v && !G.lesson){ clearTimeout(overT); const v=S; overT=setTimeout(()=>{ if(S===v&&!ui.home){ ui.over=true; renderLayer(); } }, ui.overNow?0:1300); }
@@ -4076,13 +4411,13 @@ function after(){                  // things that wait until the table is still
 async function show({from:a,to:b,local},t){
   const ok=()=>{ if(t!==tok) throw FL; }, w=async ms=>{ await sleep(ms*pace()); ok(); }, an=async(p,ms)=>{ await Promise.race([Promise.resolve(p),sleep(ms+500)]); ok(); }, D=ms=>ms*pace();
   const fx=b.fx||[], one=k=>fx.find(f=>f.k===k), has=k=>!!one(k), sa=seatOf(a), turn=has('turn')&&b.phase==='play', hide=shared()&&prefs.hide&&prefs.gate;
-  if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
+  if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local && !ownElsewhere(b)) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
   const lines=b.log.filter(l=>l.v===b.v && !/^starts /.test(l.t)), rl=one('run'), R0=a.run, k=R0?R0.k:rl?rl.srv:null, pk=a.pend[0]&&a.pend[0].k;
   if(!local && (!R0 || pk==='acc') && lines.length) setCap(lines.filter(l=>!/^(accesses|breaks into|slips|runs on)/.test(l.t)).slice(0,2).map(said).join(' ')||'', true);
   if(k==null){ await plain(a,b,fx,local,w,hide); return; }
 
   // ----- a run
-  const key=lk(a,k), ice=E.iceOf(a,k)||[], end=one('runend'), srv=E.srvName(a,k), mine=sa==='B', who=mine?'You':nm('B');
+  const key=lk(a,k), ice=E.iceOf(a,k)||[], end=one('runend'), srv=E.srvName(a,k), mine=sa==='B'&&!isTable(), who=mine?'You':nm('B');
   const mv=(p,at,tx,s)=>{ ui.moving={k,p,at,t:tx,s}; if(V!==a&&V!==b) V=a; render(); };
   let p=(R0?R0.pos:ice.length)-1;
   if(rl){ const ev=one('play'); if(ev) await playCard(ev.u,local,w); ui.peek=false; snd('run_start'); hap('medium'); SFX.music('run'); SFX.tension(.25); mv(p,'gap',mine?`Running on ${srv}`:`${nm('B')} runs on ${srv}`); go(key,'start',0,D(300)); await w(260); }
@@ -4133,14 +4468,14 @@ async function plain(a,b,fx,local,w,hide){
     if(f.k==='adv'){ const st=a.sites[f.site], key=st&&'s'+st.no; WORLD.fx.advance(key); snd('advance',{step:st&&st.root?st.root.prog:0}); hap('medium'); await w(local?120:450); }
     else if(f.k==='score'){ const c=cardOf(f.u), key='s'+f.site; WORLD.fx.score(key); snd('score'); hap('ok'); splash('Scored',`${esc(c.n)}, +${E.plural(c.pts,'point')}`,'#ffae3b'); bump($('#pts-A')); tip('score'); await w(local?300:1100); }
     else if(f.k==='rez'){ WORLD.fx.rez(f.u); snd('rez'); hap('medium'); await w(local?0:500); }
-    else if(f.k==='arm') snd('arm');
+    else if(f.k==='arm'){ if(local) snd('arm'); }                // secret: the other player's device keeps quiet about it
     else if(f.k==='tag'){ snd('tag'); hap('bad'); floatAt('#strip-B',`+${E.plural(f.n,'tag')}`,'#ff9d8f'); tip('tag'); await w(local?100:600); }
     else if(f.k==='untag'){ snd('untag'); floatAt('#strip-B','Tag gone','#7be0a3'); }
     else if(f.k==='dmg'){ hurt(f); await w(700); }
     else if(f.k==='prevent') floatAt('#strip-B','Suit blocks 1','#7be0a3');
     else if(f.k==='trashc'){ snd('trash'); hap('medium'); floatAt('#strip-B','Lost '+cardOf(f.u).n,'#ff9d8f'); await w(local?0:600); }
     else if(f.k==='cred'){ if(f.d>0) snd('credit',{step:n,delay:n*.07}); else if(!pl&&!ins) snd('spend'); floatAt('#cred-'+f.who,(f.d>0?'+':'−')+Math.abs(f.d),f.d>0?'#ffe2ad':'#ff9d8f',n++*110); }
-    else if(f.k==='draw'){ snd('draw',{delay:n*.07}); if(f.who!==seat) floatAt('#hand-'+f.who,'+1 card','#f2ece2',n*60); n++; }
+    else if(f.k==='draw'){ snd('draw',{delay:n*.07}); if(f.who!==seat||isTable()) floatAt('#hand-'+f.who,'+1 card','#f2ece2',n*60); n++; }
     else if(f.k==='disc'){ snd('drop'); }
     else if(f.k==='win'){ await finale(b,w); return; }
   }
@@ -4153,14 +4488,14 @@ async function finale(b,w){
   draw(b); syncWorld(b); goBoard(900); if(!flat){ WORLD.fx.over(x.who); splash(x.how==='drain'?'Drained':'7 points',`${nm(x.who)} wins`,x.who==='A'?'#ffae3b':'#7fe3ff'); }
   snd(me?'win':'lose'); hap(me?'ok':'bad'); await w(900);
 }
-const iWonAs = b => shared()||watching()||b.winner.who===viewSeat();
+const iWonAs = b => shared()||watching()||isTable()||!b.winner||b.winner.who===viewSeat();
 function hurt(f,quietly){ if(!f){ return; } WORLD.fx.damage(f.n); if(!quietly) snd('damage'); hap('bad'); floatAt('#strip-B',`−${E.plural(f.n,'card')}`,'#ff9d8f'); tip('dmg'); if(f.lost&&viewSeat()==='B') f.lost.forEach((u,i)=>flyCard(u,i)); }
 function turnBanner(a,b,local){
   if(b.phase!=='play'||a.cur===b.cur) return; const me=canSeat(b.cur), col=b.cur==='A'?'#ffae3b':'#7fe3ff'; snd(me?'turn_mine':'turn_theirs'); if(me) hap('medium');
   if(G.lesson) return; banner(me&&!shared()?'Your turn':`${nm(b.cur)}’s turn`,`${SIDE[b.cur]}, turn ${Math.ceil(b.turn/2)}`,col);
   if(me && !local && prefs.flash) edge(col);
 }
-const canSeat = w => shared()?true:!watching()&&w===viewSeat();
+const canSeat = w => shared()?true:!watching()&&!isTable()&&w===viewSeat();
 function takeCard(to){          // the card being looked at flies to the score, or falls away
   const n=$('#show .big'), t=to&&$(to); if(!n||RM) return; const a=n.getBoundingClientRect(), b=t?t.getBoundingClientRect():{left:a.left,top:innerHeight,width:0,height:0}, x=b.left+b.width/2-a.left-a.width/2, y=b.top+b.height/2-a.top-a.height/2;
   n.animate(t?[{transform:'none'},{transform:'scale(1.07)',filter:'brightness(1.5)',offset:.3},{transform:`translate(${x}px,${y}px) scale(.06)`,opacity:.6}]:[{transform:'none'},{transform:`translateY(${a.height*.7}px) rotate(9deg) scale(.8)`,opacity:0,filter:'grayscale(1)'}],{duration:(t?620:460)*pace(),easing:'cubic-bezier(.5,0,.7,.4)',fill:'forwards'});
@@ -4194,7 +4529,7 @@ const TIPS = {
   income:['Income','Active cards pay out at the start of their owner’s turn.'],
   bypass:['Bypassed','Blitz Run skips the first active firewall you meet.'],
 };
-function tip(k){ if(!prefs.coach || prefs.seen[k] || !TIPS[k] || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(TIPS[k][0],TIPS[k][1],7000); }
+function tip(k){ if(!prefs.coach || isTable() || prefs.seen[k] || !TIPS[k] || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(TIPS[k][0],TIPS[k][1],7000); }
 let toastTimer=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p,ms:ms||4200}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
 function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) toastTimer=setTimeout(()=>{ ui.toastQ.shift(); nextToast(); },ui.toastQ[0].ms); }
@@ -4210,24 +4545,28 @@ function computeRecap(B,N){
 const recapHTML = r => `<div class="recap">${r.head.map(l=>`<p>${said(l)}</p>`).join('')}${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`;
 
 // ---------- state changes ----------
+// Did my own player make this move on another device (the table)? Then this one just catches up: no flash, buzz or recap.
+function ownElsewhere(N){ const f=(N.fx||[])[0], by=f&&f.k==='undo'?f.by:N.by; return !!(isNet() && G.mySeat && !G.oneSeat && by===G.mySeat); }
 function setState(N,local,from){
   const Pv=from||S, pa=Pv&&Pv.id===N.id?E.actor(Pv):null, na=E.actor(N); S=N; saveStore();
-  if(local && shared() && prefs.gate && prefs.hide && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
+  if((local||isNet()) && shared() && prefs.gate && prefs.hide && pa && na && na!==pa) ui.gate=na;
+  if(S.phase==='over') ui.gate=null;
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
-  if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap?computeRecap(ui.tbase,S):null; ui.tbase=S; }
+  if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
   ui.sure=-1; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.place=null; V=S; saveStore(); syncWorld(V,true); settle(); }
+function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
-  const before=S; G.moves.push(code); applied=G.moves.length; const N=decorate(stack[stack.length-1]); setState(N,local);
+  const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
   if(isNet()){ sendMove(G.moves.length-1); if(code!=='u') turnAlert(before,N); }
   return true;
 }
 function act(a){
   if(a.t==='undo'){ if(!canUndo()) return false; } else if(!canAct()) return false;
+  if(isTable() && !tableMay(a)){ snd('error'); toast('Not on this device','That move needs a card only one player may see. Play it on that player’s own device.'); return false; }
   flush(); if(G.lesson && !lessonAllows(a)) return false;
   if(a.t==='undo'){
     if(G.ai){ const me=opp(G.ai.seat); do{ stack=P.step(stack,'u'); G.moves.push('u'); }while(stack.length>1 && E.actor(stack[stack.length-1])!==me); applied=G.moves.length; setState(decorate(stack[stack.length-1]),true); return true; }
@@ -4243,22 +4582,24 @@ function aiTick(){ clearTimeout(aiT); if(!G||!G.ai||ui.home||!S||S.phase!=='play
 
 // ---------- home ----------
 function homeHTML(){
-  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0)), live1=list.find(g=>!/^Finished/.test(g.sum||'')&&(g.mySeat||g.role!=='join')), hb=(act,i,t,s,cls='',x='')=>`<button class="hb ${cls}" data-act="${act}" ${x}>${i?ic(i):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0)), live1=list.find(g=>!/^Finished/.test(g.sum||'')&&(g.mySeat||g.table||g.role!=='join')), hb=(act,i,t,s,cls='',x='')=>`<button class="hb ${cls}" data-act="${act}" ${x}>${i?ic(i):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   const other=g=>{ const me=g.ai?opp(g.ai.seat):g.mySeat; return me?`${esc(g.names[opp(me)])}`:`${esc(g.names.A)} vs ${esc(g.names.B)}`; };
   const side=(s,id,t)=>`<button class="side ${s} ${ui.hseat===s?'on':''}" data-act="hseat" data-s="${s}" aria-pressed="${ui.hseat===s}"><i class="art-bg a-${id}"></i><span>${SIDE[s]}<small>${t}</small></span></button>`;
-  const learned=prefs.seen.les1||prefs.seen.les2;
+  const learned=prefs.seen.les1||prefs.seen.les2, codeRow=`<div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div>`;
   return `<h1 class="vh">Blackwire</h1><div class="hbar">${NEAR.on?'<button class="tx apphome" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
   <div class="col">
-   ${live1?hb('gopen','again',live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
+   ${live1?hb('gopen','again',live1.table?`Table: ${other(live1)}`:live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
-   ${ui.joinBox?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label><div class="row1"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q" value="${esc(ui.jcode||'')}"><button class="btn main" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
+   ${ui.joinBox&&!ui.asTable?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label>${codeRow}</div>`:''}
    ${NEAR.on?`<div class="pair">${hb('hostnear','near','Host nearby')}${hb('joinnear','join','Join nearby')}</div>`:''}
-   ${ui.nearBox?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
+   ${ui.nearBox&&!ui.asTable?`<div class="pan"><label style="margin-top:0">Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
    <div class="pair">${hb('local','pass','Pass and play')}${SND.available()?hb('soundsheet','sound','By sound'):''}</div>
+   ${hb('astable','eye','Use this device as the table','Shows the board for a game on other devices')}
+   ${ui.asTable?`<div class="pan" id="tablebox"><p class="dimt" style="margin:0 0 10px">Lay this device where you can both see it. It shows the city, and the player to move can play on it. Hands and face-down cards stay hidden.</p><label for="jcode">Game code, from Connection in a player’s menu</label>${codeRow}${ui.nearBox?`<label>Or a game open on a device nearby</label><div id="nearlist">${nearListHTML()}</div>`:''}</div>`:''}
    <div class="pan namer"><label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off"></div>
-   ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
+   ${list.length?`<div class="pan"><b style="font:600 18px/1.2 var(--cond)">Your games</b>${list.map(g=>`<div class="gl"><div><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span class="s">${esc(g.sum||'')}<br>${g.ai?'Solo':g.role==='local'?'One phone':(g.table?'Table, ':'')+(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')}, code <span class="code">${g.gid}</span></span></div><button class="btn" data-act="gopen" data-g="${g.gid}">Open</button><button class="del" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">${ic('trash')}</button></div>`).join('')}</div>`:''}
    <div class="pair">${hb('lessons','bulb','Lessons')}${hb('rules','book','Rules')}</div>
   </div>`;
 }
@@ -4268,16 +4609,16 @@ function renderLayer(){
   let base='', key='';
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
-    else if(isNet() && !G.mySeat){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
+    else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
     else if(ui.gate && V===S) base=gateHTML();
   }
   put('lbase',base);
-  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.k2??''):'';
+  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??''):'';
   if(last.lsheet!==h){ const o=$('#lsheet .sheet'), top=o&&key===layK?o.scrollTop:0, op=o&&key===layK?[...o.querySelectorAll('details')].map(d=>d.open):null;
     put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',key===layK);
     if(n){ if(op) n.querySelectorAll('details').forEach((d,i)=>{ if(op[i]!=null) d.open=op[i]; }); n.scrollTop=top; } }
   layK=key;
-  const inv=ui.invite&&!ui.home?`<div class="toast"><div><b>New game</b>${esc(ui.invite.name)} started another one.</div><button class="btn" data-act="invno">Not now</button><button class="btn main" data-act="invjoin">Join it</button></div>`:'';
+  const inv=ui.invite&&!ui.home?`<div class="toast"><div><b>New game</b>${esc(ui.invite.name)} started another one.</div><button class="btn" data-act="invno">Not now</button><button class="btn main" data-act="invjoin">${isTable()?'Show it here':'Join it'}</button></div>`:'';
   put('ltoast',inv||(ui.toastQ.length?`<div class="toast" role="status"><div><b>${ui.toastQ[0].t}</b>${ui.toastQ[0].p}</div><button class="ib" data-act="toastok" aria-label="OK">${ic('x')}</button></div>`:''));
 }
 function gateHTML(){
@@ -4289,25 +4630,31 @@ function waitJoinHTML(){
   const L=LOOK[G.gid], near=NEAR.has(G.gid), box=(t,p,x='')=>`<div class="scrim mid"><div class="sheet"><h2>${t}</h2><p>${p}</p>${x}<div class="stack"><button class="btn" data-act="joincancel">Cancel</button></div></div></div>`;
   if(L && !L.none) return box(`Looking up game ${G.gid}…`,near?'Reading the game from the devices nearby.':'Reading the game from the relay.');
   const st=`<p class="dimt" id="netst">${near?NEAR.line():G.net.internet?'Internet: '+NET.status:''}</p><div class="stack"><button class="btn" data-act="link">Connection settings</button></div>`;
+  if(isTable()) return box(`Looking for game ${G.gid}…`,'Keep it open on the players’ devices, and check the code matches theirs.',st);
   if(L) return box(`Game ${G.gid}`,near?'Nothing has come from the devices nearby for this game yet. Keep it open on the host’s device, close by: it sends the game again and this device picks it up.':'Nothing has been sent with this code yet. Check it matches the code on the other phone. If it’s an older game, open it on the other phone: it sends the game again and this phone picks it up.',st);
   return box(`Joining game ${G.gid}…`,`Waiting for the host’s invite. ${near?'Keep the game open on the host’s device, close by.':G.net.internet?'Check the code matches the one on the other phone. If they just started, this takes a moment.':''}${G.net.sound?' Hold the phones close; ask the host to tap Resend in their Connection menu.':''}`,st);
 }
 function overHTML(){
   const w=S.winner, how={points:'reached 7 points.',flatline:'flatlined the Ghost.',drain:'outlasted the Syndicate: Research ran dry.'}[w.how], mine=iWon(), solo2=G.ai;
   const row=x=>`<div class="who ${x}">${em(x)}<span class="nm" style="text-align:left">${nm(x)}<small>${S[x].scored.map(u=>esc(cardOf(u).n)).join(', ')||'nothing scored'}</small></span>${ptsHTML(x,S[x].pts).replace(/ id="[^"]*"/,'')}<span class="st" style="font-size:26px">${S[x].pts}</span></div>`;
-  return `<div class="scrim mid"><div class="sheet over" role="dialog" aria-modal="true"><button class="x" data-act="closeover" aria-label="Close">${ic('x')}</button><div class="who ${w.who}" style="display:block;height:auto;background:none">${em(w.who)}</div><h2>${solo2||isNet()&&!shared()&&!watching()?(mine?'You win':`${nm(w.who)} wins`):`${nm(w.who)} wins`}</h2><p class="dimt">The ${SIDE[w.who]} ${how}</p>
+  return `<div class="scrim mid"><div class="sheet over" role="dialog" aria-modal="true"><button class="x" data-act="closeover" aria-label="Close">${ic('x')}</button><div class="who ${w.who}" style="display:block;height:auto;background:none">${em(w.who)}</div><h2>${solo2||isNet()&&!shared()&&!watching()&&!isTable()?(mine?'You win':`${nm(w.who)} wins`):`${nm(w.who)} wins`}</h2><p class="dimt">The ${SIDE[w.who]} ${how}</p>
    <div class="race">${row('A')}${row('B')}</div><p class="dimt">${E.plural(Math.ceil(S.turn/2),'round')}. Credits left: ${S.A.cred} and ${S.B.cred}.</p>
-   <div class="stack"><button class="btn main" data-act="rematch" data-swap="1">Play again, swap sides</button></div><div class="stack two"><button class="btn" data-act="rematch">Same sides</button><button class="btn" data-act="closeover">See the city</button></div></div></div>`;
+   ${isTable()?'<p class="dimt">Start a new game on a player’s device, and it can show here too.</p><div class="stack two"><button class="btn" data-act="home">Home</button><button class="btn main" data-act="closeover">See the city</button></div>':'<div class="stack"><button class="btn main" data-act="rematch" data-swap="1">Play again, swap sides</button></div><div class="stack two"><button class="btn" data-act="rematch">Same sides</button><button class="btn" data-act="closeover">See the city</button></div>'}</div></div>`;
 }
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
-  if(s.k==='card') return inspHTML(s.u);
+  if(s.k==='card') return inspHTML(s.u,s.at,s.ref);
   const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:rulesHTML,lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
 }
-function lastMoveLabel(){ const l=[...S.log].reverse().find(x=>x.v===S.v && x.t!=='takes back a move.')||S.log[S.log.length-1]; return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move'; }
+function lastMoveLabel(){
+  const cs=[]; for(const c of G.moves){ if(c==='u') cs.pop(); else cs.push(c); }                       // the move that would go
+  if((cs[cs.length-1]||'')[0]==='m') return 'A firewall armed or put on hold.';                         // the log doesn't mention it
+  const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
+  return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
+}
 const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
@@ -4320,15 +4667,20 @@ function locate(u){
   return {z:'deck'};
 }
 const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="${act}" ${x} ${ok?'':'disabled'}>${t}${s?`<small>${s}</small>`:''}</button>`;
-function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
-function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
-function inspHTML(u){
-  const c=cardOf(u), loc=locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, hidden=loc.z==='hand'&&!sees(loc.w)||inPlay&&!o.rez&&!sees('A');
+function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run on ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
+function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
+// at: a face-down card on the table, by its place. ref: a card from the rules, not the copy that's in this game.
+function inspHTML(u,at,ref){
+  if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
+  const c=cardOf(u), loc=ref?{z:'none'}:locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, T=isTable(), hidden=loc.z==='hand'&&!sees(loc.w)||loc.z==='deck'||inPlay&&!o.rez&&!sees('A');
   let more='', b='', where='', big;
   if(hidden){ big=`<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>`;
-    if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When you reach it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, you walk past.</div>`; }
+    if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When ${T?'the Ghost reaches':'you reach'} it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, ${T?'the Ghost walks':'you walk'} past.</div>`; }
     else if(loc.z==='root'){ where='Face-down card in '+E.srvName(V,loc.k); more=`<div class="box">A project worth points, something that earns money, or a trap.${o.prog?` It has been advanced ${o.prog===1?'once':o.prog+' times'}. If it’s a Honeypot, that’s ${2*o.prog} damage.`:''}</div>`; }
-    if(inPlay) b=runBtn(loc.k);
+    if(T && inPlay && main() && V.cur==='A'){                            // the table: only what everyone already knows about it
+      if(loc.z==='root' && o.prog) b=btn('doadv',`data-k="${loc.k}"`,'Advance','1 action and 1 credit',V.A.cred>=1,'syn');
+      else more+=`<p class="dimt">${nm('A')} can look at it${loc.z==='ice'?', arm it or wake it up':' or advance it'} on their own device.</p>`; }
+    if(inPlay) b+=runBtn(loc.k);
   } else {
     big=bigCard(u); const mine=main(), A=V.cur==='A', L=leg();
     where={hand:'',rig:'In the Ghost’s rig',heap:'In the Ghost’s discard pile',arch:'In the Archive',scoredA:'Scored by the Syndicate',scoredB:'Stolen by the Ghost',ice:`On ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`,root:`In ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`}[loc.z]||'';
@@ -4345,7 +4697,7 @@ function inspHTML(u){
     if(loc.z==='ice'){ const I=loc.I;
       if(!I.rez&&sees('A')) more+=`<div class="box">${I.arm?`<b>Armed.</b> It wakes up when the Ghost arrives, if you have ${cr(c.rez)} then.`:'<b>On hold.</b> It stays asleep even if the Ghost arrives, so you keep your credits.'}</div>`;
       if(mine&&A&&!I.rez) b+=btn('doarm',`data-k="${loc.k}" data-p="${loc.p}"`,I.arm?'Put on hold':'Arm it','free, and secret',true,'')+btn('dorez',`data-k="${loc.k}" data-p="${loc.p}"`,'Activate now',cr(c.rez)+', shows it',V.A.cred>=c.rez,'');
-      if(I.rez&&viewSeat()==='B'){ const q=breakOptions(u); more+=`<div class="box">${q.length?`Your cheapest way through is <b>${esc(cardOf(q[0].bu).n)}</b>, ${cr(q[0].cost)}.`:`You have nothing that breaks a ${FWT[c.t]} yet.`}</div>`; } }
+      if(I.rez&&viewSeat()==='B'&&!T){ const q=breakOptions(u); more+=`<div class="box">${q.length?`Your cheapest way through is <b>${esc(cardOf(q[0].bu).n)}</b>, ${cr(q[0].cost)}.`:`You have nothing that breaks a ${FWT[c.t]} yet.`}</div>`; } }
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
@@ -4358,7 +4710,7 @@ function srvSheet(k){
     :k==='H'?`The Syndicate’s hand, ${E.plural(V.A.hand.length,'card')}. A run here shows the Ghost one of them at random.`
     :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}, face-up. A run here lets the Ghost steal any project in it.`
     :st?`${st.root?'One card is installed here'+(st.root.prog?`, advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
-  const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" data-u="${I.u}" aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
+  const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
   return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(u=>smallCard(u)).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
 }
 function stripSheet(w){
@@ -4376,9 +4728,10 @@ const pileSheet = p => `<h2>${p==='X'?'Archive':'Used and lost cards'}</h2><div 
 
 // ----- menu and settings
 function menuHTML(){
+  if(isTable()) return `<h2>Blackwire</h2><p class="dimt">Code <span class="code">${G.gid}</span>. This device is the table: it shows the city, and the player to move can play here.</p><div class="stack"><button class="btn" data-act="link">Connection</button></div><div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button></div><div class="stack"><button class="btn" data-act="settings">Settings</button><button class="btn main" data-act="home">Home</button></div>`;
   if(G.lesson) return `<h2>Lesson</h2><div class="stack"><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn main" data-act="home">Leave the lesson</button></div>`;
   const net=isNet(), near=net&&NEAR.has(G.gid); let l='';
-  if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${near?'':', sound and alerts'}</button>`;
+  if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${NEAR.on?'':', sound and alerts'}</button>`;
     l+=watching()?'<button class="btn" data-act="takeover">Take over and play both sides here</button>':G.oneSeat?'<button class="btn main" data-act="twophones">Back to two phones</button>':'<button class="btn" data-act="onephone">Switch to one phone<small>play both sides here, the other one watches</small></button>'; l+='</div>'; }
   else if(!G.ai) l='<div class="stack"><button class="btn" data-act="upgrade">Play on two phones</button><button class="btn" data-act="players">Names</button></div>';
   return `<h2>Blackwire</h2>${l}<div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="askrematch">New game</button></div><div class="stack"><button class="btn main" data-act="home">Home</button></div>`;
@@ -4389,7 +4742,7 @@ function settingsHTML(){
   return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
-   ${alertsHTML(ui.home)}
+   ${isTable()?'':alertsHTML(ui.home)}
    <div class="stack"><button class="btn" data-act="resettips">Show the explanations again</button></div>`;
 }
 const playersHTML = () => `<h2>Who’s playing?</h2><label for="rnA">The Syndicate</label><input type="text" id="rnA" maxlength="8" value="${esc(G.names.A)}" autocomplete="off"><label for="rnB">The Ghost</label><input type="text" id="rnB" maxlength="8" value="${esc(G.names.B)}" autocomplete="off"><div class="stack two"><button class="btn" data-act="swapnames">Swap sides</button><button class="btn main" data-act="rename">Save</button></div>`;
@@ -4408,10 +4761,11 @@ const protos=()=>`<select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="
 function linkSheet(){
   if(!isNet()) return `<h2>One phone</h2><p>You’re passing one phone back and forth. You can carry this game on with a phone each: the other one catches up on every move so far.</p><div class="stack"><button class="btn main" data-act="upgrade">Play on two phones</button></div>`;
   const near=NEAR.has(G.gid), on=SND.started&&G.net.sound;
-  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span></p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}</div>`:''}
+  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span>${isTable()?'. This device is the table.':''}</p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}</div>`:''}
    <div class="set"><span>${near?'Nearby':'Internet'}<small id="netst">${netLine()}</small></span>${near?'':sw(G.net.internet,'tnet','Internet')}</div>
-   ${alertsHTML()}
-   ${SND.available()?`<div class="set"><span>Sound<small>Chirps from speaker to microphone. Keep the phones within a metre.</small></span>${sw(G.net.sound,'tsnd','Sound')}</div>
+   ${SYNC.modeRow()}
+   ${isTable()?'':alertsHTML()}
+   ${SND.available()&&!isTable()?`<div class="set"><span>Sound<small>Chirps from speaker to microphone. Keep the phones within a metre.</small></span>${sw(G.net.sound,'tsnd','Sound')}</div>
    <details><summary>Sound settings</summary><label for="sproto">Kind of chirp. Each phone hears every kind.</label>${protos()}<label for="svol">Chirp volume</label><input type="range" id="svol" min="5" max="100" step="5" value="${SND.opt.vol}"><div class="meter"><i id="lvl"></i></div>
    <div class="stack two"><button class="btn" data-act="stest" ${SND.started?'':'disabled'}>Test speaker</button><button class="btn" data-act="resendsnd" ${on?'':'disabled'}>Resend by sound</button></div><div class="stack"><button class="btn" data-act="fullsnd" ${on?'':'disabled'}>Send the whole game by sound</button></div><p class="diag" id="diag">${esc(SND.diag(' · move #'+G.moves.length))}</p></details>`:''}
    <div class="set"><span>Game check<small>Move <span id="smove">${G.moves.length}</span>. Both phones should show the same letters.</small></span><b class="code" id="shash" style="font-size:20px">${P.stateHash(S)}</b></div>
@@ -4432,7 +4786,7 @@ function upgradeSheet(){
 }
 // ----- rules
 function rulesHTML(){
-  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u)).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
+  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u,{act:'cardref'})).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
   return `<h2>How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. Each has its own 30-card deck.</p>
   <details open><summary>Winning</summary>${ul(['First to <b>7 points</b>. The Syndicate scores projects, the Ghost steals them.','The Syndicate also wins if the Ghost takes more damage than they have cards in hand.','The Ghost also wins if the Syndicate has to draw from an empty Research.'])}</details>
   <details><summary>The Syndicate’s turn</summary>${ul(['A free card, then <b>3 actions</b>.','An action can be: 1 credit, draw a card, install a card, play an operation, or advance a card (1 credit more).','Projects and assets go in <b>sites</b>, face-down, one per site, up to 5 sites.','<b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there.','Activating an asset or firewall costs credits but no action.','A project scores the moment it has all its advances.'])}</details>
@@ -4464,7 +4818,7 @@ function dropInfo(u){           // what this card in hand can do right now
 }
 const uSideOf = u => u<30?'A':'B';
 function runPlace(u){ const t={}; for(const k of E.servers(S)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`}; }
-function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
+function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:isTable()?`${st.root.prog+1} advances`:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
 function openPlace(p){ ui.sheet=null; ui.place=p; const o={}; for(const k in p.t) if(p.t[k].ok) o[k]={col:p.t[k].warn?'#ff4d4d':V.cur==='A'?'#ffae3b':'#7fe3ff',k:1}; WORLD.targets(o); syncWorld(); snd('open'); render(); }
 function unplace(){ if(!ui.place) return; ui.place=null; WORLD.targets(null); syncWorld(); render(); }
 
@@ -4521,7 +4875,7 @@ function summarize(g,s){
   try{ if(!s){ const st=P.replay(g); s=st[st.length-1]; } }catch(e){ return; }
   const a=E.actor(s), n=g.names;
   g.sum = s.phase==='over' ? `Finished: ${n[s.winner.who]} (${SIDE[s.winner.who]}) won`
-    : !g.mySeat && g.role==='join' ? 'Waiting for the host’s invite'
+    : !g.mySeat && !g.table && g.role==='join' ? 'Waiting for the host’s invite'
     : `Turn ${Math.ceil(s.turn/2)}, ${s.A.pts} to ${s.B.pts}, ${n[a]} to play`;
 }
 function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home && !G.lesson ? G.gid : null); }
@@ -4538,11 +4892,11 @@ function safeReplay(g){
 /*GAMEOPS*/
 function openGame(gid, opts={}){
   G=games[gid]; if(!G) return;
-  if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); }
+  if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } ui.asTable=ui.joinBox=false;
   enter(opts); ui.fresh=!G.moves.length;                              // nothing of it known here yet: catch up without acting it out
-  if(G.net.internet){ ui.quietUntil=Date.now()+5000; NET.connect(G.gid); } else NET.disconnect();
+  if(G.net.internet){ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(G.gid); } else NET.disconnect();
   if(looking(G) && G.net.internet && !LOOK[G.gid]) startLook(G);
-  if(isNet() && G.mySeat){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
+  if(isNet() && (G.mySeat || G.table)){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
 }
 function enter(opts={}){          // put G on the table, wherever it had got to
   tok++; Q.length=0; playing=false; stack=safeReplay(G); S=decorate(stack[stack.length-1]); applied=G.moves.length;
@@ -4550,21 +4904,22 @@ function enter(opts={}){          // put G on the table, wherever it had got to
   if(shared() && G.role==='local' && prefs.gate && prefs.hide && S.phase==='play') ui.gate=E.actor(S);
   WORLD.targets(null); lastModel=''; V=S; saveStore(); syncWorld(V,true); settle(); if(S.run==null) goBoard(RM?0:1300);
 }
-function goHome(){ tok++; Q.length=0; playing=false; clearTimeout(aiT); ui.home=true; ui.sheet=null; ui.place=null; ui.over=false; WORLD.targets(null); if(!ui.joining){ NET.disconnect(); if(SND.started){ SND.stop(); SFX.hold(false); } } G=null; S=null; V=null; stack=[]; saveStore(); WORLD.home(900); SFX.music('home'); render(); }
+function goHome(){ tok++; Q.length=0; playing=false; clearTimeout(aiT); ui.home=true; ui.sheet=null; ui.place=null; ui.over=false; ui.gate=null; ui.recap=null; ui.invite=null; WORLD.targets(null); if(!ui.joining){ NET.disconnect(); if(SND.started){ SND.stop(); SFX.hold(false); } } G=null; S=null; V=null; stack=[]; saveStore(); WORLD.home(900); SFX.music('home'); render(); }
 // ---------- messages between phones ----------
 function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B}); return location.origin+location.pathname+'?'+q.toString(); }
 function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
-  if(!G.net.internet || G.oneSeat || !G.mySeat) return;
-  const other=opp(G.mySeat), id=(G.alertIds||{})[other]; if(!id) return;
+  const me=G.table?E.actor(before):G.mySeat;       // the table plays for the player whose turn it was
+  if(!G.net.internet || G.oneSeat || !me) return;
+  const other=opp(me), id=(G.alertIds||{})[other]; if(!id) return;
   const over=N.phase==='over', next=E.actor(N), prevA=E.actor(before);
   if(!over && (next!==other || prevA===other)) return;
   if(NET.here(other)) return;                  // they're looking at the game right now: no push needed
-  const what=N.log.filter(l=>l.v>before.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).slice(-3).join(' ').slice(0,200) || (N.names[G.mySeat]+' moved.');
+  const what=N.log.filter(l=>l.v>before.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).slice(-3).join(' ').slice(0,200) || (N.names[me]+' moved.');
   ALERT.push(id, over?'Blackwire: game over':'Blackwire: your turn', `${what} · check ${P.stateHash(N)}`, alertUrl(other));
 }
 function sendMove(i){
   const m=P.msgM(G,i,P.check(S)), al=alertLine();
-  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
+  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.table&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
   if(G.net.sound && SND.started){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
   saveStore();
 }
@@ -4575,7 +4930,7 @@ function chirp(lines){           // pack short messages into chirps of up to ~12
   out.forEach(p=>SND.send(p)); G.sndLast=(G.sndLast||[]).concat(out).slice(-3); saveStore();
 }
 function checksOf(g){ let st=[P.fresh(g)]; return g.moves.map(c=>{ st=P.step(st,c); return P.check(st[st.length-1]); }); }
-const hello = () => G.role==='join' ? (G.hostSeat?P.msgJ(G):null) : P.msgN(G);
+const hello = () => G.role==='join' && !G.table ? (G.hostSeat?P.msgJ(G):null) : G.hostSeat?P.msgN(G):null;
 function alertLine(g, force){   // tell the other phone where to push my turn alerts (only when it changed)
   g=g||G; if(!g || !g.mySeat || g.role==='local') return null;
   const want=myAlert()||'-'; if(!force && g.sentA===want) return null;
@@ -4585,8 +4940,8 @@ function alertLine(g, force){   // tell the other phone where to push my turn al
 function fullSync(from=0){
   const h=hello(); if(!h) return [];
   // both names and the host side, so a phone that only knows the code can ask which player it is
-  const ch=checksOf(G), lines=[P.msgN(G)]; if(G.role==='join' || G.joined) lines.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
-  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat));
+  const ch=checksOf(G), lines=[P.msgN(G)]; if((G.role==='join' && !G.table) || G.joined) lines.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
+  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat||G.hostSeat));
   if(G.mySeat && (prefs.alerts || G.sentA)) lines.push(alertLine(G,true));
   return lines;
 }
@@ -4599,47 +4954,44 @@ function sndLastLines(){
 }
 function resend(){
   if(!isNet()) return; let did=[];
-  if(G.net.internet){ NET.publish(G.gid,fullSync()); did.push(NEAR.has(G.gid)?'Nearby':'internet'); }
+  if(G.net.internet){ SYNC.force(G); did.push(NEAR.has(G.gid)?'nearby':'internet'); }       // everyone takes this device's copy
   if(G.net.sound && SND.started){ const last=sndLastLines(); last.forEach(p=>SND.send(p)); did.push('sound'); }
   G.warn=null; saveStore(); render();
   toast(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Connection settings.');
 }
 // ---------- incoming ----------
 function onText(text, via, time){
+  if(SYNC.line(text)) return;
   const m=P.parse(text); if(!m) return;
   let g=games[m.gid];
-  if(ui.quietUntil>Date.now()) ui.quietUntil=Math.max(ui.quietUntil, Date.now()+1500);
+  if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap||0, Math.max(ui.quietUntil, Date.now()+1500));
   if(!g){
     if(m.type!=='N') return;
     if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); applyN(g,m); ui.joining=null; openGame(m.gid); toast('Joined!', `You’re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
-    if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via}); renderLayer(); }
+    if(G && isNet() && !ui.home && !(G.inv||[]).includes(m.gid)){ ui.invite=Object.assign({},m,{via}); renderLayer(); }
     return;
   }
   const cur = g===G; let changed=false, rewrite=false, newMoves=false;
   if(looking(g)) noteLook(g,m);
-  if(m.type==='N'){ /* a phone joining by code takes its side in decideJoin(), once it has read the game */ }
-  else if(m.type==='J'){ if(g.role==='host'){ const s=opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(cur) NEAR.relabel(); if(first&&cur){ snd('join'); hap('ok'); } if(first&&cur) toast(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); } } }
+  if(m.type==='N'){      // a phone joining by code takes its side in decideJoin(), once it has read the game
+    if(g.table && (g.hostSeat!==m.hostSeat || g.names[m.hostSeat]!==m.name)){ g.hostSeat=m.hostSeat; g.names[m.hostSeat]=m.name; if(!g.joined) g.names[opp(m.hostSeat)]='Guest'; changed=true; if(cur) NEAR.relabel(); } }
+  else if(m.type==='J'){ if(g.role==='host' || (g.table && g.hostSeat)){ const s=opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(cur) NEAR.relabel(); if(first&&cur&&!quiet()){ snd('join'); hap('ok'); toast(`${esc(m.name)} joined`, g.table?'Everyone is here.':'Connected. Moves now appear on both phones.'); } } } }
   else if(m.type==='M'){
-    if(m.i < g.moves.length){ const mine=g.moves[m.i];
-      if(mine===m.code){ /* already have it */ }
-      else if(mine==='u' && m.code!=='u'){ g.moves.length=m.i; g.moves.push(m.code); g.exp[m.i]=m.chk; rewrite=changed=newMoves=true; if(cur) toast('Take-back cancelled','Your take-back crossed with their move, so their move stands.'); }
-      else if(m.code==='u' && mine!=='u'){ /* their take-back lost the race; they will roll back */ }
-      else { g.warn=`The phones disagree about move ${m.i+1}. Tap Resend on the other phone.`; changed=true; }
-    } else {
-      g.buf[m.i]={code:m.code,chk:m.chk};
-      while(g.buf[g.moves.length]){ const k=g.moves.length, b=g.buf[k]; g.exp[k]=b.chk; g.moves.push(b.code); delete g.buf[k]; changed=newMoves=true; }
-    }
+    const r=SYNC.move(g,m,via);
+    if(r && r.disagree!==undefined){ g.warn=`The phones disagree about move ${r.disagree+1}. Tap Resend on the other phone.`; changed=true; }
+    else if(r){ changed=true; rewrite=r.rewrite; newMoves=r.newMoves; if(r.lost.length) g.mineAt=-1;
+      if(cur && r.lost.length) r.crossed?toast('Take-back cancelled','Your take-back crossed with their move, so their move stands.'):toast('Already played','That turn had just been played on another device, so that move counts.'); }
   }
-  else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat && g.mySeat!==m.seat) toast('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
+  else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat && g.mySeat!==m.seat && !quiet()) toast('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
   else if(m.type==='A'){ if(m.seat!==g.mySeat){ g.alertIds=g.alertIds||{}; if((g.alertIds[m.seat]||null)!==m.id){ g.alertIds[m.seat]=m.id; changed=true; } } }
-  else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; changed=true; if(cur && g.mySeat) toast('Two phones again','Normal turns resume.'); } }
+  else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; changed=true; if(cur) ui.gate=null; if(cur && g.mySeat && !quiet()) toast('Two phones again','Normal turns resume.'); } }
   else if(m.type==='R'){ handleR(g,m,via,time); return; }
   if(!changed) return;
   if(cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games',games); }
 }
 function handleR(g,m,via,time){
   if(via==='internet' && time && Date.now()/1000-time>120) return;           // old request replayed by since=all
-  if(!g.mySeat && g.role!=='host') return;
+  if(!g.mySeat && g.role!=='host' && !(g.table && g.hostSeat)) return;
   const have=g.moves.length;
   const was=G; if(g!==G){ /* answer for a game that isn't open: use its own data */ }
   const send=(lines)=>{ if(g.net.internet) NET.publish(g.gid,lines); if(via==='sound' && g.net.sound && SND.started && g===G) chirp(lines); };
@@ -4650,7 +5002,7 @@ function handleR(g,m,via,time){
 // A phone that enters a code it doesn't have reads the game from the relay first. A fresh invite (no guest, no moves)
 // joins as the guest; a game under way asks "Which player are you?". Nothing found: ask any phone that has it to resend.
 const LOOK={};          // gid -> {N, J, read, none, t}
-const looking = g => !!(g && g.role==='join' && !g.mySeat);
+const looking = g => !!(g && g.role==='join' && !g.mySeat && !g.table);
 async function startLook(g){
   const L=LOOK[g.gid]={N:null,J:null,read:false,none:false}; renderLayer();
   const hist=await NET.history(g.gid);
@@ -4710,11 +5062,18 @@ function syncCurrent(rewrite, newMoves){
     news.push(decorate(top));
   }
   applied=G.moves.length; const N=decorate(stack[stack.length-1]);
-  if(rewrite || !G.mySeat || Q.length+news.length>14 || (ui.fresh && quiet() && news.length)) jump(N);          // too much to act out, or a different past: go straight there
-  else if(news.length){ if(newMoves && !quiet()) hap('medium'); news.forEach(n=>setState(n,false)); }
+  if(rewrite || !(G.mySeat||G.table) || Q.length+news.length>14 || (ui.fresh && quiet() && news.length)) jump(N);          // too much to act out, or a different past: go straight there
+  else if(news.length){ if(newMoves && !quiet() && !isTable() && !news.every(ownElsewhere)) hap('medium'); news.forEach(n=>setState(n,false)); }
   else { S.names=N.names; if(V) V.names=N.names; saveStore(); if(!playing) render(); }
 }
 NET.onText=onText; SND.onText=onText;
+const asG = (g,f) => { const was=G; G=g; try{ return f(); }finally{ G=was; } };
+SYNC.setup({games:()=>games, cur:()=>ui.home?null:G,
+  start:g=>[P.fresh(g)], step:(st,c)=>P.step(st.slice(),c), hash:st=>P.stateHash(st[st.length-1]), undo:c=>c==='u',
+  moves:(g,from)=>{ const ch=checksOf(g); return g.moves.slice(from).map((_,k)=>P.msgM(g,from+k,ch[from+k])); },
+  full:g=>asG(g,()=>fullSync()), ask:g=>P.msgR({gid:g.gid,moves:[]}),
+  connect:g=>{ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(g.gid); NET.publish(g.gid,[asG(g,()=>alertLine()),P.msgR(g)].filter(Boolean)); },
+  renew:g=>{ g.sentA=null; }, busy:()=>quiet(), save:()=>saveStore(), refresh:()=>{ if(!ui.home && S) render(); }, toast});
 // the label other devices see in their Join nearby list
 NEAR.describe = gid => { const g=games[gid]; if(!g||!g.hostSeat) return ''; const h=g.names[g.hostSeat]||'Host', o=opp(g.hostSeat);
   return g.joined||(g.role==='join'&&g.mySeat) ? `${h} vs ${g.names[o]}` : `${h}’s game · waiting for a player (${SIDE[o]})`; };
@@ -4804,9 +5163,16 @@ function localGame(ai){
 }
 async function soundStartOrWarn(){ SFX.hold(true); const ok=await SND.start(); if(!ok){ SFX.hold(false); toast('Sound didn’t start', esc(SND.err||'Microphone unavailable.')); } refreshLive(); return ok; }
 const soundStop=()=>{ SND.stop(); SFX.hold(false); };
-function joinCode(code,near){ if(near) NEAR.mark(code); if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true; openGame(code); }
+// Join a game by its code: as a player, or as the table (a device with no seat).
+function joinCode(code,near){
+  const t=!!ui.asTable, g=games[code]; ui.asTable=false; if(near) NEAR.mark(code);
+  if(!g) games[code]=makeGame(Object.assign({gid:code,role:'join',net:{internet:true,sound:false}},t?{table:true,sentJnet:true,sentJsnd:true}:{})); else g.net.internet=true;
+  openGame(code);
+  if(g && t && !g.table) toast('Already in this game','This device plays in that game, so it can’t be its table too.');
+  if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
+}
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:+d.u,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>openSheet({k:'card',u:+d.u,ref:1,back:ui.sheet}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
@@ -4818,15 +5184,15 @@ const DO={
   doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
   doadv:d=>{ ui.sheet=null; act({t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
-  bpick:d=>{ ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
+  bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
   peek:()=>{ if(playing) return; ui.peek=true; snd('open'); render(); placeWorld(); }, unpeek:()=>{ ui.peek=false; snd('close'); render(); placeWorld(); }, skip:()=>flush(),
-  undo:()=>{ if(isNet()&&!shared()) openSheet({k:'undo'}); else act({t:'undo'}); }, undook:()=>{ closeSheet(true); act({t:'undo'}); },
+  undo:()=>{ if(isNet()&&!shared()) openSheet({k:'undo',live:1}); else act({t:'undo'}); }, undook:()=>{ closeSheet(true); act({t:'undo'}); },
   tips:()=>openSheet({k:'tips',live:1}), coachoff:()=>{ prefs.coach=false; savePrefs(); ui.sheet=null; render(); toast('Suggestions off','Turn them back on in Settings.'); },
   hintgo:d=>{ const h=hints[+d.i]; ui.sheet=null; if(h&&h.a) act(h.a); else render(); },
   // ----- settings
   pref:d=>{ prefs[d.p]=!prefs[d.p]; savePrefs(); if(d.p==='fx'||d.p==='music') SFX.set({fx:prefs.fx,music:prefs.music}); snd('tap'); if(d.p==='haptic') hap('medium'); if(d.p==='hide'&&V){ ui.gate=null; lastModel=''; syncWorld(); handW=''; } if(ui.home) renderLayer(); else render(); },
   gfx:d=>{ prefs.gfx=d.q==='auto'?'auto':+d.q; savePrefs(); WORLD.setQuality(prefs.gfx); renderLayer(); },
-  talert:()=>{ prefs.alerts=!prefs.alerts; savePrefs(); if(prefs.alerts) alertId(); NEAR.alertsChanged(); if(G && isNet()){ const l=alertLine(); if(l) sendAll([l]); saveStore(); } renderLayer();
+  talert:()=>{ saveName(); prefs.alerts=!prefs.alerts; savePrefs(); if(prefs.alerts) alertId(); NEAR.alertsChanged(); if(G && isNet()){ const l=alertLine(); if(l) sendAll([l]); saveStore(); } renderLayer();
     if(prefs.alerts && !NEAR.on && !prefs.seen.alerts){ prefs.seen.alerts=1; savePrefs(); toast('Turn alerts on','Install the free ntfy app, subscribe to the topic shown here, then tap Test.',6000); } },
   acopy:()=>{ const t=ALERT.topic(alertId()); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied',esc(t)),()=>toast('Topic',esc(t))); },
   atest:()=>ALERT.push(alertId(),'Blackwire: test alert','Turn alerts work on this phone.',location.origin+location.pathname).then(ok=>toast(ok?'Test sent':'Couldn’t send', ok?'You should get a notification from the ntfy app in a few seconds.':'Check the internet connection and try again.')),
@@ -4839,15 +5205,17 @@ const DO={
   home:()=>goHome(), apphome:()=>NEAR.home(), hseat:d=>{ ui.hseat=d.s; LS.set('seat',d.s); snd('tap'); document.querySelectorAll('[data-act=hseat]').forEach(b=>{ const on=b.dataset.s===d.s; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); },
   solo:d=>{ prefs.lvl=+d.l; savePrefs(); localGame(+d.l); }, local:()=>localGame(0), lesson:d=>startLesson(+d.n), lesnext:()=>{ const s=lstep(); if(!s) return; if(s.go){ if(s.go==='home') goHome(); else startLesson(s.go); return; } snd('tap'); lessonStep(); render(); lessonTick(); },
   hostnet:()=>hostGame('internet'), hostnear:()=>hostGame('nearby'), hostsnd:()=>{ soundStartOrWarn().then(ok=>{ if(ok) hostGame('sound'); }); },
-  joinnear:()=>{ saveName(); ui.joinBox=false; ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); render(); },
+  astable:()=>{ saveName(); if(ui.asTable){ ui.asTable=false; if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } render(); return; }
+    ui.asTable=true; ui.joinBox=false; if(NEAR.on){ ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); } render(); const b=$('#tablebox'); if(b) b.scrollIntoView({block:'center'}); },
+  joinnear:()=>{ saveName(); ui.asTable=false; ui.joinBox=false; ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); render(); },
   nearjoin:d=>{ saveName(); if(/^[0-9a-z]{5}$/.test(d.g||'')) joinCode(d.g,true); },
-  joinnet:()=>{ saveName(); if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } ui.joinBox=!ui.joinBox; render(); if(ui.joinBox) setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); },
+  joinnet:()=>{ saveName(); if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } ui.joinBox=ui.asTable||!ui.joinBox; ui.asTable=false; render(); if(ui.joinBox) setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); },
   joingo:()=>{ saveName(); const code=($('#jcode').value||'').trim().toLowerCase(); if(!/^[0-9a-z]{5}$/.test(code)){ snd('error'); toast('Check the code','Game codes are 5 letters or numbers.'); return; } ui.joinBox=false; ui.jcode=''; joinCode(code); },
   joincancel:()=>{ const g=G; if(g && !g.mySeat){ delete games[g.gid]; delete LOOK[g.gid]; ui.sheet=null; } goHome(); }, seatpick:d=>pickSeat(d.s),
   joinsnd:()=>{ saveName(); soundStartOrWarn().then(ok=>{ if(ok){ ui.joining={any:true}; openSheet({k:'listen'}); } }); }, joinsndcancel:()=>{ ui.joining=null; soundStop(); closeSheet(true); },
   gopen:d=>openGame(d.g), gdel:d=>{ const g=games[d.g]; if(!g) return; ui.pending=()=>{ delete games[d.g]; LS.set('games',games); render(); }; openSheet({k:'confirm',title:'Delete this game?',text:`${esc(g.names.A)} vs ${esc(g.names.B)} (code ${d.g}) will be removed from this phone.`,ok:'Delete'}); },
   // ----- linking
-  tnet:()=>{ if(!isNet() || NEAR.has(G.gid)) return; G.net.internet=!G.net.internet; if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,fullSync().concat(G.mySeat?[P.msgR(G)]:[])); } else NET.disconnect(); saveStore(); render(); },
+  tnet:()=>{ if(!isNet() || NEAR.has(G.gid)) return; G.net.internet=!G.net.internet; if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,fullSync().concat(G.mySeat||G.table?[P.msgR(G)]:[])); } else NET.disconnect(); saveStore(); render(); },
   tsnd:()=>{ if(!isNet()) return; if(G.net.sound){ G.net.sound=false; soundStop(); saveStore(); render(); } else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); } }); },
   soundon:()=>{ soundStartOrWarn().then(()=>render()); }, stest:()=>SND.test(), resend:()=>resend(), qresend:()=>{ sndLastLines().forEach(p=>SND.send(p)); refreshLive(); },
   resendsnd:()=>{ const l=sndLastLines(); l.forEach(p=>SND.send(p)); toast('Resending by sound',E.plural(l.length,'chirp')+' on the way.'); }, fullsnd:()=>{ const l=fullSync(); chirp(l); toast('Sending the whole game',`${l.length} messages in a few chirps. Keep the phones close.`); },
@@ -4859,8 +5227,11 @@ const DO={
       if(G.net.internet) NET.connect(G.gid); sendAll(fullSync()); saveStore(); ui.sheet=null; ui.gate=null; lastModel=''; render(); placeWorld();
       toast('Hosting',`Code <span class="code">${G.gid}</span>. ${via==='nearby'?'On the other device, open Blackwire and tap <b>Join nearby</b>.':`The other phone joins ${via==='sound'?'by sound':'with this code'}.`} It catches up on every move.`,7000); };
     if(via==='sound'||via==='both') soundStartOrWarn().then(ok=>{ if(ok) go2(); }); else go2(); },
-  invjoin:()=>{ const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)}; if(!games[m.gid]){ const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); } openGame(m.gid); },
-  invno:()=>{ ui.invite=null; renderLayer(); }, confirmok:()=>{ const f=ui.pending; ui.pending=null; closeSheet(true); if(f) f(); },
+  invjoin:()=>{ const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)}; if(!games[m.gid]){
+      if(isTable()) games[m.gid]=makeGame({gid:m.gid,role:'join',net,table:true,sentJnet:true,sentJsnd:true,hostSeat:m.hostSeat,names:{[m.hostSeat]:m.name,[opp(m.hostSeat)]:'Guest'}});
+      else { const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); } }
+    openGame(m.gid); },
+  invno:()=>{ if(G && ui.invite){ G.inv=(G.inv||[]).concat(ui.invite.gid); saveStore(); } ui.invite=null; renderLayer(); }, confirmok:()=>{ const f=ui.pending; ui.pending=null; closeSheet(true); if(f) f(); },
   askrematch:()=>{ ui.pending=()=>rematch(true); openSheet({k:'confirm',title:'New game?',text:G.ai?'Same level, other side. This game stays in your list.':isNet()?`Same players, sides swapped. The other ${NEAR.has(G.gid)?'device':'phone'} gets an invite.`:'Same players, sides swapped. This game stays in your list.',ok:'New game'}); },
   rematch:d=>rematch(!!d.swap), showover:()=>{ ui.overSeen=null; ui.over=true; renderLayer(); }, closeover:()=>{ ui.overSeen=S.v; ui.over=false; renderLayer(); },
 };
@@ -4876,12 +5247,28 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{ if(ev.target.id==='sproto') SND.setOpt('proto',ev.target.value); if(ev.target.id==='svol') SND.setOpt('vol',+ev.target.value); });
 document.addEventListener('input',ev=>{ if(ev.target.id==='myname') saveName(); if(ev.target.id==='jcode') ui.jcode=ev.target.value; });
 function rematch(swap){
+  if(!G || isTable()) return;
+  if(isNet() && ui.invite && !games[ui.invite.gid]){ DO.invjoin(); return; }     // the other player has just started one: join it
   const old=G, net=isNet(), names=swap?{A:old.names.B,B:old.names.A}:Object.assign({},old.names), seat=net?(swap?opp(old.mySeat):old.mySeat):null;
   const g=makeGame({role:net?'host':'local',hostSeat:seat,mySeat:seat,names,net:Object.assign({},old.net),joined:false}); if(old.ai) g.ai={seat:swap?opp(old.ai.seat):old.ai.seat,level:old.ai.level};
-  games[g.gid]=g; if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
+  games[g.gid]=g; old.inv=(old.inv||[]).concat(g.gid); if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   const n=net?P.msgN(g):null; if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
   openGame(g.gid);
   if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
+  if(net && old.net.internet) [2500,8000].forEach(ms=>setTimeout(()=>oneRematch(old.gid,g.gid),ms));
+}
+// Both players tapped Play again at the same moment: two new games, and nobody is left on the old one to see an invite.
+// The one whose invite came first in the old game's log stays; the other player joins it.
+async function oneRematch(oldGid, gid){
+  const alone=()=>G && G.gid===gid && games[gid]===G && !G.joined && !G.moves.length; if(!alone()) return;
+  const hist=await NET.history(oldGid); if(!hist || !alone()) return;
+  const all=[]; hist.forEach(r=>r.lines.forEach(t=>{ const m=P.parse(t); if(m && m.type==='N' && m.gid!==oldGid) all.push({m,time:r.time}); }));
+  const k=all.findIndex(x=>x.m.gid===gid), first=k<0?null:all.slice(0,k).find(x=>x.time>all[k].time-60 && !games[x.m.gid]);
+  if(!first) return;
+  const net=Object.assign({},G.net), near=NEAR.has(gid); delete games[gid];
+  if(near) NEAR.mark(first.m.gid);
+  const g=games[first.m.gid]=makeGame({gid:first.m.gid,role:'join',net}); applyN(g,first.m); openGame(g.gid);
+  toast('Same idea',`${esc(first.m.name)} started a new game at the same moment, so you’re both in that one.`);
 }
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); DO.joingo(); return; }
@@ -4898,13 +5285,13 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, flush, prefs, ui };
+window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
   if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
     if(!games[g]) games[g]=makeGame({gid:g,role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true});
-    else games[g].net.internet=true;
+    else { games[g].net.internet=true; if(!games[g].mySeat && !games[g].table) Object.assign(games[g],{role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},joined:true,sentJnet:true}); }
     LS.set('games',games); openGame(g);
   } else { const o=q.get('open'), cur=(o&&games[o])?o:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else { SFX.music('home'); render(); } }
 }

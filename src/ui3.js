@@ -15,7 +15,7 @@ function settle(){
   render(); placeWorld(); SFX.music(V.phase==='over'?(iWon()?'win':'lose'):V.run?'run':'board');
   after();
 }
-const iWon = () => { const w=S.winner&&S.winner.who; return shared()||watching()?true:w===viewSeat(); };
+const iWon = () => iWonAs(S);
 let overT=0;
 function after(){                  // things that wait until the table is still
   if(S.phase==='over' && ui.overSeen!==S.v && !G.lesson){ clearTimeout(overT); const v=S; overT=setTimeout(()=>{ if(S===v&&!ui.home){ ui.over=true; renderLayer(); } }, ui.overNow?0:1300); }
@@ -25,13 +25,13 @@ function after(){                  // things that wait until the table is still
 async function show({from:a,to:b,local},t){
   const ok=()=>{ if(t!==tok) throw FL; }, w=async ms=>{ await sleep(ms*pace()); ok(); }, an=async(p,ms)=>{ await Promise.race([Promise.resolve(p),sleep(ms+500)]); ok(); }, D=ms=>ms*pace();
   const fx=b.fx||[], one=k=>fx.find(f=>f.k===k), has=k=>!!one(k), sa=seatOf(a), turn=has('turn')&&b.phase==='play', hide=shared()&&prefs.hide&&prefs.gate;
-  if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
+  if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local && !ownElsewhere(b)) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
   const lines=b.log.filter(l=>l.v===b.v && !/^starts /.test(l.t)), rl=one('run'), R0=a.run, k=R0?R0.k:rl?rl.srv:null, pk=a.pend[0]&&a.pend[0].k;
   if(!local && (!R0 || pk==='acc') && lines.length) setCap(lines.filter(l=>!/^(accesses|breaks into|slips|runs on)/.test(l.t)).slice(0,2).map(said).join(' ')||'', true);
   if(k==null){ await plain(a,b,fx,local,w,hide); return; }
 
   // ----- a run
-  const key=lk(a,k), ice=E.iceOf(a,k)||[], end=one('runend'), srv=E.srvName(a,k), mine=sa==='B', who=mine?'You':nm('B');
+  const key=lk(a,k), ice=E.iceOf(a,k)||[], end=one('runend'), srv=E.srvName(a,k), mine=sa==='B'&&!isTable(), who=mine?'You':nm('B');
   const mv=(p,at,tx,s)=>{ ui.moving={k,p,at,t:tx,s}; if(V!==a&&V!==b) V=a; render(); };
   let p=(R0?R0.pos:ice.length)-1;
   if(rl){ const ev=one('play'); if(ev) await playCard(ev.u,local,w); ui.peek=false; snd('run_start'); hap('medium'); SFX.music('run'); SFX.tension(.25); mv(p,'gap',mine?`Running on ${srv}`:`${nm('B')} runs on ${srv}`); go(key,'start',0,D(300)); await w(260); }
@@ -82,14 +82,14 @@ async function plain(a,b,fx,local,w,hide){
     if(f.k==='adv'){ const st=a.sites[f.site], key=st&&'s'+st.no; WORLD.fx.advance(key); snd('advance',{step:st&&st.root?st.root.prog:0}); hap('medium'); await w(local?120:450); }
     else if(f.k==='score'){ const c=cardOf(f.u), key='s'+f.site; WORLD.fx.score(key); snd('score'); hap('ok'); splash('Scored',`${esc(c.n)}, +${E.plural(c.pts,'point')}`,'#ffae3b'); bump($('#pts-A')); tip('score'); await w(local?300:1100); }
     else if(f.k==='rez'){ WORLD.fx.rez(f.u); snd('rez'); hap('medium'); await w(local?0:500); }
-    else if(f.k==='arm') snd('arm');
+    else if(f.k==='arm'){ if(local) snd('arm'); }                // secret: the other player's device keeps quiet about it
     else if(f.k==='tag'){ snd('tag'); hap('bad'); floatAt('#strip-B',`+${E.plural(f.n,'tag')}`,'#ff9d8f'); tip('tag'); await w(local?100:600); }
     else if(f.k==='untag'){ snd('untag'); floatAt('#strip-B','Tag gone','#7be0a3'); }
     else if(f.k==='dmg'){ hurt(f); await w(700); }
     else if(f.k==='prevent') floatAt('#strip-B','Suit blocks 1','#7be0a3');
     else if(f.k==='trashc'){ snd('trash'); hap('medium'); floatAt('#strip-B','Lost '+cardOf(f.u).n,'#ff9d8f'); await w(local?0:600); }
     else if(f.k==='cred'){ if(f.d>0) snd('credit',{step:n,delay:n*.07}); else if(!pl&&!ins) snd('spend'); floatAt('#cred-'+f.who,(f.d>0?'+':'−')+Math.abs(f.d),f.d>0?'#ffe2ad':'#ff9d8f',n++*110); }
-    else if(f.k==='draw'){ snd('draw',{delay:n*.07}); if(f.who!==seat) floatAt('#hand-'+f.who,'+1 card','#f2ece2',n*60); n++; }
+    else if(f.k==='draw'){ snd('draw',{delay:n*.07}); if(f.who!==seat||isTable()) floatAt('#hand-'+f.who,'+1 card','#f2ece2',n*60); n++; }
     else if(f.k==='disc'){ snd('drop'); }
     else if(f.k==='win'){ await finale(b,w); return; }
   }
@@ -102,14 +102,14 @@ async function finale(b,w){
   draw(b); syncWorld(b); goBoard(900); if(!flat){ WORLD.fx.over(x.who); splash(x.how==='drain'?'Drained':'7 points',`${nm(x.who)} wins`,x.who==='A'?'#ffae3b':'#7fe3ff'); }
   snd(me?'win':'lose'); hap(me?'ok':'bad'); await w(900);
 }
-const iWonAs = b => shared()||watching()||b.winner.who===viewSeat();
+const iWonAs = b => shared()||watching()||isTable()||!b.winner||b.winner.who===viewSeat();
 function hurt(f,quietly){ if(!f){ return; } WORLD.fx.damage(f.n); if(!quietly) snd('damage'); hap('bad'); floatAt('#strip-B',`−${E.plural(f.n,'card')}`,'#ff9d8f'); tip('dmg'); if(f.lost&&viewSeat()==='B') f.lost.forEach((u,i)=>flyCard(u,i)); }
 function turnBanner(a,b,local){
   if(b.phase!=='play'||a.cur===b.cur) return; const me=canSeat(b.cur), col=b.cur==='A'?'#ffae3b':'#7fe3ff'; snd(me?'turn_mine':'turn_theirs'); if(me) hap('medium');
   if(G.lesson) return; banner(me&&!shared()?'Your turn':`${nm(b.cur)}’s turn`,`${SIDE[b.cur]}, turn ${Math.ceil(b.turn/2)}`,col);
   if(me && !local && prefs.flash) edge(col);
 }
-const canSeat = w => shared()?true:!watching()&&w===viewSeat();
+const canSeat = w => shared()?true:!watching()&&!isTable()&&w===viewSeat();
 function takeCard(to){          // the card being looked at flies to the score, or falls away
   const n=$('#show .big'), t=to&&$(to); if(!n||RM) return; const a=n.getBoundingClientRect(), b=t?t.getBoundingClientRect():{left:a.left,top:innerHeight,width:0,height:0}, x=b.left+b.width/2-a.left-a.width/2, y=b.top+b.height/2-a.top-a.height/2;
   n.animate(t?[{transform:'none'},{transform:'scale(1.07)',filter:'brightness(1.5)',offset:.3},{transform:`translate(${x}px,${y}px) scale(.06)`,opacity:.6}]:[{transform:'none'},{transform:`translateY(${a.height*.7}px) rotate(9deg) scale(.8)`,opacity:0,filter:'grayscale(1)'}],{duration:(t?620:460)*pace(),easing:'cubic-bezier(.5,0,.7,.4)',fill:'forwards'});
@@ -143,7 +143,7 @@ const TIPS = {
   income:['Income','Active cards pay out at the start of their owner’s turn.'],
   bypass:['Bypassed','Blitz Run skips the first active firewall you meet.'],
 };
-function tip(k){ if(!prefs.coach || prefs.seen[k] || !TIPS[k] || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(TIPS[k][0],TIPS[k][1],7000); }
+function tip(k){ if(!prefs.coach || isTable() || prefs.seen[k] || !TIPS[k] || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(TIPS[k][0],TIPS[k][1],7000); }
 let toastTimer=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p,ms:ms||4200}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
 function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) toastTimer=setTimeout(()=>{ ui.toastQ.shift(); nextToast(); },ui.toastQ[0].ms); }
@@ -159,24 +159,28 @@ function computeRecap(B,N){
 const recapHTML = r => `<div class="recap">${r.head.map(l=>`<p>${said(l)}</p>`).join('')}${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`;
 
 // ---------- state changes ----------
+// Did my own player make this move on another device (the table)? Then this one just catches up: no flash, buzz or recap.
+function ownElsewhere(N){ const f=(N.fx||[])[0], by=f&&f.k==='undo'?f.by:N.by; return !!(isNet() && G.mySeat && !G.oneSeat && by===G.mySeat); }
 function setState(N,local,from){
   const Pv=from||S, pa=Pv&&Pv.id===N.id?E.actor(Pv):null, na=E.actor(N); S=N; saveStore();
-  if(local && shared() && prefs.gate && prefs.hide && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
+  if((local||isNet()) && shared() && prefs.gate && prefs.hide && pa && na && na!==pa) ui.gate=na;
+  if(S.phase==='over') ui.gate=null;
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
-  if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap?computeRecap(ui.tbase,S):null; ui.tbase=S; }
+  if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
   ui.sure=-1; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.place=null; V=S; saveStore(); syncWorld(V,true); settle(); }
+function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
-  const before=S; G.moves.push(code); applied=G.moves.length; const N=decorate(stack[stack.length-1]); setState(N,local);
+  const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
   if(isNet()){ sendMove(G.moves.length-1); if(code!=='u') turnAlert(before,N); }
   return true;
 }
 function act(a){
   if(a.t==='undo'){ if(!canUndo()) return false; } else if(!canAct()) return false;
+  if(isTable() && !tableMay(a)){ snd('error'); toast('Not on this device','That move needs a card only one player may see. Play it on that player’s own device.'); return false; }
   flush(); if(G.lesson && !lessonAllows(a)) return false;
   if(a.t==='undo'){
     if(G.ai){ const me=opp(G.ai.seat); do{ stack=P.step(stack,'u'); G.moves.push('u'); }while(stack.length>1 && E.actor(stack[stack.length-1])!==me); applied=G.moves.length; setState(decorate(stack[stack.length-1]),true); return true; }

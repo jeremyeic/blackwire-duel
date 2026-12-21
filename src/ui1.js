@@ -22,7 +22,7 @@ let games = LS.get('games', {}) || {};
 let G = null, S = null, V = null, stack = [], applied = 0;
 let myName = LS.get('name','');
 const ui = {home:true, sheet:null, gate:null, recap:null, tbase:null, lastActor:null, overSeen:null, toastQ:[], joining:null, invite:null,
-  hseat:LS.get('seat','B'), joinBox:false, nearBox:false, optsOpen:false, peek:false, brk:null, quietUntil:0, place:null, moving:null, sure:-1, focus:null, at:'', cap:'', known:false};
+  hseat:LS.get('seat','B'), joinBox:false, nearBox:false, optsOpen:false, peek:false, brk:null, quietUntil:0, quietCap:0, asTable:false, place:null, moving:null, sure:-1, focus:null, at:'', cap:'', known:false};
 const quiet = () => Date.now() < ui.quietUntil;
 
 // ---------- sound and touch ----------
@@ -118,17 +118,41 @@ function bigCard(u,sm){
 
 // ---------- who sees what ----------
 const isNet = () => !!(G && G.role!=='local');
-const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat);
+const isTable = () => !!(G && G.table);      // the table device: no seat, shows only what both players may see
+const watching = () => !!(isNet() && !G.table && G.oneSeat && G.oneSeat!==G.mySeat);
 const solo = () => !!(G && (G.ai || G.lesson));
 const shared = () => !!(G && (G.role==='local'&&!solo() || G.oneSeat&&G.oneSeat===G.mySeat));       // both sides played on this device
-function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
+function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(G.table) return 'B'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
 const viewSeat = () => seatOf(V);
-function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
+function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(G.moved) return false; if(G.table) return !!G.hostSeat; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
 const live = () => V===S && canAct() && !ui.gate;                     // the screen is up to date and it's this player's choice
 const main = () => live() && !S.pend.length && S.phase==='play';
-const sees = side => shared() && !prefs.hide ? true : side===viewSeat();
+const sees = side => isTable() ? false : shared() && !prefs.hide ? true : side===viewSeat();
 const nm = w => esc((V||S).names[w]);
-const leg = () => live() ? E.legal(S) : [];
+const leg = () => !live() ? [] : isTable() ? E.legal(S).filter(tableMay) : E.legal(S);
+// What the player to move may do on the table device: the moves that need nothing only one player knows. Everything from
+// a hand (install, play, discard) and everything that would name a face-down card (activating it, its hold, advancing it
+// for the first time: only projects and Honeypots can be) is done on that player's own device. A card that has been
+// advanced already is known to be one that can be.
+function tableMay(a){
+  switch(a.t){
+    case 'credit': case 'draw': case 'end': case 'run': case 'untag': case 'trashc':            // open to see: credits, decks, servers, tags, the rig
+    case 'go': case 'jack': case 'fire': case 'brk': case 'take': case 'leave': case 'trash':   // a run: the firewall faced and the card found are open
+    case 'undo': return true;                                                                     // canUndo() has its own rule
+    case 'adv': { const st=S.sites[+a.s]; return !!(st && st.root && st.root.prog>0); }
+    default: return false;
+  }
+}
+// Where a card lies ('R:0', 's3:r'), for a face-down card the page must not name on the table. A site keeps its own number.
+const spot = (k,p) => (E.CENTRAL.includes(k)?k:'s'+V.sites[+k].no)+':'+p;
+function atSpot(at){
+  const [s,p]=String(at).split(':'), k=E.CENTRAL.includes(s)?s:String(V.sites.findIndex(x=>'s'+x.no===s)); if(k==='-1') return null;
+  const o=p==='r'?(E.site(V,k)||{}).root:(E.iceOf(V,k)||[])[+p]; return o?{k,p,o}:null;
+}
+const veiled = o => isTable() && !o.rez;                                    // face-down on the table: marked by its place only
+const cardAt = (o,k,p) => veiled(o) ? `data-at="${spot(k,p)}"` : `data-u="${o.u}"`;
+const pinAt = (o,k,p) => veiled(o) ? spot(k,p) : o.u;
+const unpin = d => { if(!d.includes(':')) return d; const x=atSpot(d); return x?x.o.u:''; };
 
 // ---------- prices ----------
 const popc = m => { let n=0; for(;m;m&=m-1) n++; return n; };
@@ -145,7 +169,7 @@ const priceTag = k => { const p=pathInfo(k); return !p.n?'open':p.blocked?'block
 const lk = (st,k) => E.CENTRAL.includes(k)?k:'s'+(st.sites[+k]||{no:'?'}).no;         // engine server key -> lane key (sites keep their number)
 const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
 function worldModel(st){
-  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:c.t,str:c.str,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
+  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?c.str:null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
   const m=[{key:'R',kind:'R',count:st.A.deck.length,ice:ice('R')},{key:'H',kind:'H',count:st.A.hand.length,ice:ice('H')},{key:'X',kind:'X',count:st.A.arch.length,ice:ice('X')}];
   st.sites.forEach((s,i)=>{ const r=s.root, c=r&&cardOf(r.u), show=r&&(syn||r.rez);
     m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });

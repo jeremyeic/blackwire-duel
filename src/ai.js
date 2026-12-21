@@ -14,7 +14,7 @@ const AIDS = Object.keys(C).filter(id => C[id].s==='A');
 // ---------- tuning (in "credits": 1 = the worth of one credit)
 const WA = {vp:27.5, crLo:2.45, crHi:1.19, lo:12.4, hi:9.46, hor:2.01, rezc:.223, rem:1.93, fwB:.17, find:.377, det:.385, run0:1.02, runP:.142, far:.0871, draw:.592, drawLow:.375, drawP:.517, drawFull:1.8, advN:9.72, advO:1.94, advL:2.36, sc:1.02, st:1.01, hold:.697, bond:2.51, rec:10.5, tower:.977, slot:1.95, honI:3.32, honA:4.26, man:.523, kill:-1.87, tcF:8.46, tcM:1.87, tcI:.59, stH:.351, stR:2.79, opB:.374, ot:.361, naked:.0388};
 const WB1 = {vp:1.99, crLo:3.84, crHi:.404, lo:3.11, hi:12.6, deny:.565, siteD:3.82, dens:.162, assetU:.158, honW:.491, tag:3.16, dmg:1.88, prog:1.99, death:35.8, runB:-.425, info:.818, trashV:.188, brk:3.76, brkN:2.39, skel:3.3, fixer:5.91, market:4.11, cool:.751, coolN:1.49, suit:2.31, probe:1.57, mole:1.15, insider:.4, draw:3.47, drawLow:.299, drawB:.978, drawFull:3.06, evC:.797, untag:9.15, kill:5.88, kl:29, bl:1.55, tBond:.909, tRec:18.4, tTow:.67};   // patient: builds up, then breaks in where it counts
-const WB2 = {vp:7, crLo:1.45, crHi:.65, lo:3, hi:11, deny:.35, siteD:1.5, dens:1, assetU:.35, honW:.9, tag:2.6, dmg:1.1, prog:5, death:60, runB:-.3, info:.35, trashV:.5, brk:4.2, brkN:3.2, skel:3.2, fixer:3.9, market:5.4, cool:2.6, coolN:2.4, suit:1.6, probe:3.6, mole:2.2, insider:2.6, draw:1.05, drawLow:.55, drawB:.35, drawFull:.9, evC:.6, untag:3.2, kill:9, kl:30, bl:1.2, tBond:.8, tRec:4.6, tTow:4.2};   // lively: runs early and often
+const WB2 = {vp:6.5, crLo:3.61, crHi:.724, lo:3, hi:11, deny:.35, siteD:.716, dens:1, assetU:.164, honW:.647, tag:3.66, dmg:1.24, prog:5.72, death:60, runB:-.3, info:.35, trashV:.28, brk:3.87, brkN:2.83, skel:4.53, fixer:5.87, market:7.01, cool:2.24, coolN:1.57, suit:2.89, probe:1.76, mole:1.12, insider:.594, draw:4.37, drawLow:.385, drawB:.332, drawFull:2.13, evC:.6, untag:13.5, kill:7.75, kl:26.5, bl:1.64, tBond:2.55, tRec:11.7, tTow:2.08};   // lively: runs early and often
 let WB = WB1;
 
 // ---------- what each firewall costs to get through with a given set of breakers
@@ -436,7 +436,7 @@ function feats(S){
 function evalS(S){ const w=VW[S.cur]; let z=0; const f=feats(S); for(let i=0;i<f.length;i++) z+=w[i]*f[i]; return 1/(1+Math.exp(-z)); }
 
 // ---------- looking ahead: try the best few ideas on several possible deals, play both sides on for a turn or two, compare
-const PRM={K:7, H:3, steps:1500, prior:.004, mix:3};
+const PRM={K:7, H:3, steps:700, prior:.004, mix:3};
 function rollout(S,H){ let n=0; while(S.phase==='play' && S.turn<H && n<90){ sim(S,best(scored(S))); n++; } rollout.n+=n;
   return S.winner?(S.winner.who==='A'?1:0):evalS(S); }
 function same(a,b){ if(a.t!==b.t||a.to!==b.to||a.k!==b.k||a.s!==b.s||a.p!==b.p||a.m!==b.m) return false; return a.u===b.u||(a.u!=null&&b.u!=null&&cid(a.u)===cid(b.u)); }
@@ -480,12 +480,14 @@ const gum=rand=>-Math.log(-Math.log(rand()*.9998+.0001));
 function noisy(L,rand,amt,cut){ const top=best(L).v; let b=null, bv=-1e9; for(const a of L){ if(a.v<top-cut||a.v<-20) continue; const v=a.v+gum(rand)*amt; if(v>bv){ bv=v; b=a; } } return b; }
 function rookie(V,rand){
   const L=scored(V), pd=V.pend[0], top=best(L);
+  if(pd&&pd.k==='acc'&&rand()<.45){ const x=L.find(a=>a.t==='leave'); if(x) return x; }       // forgets to clear things away
+  if(pd&&pd.k==='enc'&&rand()<.2) return L.find(a=>a.t==='fire');                                // or to use a breaker
   if(pd) return pd.k==='disc'?noisy(L,rand,1.5,6):pd.k==='jack'?(rand()<.75?L.find(a=>a.t==='go'):top):noisy(L,rand,1,5);
   if(top.v>=250) return top.v<1000&&rand()<.06?noisy(L.filter(a=>a.v<250&&a.v>-20),rand,1,3)||top:top;
   const seen=k=>E.iceOf(V,k).some(I=>I.rez);
   for(const a of L){ if(a.v<-20) continue;
     if(V.cur==='A'){ if(a.t==='install'){ const c=C[cid(a.u)]; if(c.k==='fw') a.v=Math.min(a.v,4)*.5; else if(c.pts) a.v=Math.max(a.v*.6,1.2); } else if(a.t==='adv') a.v=Math.max(a.v,1.4); }
-    else if(a.t==='run'){ const k=a.k; if(k==='X') a.v=a.v>0?a.v:-9; else if(!seen(k)) a.v=Math.min(6,Math.max(a.v,0)+1); else a.v=Math.min(a.v,5); if(V.sites[k]&&!V.sites[k].root) a.v=-9; }
+    else if(a.t==='run'){ const k=a.k; if(k==='X') a.v=a.v>0?a.v:-9; else if(!seen(k)) a.v=Math.min(3.2,Math.max(a.v,0)*.5+.8); else a.v=Math.min(a.v*.6,3.2); if(V.sites[k]&&!V.sites[k].root) a.v=-9; }
     else if(a.t==='install'&&C[cid(a.u)].brk) a.v*=.7; }
   return noisy(L,rand,.9,2.6); }
 function choose(S,seat,level,rand){

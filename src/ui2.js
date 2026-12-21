@@ -2,9 +2,9 @@
 // Each region is a small string; it only touches the page when the string changes, so buttons keep their focus and motion.
 const last={};
 function put(id,h){ if(last[id]===h) return false; last[id]=h; $('#'+id).innerHTML=h; return true; }
-function modeLabel(){ return !G?'':G.lesson?'Lesson':G.ai?'Solo':G.role==='local'?'Pass and play':watching()?'Watching':G.oneSeat?'One phone':NEAR.has(G.gid)?'Nearby':'Two phones'; }
+function modeLabel(){ return !G?'':G.table?'Table':G.lesson?'Lesson':G.ai?'Solo':G.role==='local'?'Pass and play':watching()?'Watching':G.oneSeat?'One phone':NEAR.has(G.gid)?'Nearby':'Two phones'; }
 function render(){
-  const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home);
+  const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home); B.toggle('table',!!V&&!ui.home&&isTable());
   if(!V || ui.home){ $('#home').innerHTML=homeHTML(); for(const k in last) delete last[k]; $('#pins').innerHTML=''; $('#fx').querySelectorAll('.ring').forEach(n=>n.remove()); renderLayer(); return; }
   const vs=viewSeat(), os=opp(vs), run=inRun();
   B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('placing',!!ui.place);
@@ -38,19 +38,19 @@ const ptsHTML = (w,n) => `<span class="pts" id="pts-${w}" role="img" aria-label=
 function whoHTML(w,me){
   const p=V[w], act=V.phase==='play'&&V.cur===w, pips=act?`<span class="pips" role="img" aria-label="${E.plural(V.clicks,'action')} left">${[...Array(Math.max(V.clicks,w==='A'?3:4))].map((_,i)=>`<i class="${i<V.clicks?'on':''}"></i>`).join('')}</span>`:'';
   return `<button class="who ${w} ${act?'act':''}" data-act="stripinfo" data-w="${w}" id="strip-${w}">${em(w)}<span class="nm">${nm(w)}${V.names[w]===SIDE[w]?'':`<small>${SIDE[w]}</small>`}</span>${me?pips:''}
-   ${w==='B'&&p.tags?`<span class="st tag" id="tags-B" aria-label="${E.plural(p.tags,'tag')}">${ic('tag')}${p.tags}</span>`:''}${me?'':`<span class="st" id="hand-${w}" aria-label="${E.plural(p.hand.length,'card')} in hand">${ic('hand')}${p.hand.length}</span>`}
+   ${w==='B'&&p.tags?`<span class="st tag" id="tags-B" aria-label="${E.plural(p.tags,'tag')}">${ic('tag')}${p.tags}</span>`:''}${me&&!isTable()?'':`<span class="st" id="hand-${w}" aria-label="${E.plural(p.hand.length,'card')} in hand">${ic('hand')}${p.hand.length}</span>`}
    <span class="st cr" id="cred-${w}" aria-label="${cr(p.cred)}">${ic('cred')}${p.cred}</span>${ptsHTML(w,p.pts)}${me?'':pips}</button>`;
 }
 function rigHTML(){
   const hunt=main()&&V.cur==='A'&&V.B.tags>0;
   return `<div class="rig" id="rig"><button class="mem" data-act="statinfo" aria-label="Memory: ${E.memUsed(V)} of ${E.memMax(V)} used">${ic('mem')}${E.memUsed(V)}/${E.memMax(V)}</button>${V.B.rig.map(x=>{ const c=cardOf(x.u);
-    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load?`<em>${x.cred}</em>`:''}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
+    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load?`<em>${x.cred}</em>`:''}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
 }
 function actsHTML(){
   if(V.phase!=='play') return `<button class="ab end sure" data-act="showover">Scores</button>`;
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
-  if(!live()){ const who=a==null?'':nm(a); return `<div class="ab" style="opacity:.75">${G&&isNet()&&!G.mySeat?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
-  if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">Discard ${E.plural(V[a].hand.length-E.HAND,'card')}</div>`;
+  if(!live()){ const who=a==null?'':nm(a); return `<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
+  if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">${isTable()?`${nm(a)} discards ${V[a].hand.length-E.HAND} on their own device`:`Discard ${E.plural(V[a].hand.length-E.HAND,'card')}`}</div>`;
   const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
@@ -62,8 +62,9 @@ const undoBtn = () => canUndo()?`<button class="ab" style="flex:0 0 46px" data-a
 function canUndo(){
   if(!S || S.phase==='over' || stack.length<2 || !G || G.lesson) return false;
   if(G.ai) return canAct() && stack.some((s,i)=>i<stack.length-1&&E.actor(s)===opp(G.ai.seat));
+  if(isTable()) return canAct() && G.mineAt===G.moves.length-1;             // only a move made on it, while it's the last one
   if(shared()) return true;
-  if(watching() || !G.mySeat) return false;
+  if(G.moved || watching() || !G.mySeat) return false;
   return S.by===G.mySeat;
 }
 
@@ -71,6 +72,7 @@ function canUndo(){
 function sayHTML(){
   if(G.lesson) return lessonHTML();
   const bar=(t,act,l,cls='')=>`<div class="bar ${cls}"><div>${t}</div>${act?`<button class="btn" data-act="${act}">${l}</button>`:''}</div>`; let h='';
+  h+=SYNC.banner((t,attr,l)=>`<div class="bar"><div>${t}</div>${l?`<button class="btn" ${attr}>${l}</button>`:''}</div>`);
   if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
   if(isNet() && G.role==='host' && !G.joined && V.phase!=='over' && !ui.cap) h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby. On their device: Blackwire, then <b>Join nearby</b>.':`Code <span class="code">${G.gid}</span>. Waiting for the other phone to join.`,'link','How');
@@ -78,13 +80,14 @@ function sayHTML(){
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
-  const pd=V.pend[0]; if(pd&&pd.k==='disc') return `<div class="cap"><span>Your hand is over 5 cards. Choose one to discard.</span></div>`;
+  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over 5 cards. Choose one to discard.</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
   const s=hint(); return s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
 }
 // the coach's suggestions, worked out once per position and off the drawing path
 let hintFor=null, hints=[], hintT=0;
-function hint(){ if(!prefs.coach || !main()) return null; if(hintFor===V) return hints[0]||null;
+function hint(){ if(!prefs.coach || isTable() || !main()) return null;             // on the table: its suggestions come from a hand
+  if(hintFor===V) return hints[0]||null;
   clearTimeout(hintT); hintT=setTimeout(()=>{ if(!main()||ui.home) return; const v=V; try{ hints=AI.advise(v,E.actor(v),Math.random)||[]; }catch(_){ hints=[]; } hintFor=v; if(V===v){ put('say',sayHTML()); } },260); return null; }
 
 // ----- a run: what's in front of you, and what you can do about it
@@ -99,7 +102,7 @@ function panelHTML(){
   const minis=me?`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`:`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button></div>`;
   if(pd.k==='jack'){ const ice=E.iceOf(V,R.k), nx=R.pos>0?ice[R.pos-1]:null, c=nx&&cardOf(nx.u);
     const t=!nx?`The way into ${srv} is clear.`:nx.rez?`Next is <b>${esc(c.n)}</b>, a ${FWT[c.t]} of strength ${c.str}.`:sees('A')?`Next is your <b>${esc(c.n)}</b>, ${nx.arm?'armed':'on hold'}.`:`Next is a <b>face-down firewall</b>. It wakes if it’s armed and they can pay. They have ${cr(V.A.cred)}.`;
-    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
+    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':isTable()?`${nm('B')} is at the door`:'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
   if(pd.k==='enc') return encounterHTML(R,me)+minis;
   if(pd.k==='acc') return accessHTML(R,me)+minis;
   return '';
@@ -112,17 +115,17 @@ function encounterHTML(R,me){
     if(best) while(m && E.breakCost(V,best.bu,I.u,popc(m))>V.B.cred) m&=m-1;               // can't afford it all: start with what you can
     ui.brk={fu:I.u,v:V.v,u:best?best.bu:null,m:best?m:0}; }
   const b=ui.brk, n=popc(b.m), cost=b.u!=null&&n?E.breakCost(V,b.u,I.u,n):0, left=f.subs.filter((s,i)=>!(b.m&(1<<i)));
-  const next=!left.length?'You slip past untouched.':`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s).toLowerCase()).join(', ')}</span>.`;
+  const T=isTable(), next=!left.length?(T?`${nm('B')} slips past untouched.`:'You slip past untouched.'):`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s)).map(t=>t[0].toLowerCase()+t.slice(1)).join(', ')}</span>.`;
   let h=head;
-  if(!opts.length) h+=`<p class="pp">Nothing in your rig breaks a ${FWT[f.t]}. ${next}</p>`;
+  if(!opts.length) h+=`<p class="pp">Nothing in ${T?'the':'your'} rig breaks a ${FWT[f.t]}. ${next}</p>`;
   else { h+=`<p class="pp">Tap a line on the firewall to cut it or leave it. ${next}</p>`;
     if(opts.length>1) h+=`<div class="brks">${opts.map(o=>{ const c=cardOf(o.bu); return `<button class="brk ${b.u===o.bu?'on':''}" data-act="bpick" data-u="${o.bu}"><span class="th a-${c.id}"></span><span>${esc(c.n)}<small>${cr(o.cost)} for all</small></span></button>`; }).join('')}</div>`; }
-  return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=V.B.cred?'':'disabled'}>${n===f.subs.length?'Cut through':n?`Cut ${n} of ${f.subs.length}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>V.B.cred?`${cr(cost)}, you have ${V.B.cred}`:`${cost} of your ${cr(V.B.cred)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${opts.length?'':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
+  return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=V.B.cred?'':'disabled'}>${n===f.subs.length?'Cut through':n?`Cut ${n} of ${f.subs.length}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>V.B.cred?`${cr(cost)}, ${T?nm('B')+' has':'you have'} ${V.B.cred}`:`${cost} of ${T?'':'your '}${cr(V.B.cred)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${opts.length?'':'danger'}" data-act="do" data-a="fire">Let it fire</button></div>`;
 }
 function accessHTML(R,me){
   const u=R.acc[R.ai], c=cardOf(u), from=E.where(V,u), L=leg();
   const where=from==='R'?'Top of Research':from==='H'?'From the Boardroom':from==='X'?'In the Archive':'In '+E.srvName(V,R.k);
-  const note=c.k==='project'?`Worth ${E.plural(c.pts,'point')}. It’s yours.`:c.k==='asset'?(from==='X'?'Already in the trash.':c.d):c.k==='fw'?'Just a firewall. It can’t hurt you here.':'Good to know. Nothing to take.';
+  const note=c.k==='project'?`Worth ${E.plural(c.pts,'point')}. ${isTable()?`It goes to ${nm('B')}.`:'It’s yours.'}`:c.k==='asset'?(from==='X'?'Already in the trash.':c.d):c.k==='fw'?isTable()?'Just a firewall. It does nothing here.':'Just a firewall. It can’t hurt you here.':'Good to know. Nothing to take.';
   let b=''; if(me){ if(c.k==='project') b=`<button class="btn gh" data-act="do" data-a="take">Steal it<small>+${E.plural(c.pts,'point')}</small></button>`;
     else { const can=L.some(a=>a.t==='trash'); if(c.k==='asset'&&from!=='X') b+=`<button class="btn danger" data-act="do" data-a="trash" ${can?'':'disabled'}>Trash it<small>${cr(c.trash)}</small></button>`; b+=`<button class="btn" data-act="do" data-a="leave">Leave it</button>`; } }
   return `<div class="pt k-${kk(c)}">${esc(c.n)}<small>${where}${R.acc.length>1?`, card ${R.ai+1} of ${R.acc.length}`:''}</small></div><p class="pp">${note}</p><div class="bs">${b}</div>`;
@@ -141,10 +144,10 @@ function drawPins(){
     h+=lane('R','R','Research',E.plural(V.A.deck.length,'card'))+lane('H','H','Boardroom',E.plural(V.A.hand.length,'card'))+lane('X','X','Archive',V.A.arch.length?E.plural(V.A.arch.length,'card'):'empty');
     V.sites.forEach((s,i)=>{ const r=s.root; h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):'face-down'); });
     if(T&&T.N) h+=lane('N','n','New site','&nbsp;');
-    for(const k of E.servers(V)){ for(const I of E.iceOf(V,k)){ const c=cardOf(I.u), s=I.rez||syn;
-        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" data-u="${I.u}" data-gate="${I.u}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
+    for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
+        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
       const st=E.site(V,k), r=st&&st.root; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
-        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" data-u="${r.u}" data-root="${r.u}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:''}</b>`:''}</button>`; } }
+        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" ${cardAt(r,k,'r')} data-root="${pinAt(r,k,'r')}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:''}</b>`:''}</button>`; } }
   }
   if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
 }
@@ -152,8 +155,8 @@ function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
     if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
-    else if(d.gate){ const g=A.gates[d.gate]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
-    else if(d.root){ const g=A.roots[d.root]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
+    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
+    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
     else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
 }
@@ -166,9 +169,17 @@ function layoutHand(){
   us.forEach((u,i)=>{ const el=handEls.get(u); if(!el) return; const off=i-(us.length-1)/2, sp=f>=0&&i!==f&&g.step<g.cw?(i<f?-1:1)*Math.min(18,(g.cw-g.step)*.55)*(1/Math.abs(i-f)):0;
     el.classList.toggle('up',i===f); el.style.zIndex=i+1; el.style.transform=`translate(${(g.x0+i*g.step+sp).toFixed(1)}px,${(i===f?-g.hh*.14:Math.abs(off)*Math.abs(off)*.9).toFixed(1)}px) rotate(${i===f?0:(off*1.5).toFixed(2)}deg)${i===f?' scale(1.1)':''}`; });
 }
+// the table shows how many cards each player holds, what they've scored and the last moves, never a hand
+function tableStrip(){
+  const zone=w=>{ const p=V[w], n=p.hand.length; return `<div class="tz ${w}"><button class="tzh" data-act="stripinfo" data-w="${w}"><span class="bks" aria-hidden="true">${`<i class="a-back${w}"></i>`.repeat(Math.min(n,9))}</span><span>${nm(w)} holds ${E.plural(n,'card')}</span></button>
+    <div class="tzs">${p.scored.length?p.scored.map(u=>`<button data-act="card" data-u="${u}"><span class="th a-${cardOf(u).id}"></span>${esc(cardOf(u).n)}<em>${cardOf(u).pts}</em></button>`).join(''):`<span class="none">Nothing ${w==='A'?'scored':'stolen'} yet</span>`}</div></div>`; };
+  const a=V.phase==='play'?E.actor(V):null, note=!a?'':a==='A'?`${nm(a)} plays cards and wakes up face-down ones on their own device.`:`${nm(a)} plays cards from the hand on their own device.`;
+  return `<div class="tstrip">${zone('A')}<div class="tlog">${V.log.slice(-5).reverse().map(l=>`<p class="${l.w||''}">${said(l)}</p>`).join('')}</div>${zone('B')}${note?`<p class="tnote">${note}</p>`:''}</div>`;
+}
 function syncHand(){
+  if(isTable()){ if(handW!=='table'){ handW='table'; handEls.clear(); delete last.hand; } put('hand',tableStrip()); return; }
   const vs=viewSeat(), H=$('#hand'), show=sees(vs)&&!watching()||watching()&&sees(vs), mine=live()&&E.actor(V)===vs, disc=V.pend[0]&&V.pend[0].k==='disc';
-  const key=G.gid+vs; if(handW!==key){ handW=key; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
+  const key=G.gid+vs; if(handW!==key){ handW=key; delete last.hand; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
   if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden">Hidden</div>'; } return; }
   const hid=H.querySelector('.hidden'); if(hid) hid.remove();
   const us=V[vs].hand, L=mine&&!V.pend.length?E.legal(V):[], can=u=>disc||L.some(a=>a.u===u&&['install','op','event'].includes(a.t));

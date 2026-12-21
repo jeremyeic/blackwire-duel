@@ -13,7 +13,9 @@ ap = argparse.ArgumentParser(); ap.add_argument('--games', type=int, default=24)
 opt = ap.parse_args()
 src = open(os.path.join(ROOT, 'src', 'blackwire.src.html'), encoding='utf-8').read()
 engine = re.search(r'/\*@@ENGINE-BEGIN@@\*/(.*?)/\*@@ENGINE-END@@\*/', src, re.S).group(1)
-code = 'var self = this;\n' + engine + open(os.path.join(ROOT, 'src', 'ai.js'), encoding='utf-8').read()
+ai = open(os.path.join(ROOT, 'src', 'ai.js'), encoding='utf-8').read(); tail = 'return {LEVELS, choose, advise};'
+assert ai.count(tail) == 1, 'src/ai.js must end with: ' + tail
+code = 'var self = this; var AI_INNER;\n' + engine + ai.replace(tail, 'AI_INNER = {sim, copy}; ' + tail)   # the tests also look inside
 test = open(os.path.join(ROOT, 'tests', 'ai_test.js'), encoding='utf-8').read()
 def run(part):
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
