@@ -174,6 +174,19 @@ def t_onephone_full(browser):
             check('one phone: rematch starts a fresh game', sw)
     no_errors('one phone', ph); ctx.close()
 
+def t_gate(browser):
+    """The pass-the-phone screen: sheets without cards open over it, and a sheet with cards doesn't stay open under it."""
+    A = Phone(new_ctx(browser), 'gate'); A.page.goto(URL); A.click('[data-act=local]'); ui.idle(A.page, 300)
+    A.click('.gatec [data-act=players]'); A.page.fill('#rnA', 'Ana'); A.click('[data-act=rename]'); check('gate: names can be changed from it', 'Ana' in A.page.inner_text('.gatec'), A.page.inner_text('.gatec')); A.click('[data-act=gateok]')
+    def pass_with(js):
+        ui.idle(A.page); dismiss(A); n = A.moves(); A.ev("""js => { const X = window.__BW; const w = X.E.actor(X.S); X.act({t: 'end'}); while (X.E.actor(X.S) === w) X.act(X.E.legal(X.S)[0]); eval(js); }""", js); wait_moves(A, n + 1)
+        A.page.wait_for_function('() => !window.__BW.playing && document.querySelector(".gatec")', timeout=10000); time.sleep(.3)
+    pass_with("document.querySelector('#g [data-act=menu]').click()")
+    A.click('.sheet [data-act=settings]'); check('gate: a menu opened as the turn passes stays usable', A.visible('.sheet [data-act=gfx]')); A.page.keyboard.press('Escape'); A.page.keyboard.press('Escape'); A.click('[data-act=gateok]')
+    pass_with("document.querySelector('[data-act=stripinfo][data-w=B]').click()")
+    check('gate: a sheet with cards closes when the phone is passed', not A.page.locator('.sheet').count())
+    no_errors('gate', A); A.ctx.close()
+
 def t_online(browser):
     RELAY.alerts.clear()
     A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); rng = random.Random(11)
@@ -405,6 +418,43 @@ def t_seat(browser):
     check('seat: no console errors on the old phones', not errs, errs[:5])
     C.ctx.close()
 
+def t_fixes(browser):
+    """Bugs found in the old screens on 2026-12-21; the new ones must not have them."""
+    step = lambda ph, a: ph.ev('a => window.__BW.act(a)', a)
+    menu = lambda ph, *acts: ph.ev("acts => { for (const a of ['menu', ...acts]) document.querySelector(`[data-act=${a}]`).click(); }", list(acts))
+    def until(ph, js, secs=12):
+        try: ph.page.wait_for_function('() => { ' + js + ' }', timeout=secs * 1000); return True
+        except Exception: return False
+    ph = Phone(new_ctx(browser), 'F1'); ph.page.goto(URL); ph.page.fill('#myname', 'Zed')
+    ph.ev("() => { document.querySelector('[data-act=settings]').click(); document.querySelector('[data-act=talert]').click(); document.querySelector('[data-act=talert]').click(); }"); ph.page.keyboard.press('Escape')
+    check('fixes: a name being typed survives turning alerts on', ph.page.input_value('#myname') == 'Zed')
+    ph.click('[data-act=local]'); time.sleep(.3); ph.ev("() => { const X = window.__BW; document.querySelector('[data-act=gateok]').click(); while (X.S.cur === 'A') X.act(X.S.pend.length ? X.E.legal(X.S)[0] : {t: 'credit'}); document.querySelector('[data-act=menu]').click(); document.querySelector('.sheet [data-act=home]').click(); }"); time.sleep(1.5)
+    check('fixes: leaving right after a turn change is quiet', not ph.errors and ph.visible('#myname'), ph.errors); ph.ctx.close()
+    A = Phone(new_ctx(browser), 'FA'); B = Phone(new_ctx(browser), 'FB')
+    code = host_online(A, 'Ana'); join_online(B, 'Ben', code); A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000); dismiss(A); dismiss(B)
+    fw = A.ev('() => { const X = window.__BW; return X.S.A.hand.find(u => X.E.cardOf(u).k === "fw"); }')
+    if fw is not None:
+        step(A, {'t': 'install', 'u': fw, 'to': 'R'}); step(A, {'t': 'arm', 'k': 'R', 'p': '0'}); ui.idle(A.page, 200); dismiss(A)
+        A.click('[data-act=undo]'); t = A.page.locator('.sheet').inner_text(); check('fixes: taking back a hold says so, not the move before it', 'hold' in t.lower() and 'install' not in t.lower(), t[:160]); A.click('.sheet [data-act=close]')
+    wait_moves(B, A.moves()); ui.idle(B.page, 200); dismiss(B)
+    menu(B, 'rules'); B.ev("() => { document.querySelectorAll('.sheet details').forEach((d, i) => { d.open = i < 2; }); document.querySelector('.sheet').scrollTop = 120; }"); s0 = B.ev("() => document.querySelector('.sheet').scrollTop")
+    n = B.moves(); step(A, {'t': 'credit'}); wait_moves(B, n + 1); time.sleep(.8)
+    now = B.ev("() => { const s = document.querySelector('.sheet'); return s && [s.scrollTop, [...s.querySelectorAll('details')].filter(d => d.open).length]; }")
+    check('fixes: the rules stay where they were when the other player moves', now == [s0, 2] and s0 > 0, (now, s0)); B.page.keyboard.press('Escape')
+    menu(A, 'onephone'); ok = until(B, 'return window.__BW.G.oneSeat === "A"'); menu(A, 'twophones'); ok = ok and until(B, 'return !window.__BW.G.oneSeat')
+    B.page.reload(); until(B, 'return window.__BW.G && window.__BW.NET.status === "online"'); time.sleep(1)
+    check('fixes: reopening shows no old "Watching live" notice', ok and 'Watching live' not in B.page.inner_text('#layer'), B.page.inner_text('#layer')[:120])
+    if not LIVE:                                       # both tap New game at the same moment
+        for p in (A, B): dismiss(p); menu(p, 'askrematch')
+        RELAY.lag = .6
+        for p in (A, B): p.ev("() => { document.querySelector('[data-act=confirmok]').click(); }")
+        RELAY.lag = 0; same = False; t0 = time.time(); g = None
+        while not same and time.time() - t0 < 20:
+            g = [p.ev('() => { const G = window.__BW.G; return [G.gid, G.mySeat, !!(G.joined || G.role === "join")]; }') for p in (A, B)]
+            same = g[0][0] == g[1][0] != code and {g[0][1], g[1][1]} == {'A', 'B'} and g[0][2] and g[1][2]; time.sleep(.2)
+        check('fixes: two rematches at the same moment become one game', same, g)
+    no_errors('fixes', A, B); A.ctx.close(); B.ctx.close()
+
 def t_reopen(pw):
     d = tempfile.mkdtemp(prefix='bw-persist-'); rng = random.Random(9)
     ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, service_workers='block', args=GPU)
@@ -495,8 +545,8 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     no_errors('sound host', A); A.ctx.close(); shutil.rmtree(tmp, ignore_errors=True)
     return ok
 
-TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
-         ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('table', lambda pw, b: t_table(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
+TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('gate', lambda pw, b: t_gate(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
+         ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('fixes', lambda pw, b: t_fixes(b)), ('table', lambda pw, b: t_table(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
          ('sound', lambda pw, b: t_sound(pw) or t_sound(pw, 'GGWAVE_PROTOCOL_AUDIBLE_FAST'))]
 if __name__ == '__main__':
   with sync_playwright() as pw:

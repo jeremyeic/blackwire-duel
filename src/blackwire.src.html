@@ -1242,6 +1242,18 @@ const SYNC = (() => {
     if (best) heard(g, 'o', best);
   }
 
+  // Two players may tap "Rematch" at the same moment and each start a new game. The first invite in the old game's log
+  // counts: a device whose own invite came second joins the other game. take(line) gets that invite.
+  async function rematch(oldGid, gid, take){
+    for (const ms of [1200, 3000]){
+      await new Promise(r => setTimeout(r, ms));
+      const g = o.games()[gid]; if (!g || g !== cur() || g.moves.length) return;
+      const h = await NET.history(oldGid), since = now() / 1000 - 120;
+      const first = (h || []).filter(x => x.time > since).flatMap(x => x.lines).find(l => /^[NL][0-9a-z]{5}/.test(l) && l.slice(1, 6) !== oldGid);
+      if (first && first.slice(1, 6) !== gid && cur() === g && !g.moves.length) return take(first);
+    }
+  }
+
   // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
   function banner(bar){
     const g = cur(); if (!g || !two(g)) return '';
@@ -1279,7 +1291,7 @@ const SYNC = (() => {
     // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
     // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
     setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
-    line, move, go, banner, modeRow, tick, ver, mode,
+    line, move, go, rematch, banner, modeRow, tick, ver, mode,
     // the game's setup changed (options learnt from the host's invite): work the states out again
     reset(g){ rec(g).st = null; },
     settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,

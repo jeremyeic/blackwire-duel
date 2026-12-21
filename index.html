@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261221-1503-19de3777">
+<meta name="build" content="20261221-1537-50fe7a02">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -277,7 +277,7 @@ details>*:last-child{margin-bottom:12px}
 .insp .where{color:var(--dim);font-size:15px;text-align:center}
 
 /* ---------- hand-over cover, end of game, toasts ---------- */
-.gatec{position:fixed;inset:0;z-index:45;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 20px);text-align:center;overflow-y:auto}
+.gatec{position:fixed;inset:0;z-index:41;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 20px);text-align:center;overflow-y:auto}
 .gatec .bk{width:150px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;flex:none;box-shadow:0 0 60px -10px var(--me)}
 .gatec h2{font:700 32px/1.05 var(--cond)}
 .gatec .btn{flex:none;width:100%;max-width:340px;min-height:56px}
@@ -1621,6 +1621,18 @@ const SYNC = (() => {
     if (best) heard(g, 'o', best);
   }
 
+  // Two players may tap "Rematch" at the same moment and each start a new game. The first invite in the old game's log
+  // counts: a device whose own invite came second joins the other game. take(line) gets that invite.
+  async function rematch(oldGid, gid, take){
+    for (const ms of [1200, 3000]){
+      await new Promise(r => setTimeout(r, ms));
+      const g = o.games()[gid]; if (!g || g !== cur() || g.moves.length) return;
+      const h = await NET.history(oldGid), since = now() / 1000 - 120;
+      const first = (h || []).filter(x => x.time > since).flatMap(x => x.lines).find(l => /^[NL][0-9a-z]{5}/.test(l) && l.slice(1, 6) !== oldGid);
+      if (first && first.slice(1, 6) !== gid && cur() === g && !g.moves.length) return take(first);
+    }
+  }
+
   // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
   function banner(bar){
     const g = cur(); if (!g || !two(g)) return '';
@@ -1658,7 +1670,7 @@ const SYNC = (() => {
     // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
     // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
     setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
-    line, move, go, banner, modeRow, tick, ver, mode,
+    line, move, go, rematch, banner, modeRow, tick, ver, mode,
     // the game's setup changed (options learnt from the host's invite): work the states out again
     reset(g){ rec(g).st = null; },
     settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,
@@ -4605,12 +4617,13 @@ function homeHTML(){
 }
 // ---------- layers over the table ----------
 let layK='';
+const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
     else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
-    else if(ui.gate && V===S) base=gateHTML();
+    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet; if(s && !s.ref && !OVERGATE.includes(s.k)) ui.sheet=null; }
   }
   put('lbase',base);
   const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??''):'';
@@ -5255,23 +5268,17 @@ function rematch(swap){
   const n=net?P.msgN(g):null; if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
   openGame(g.gid);
   if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
-  if(net && old.net.internet) [2500,8000].forEach(ms=>setTimeout(()=>oneRematch(old.gid,g.gid),ms));
-}
-// Both players tapped Play again at the same moment: two new games, and nobody is left on the old one to see an invite.
-// The one whose invite came first in the old game's log stays; the other player joins it.
-async function oneRematch(oldGid, gid){
-  const alone=()=>G && G.gid===gid && games[gid]===G && !G.joined && !G.moves.length; if(!alone()) return;
-  const hist=await NET.history(oldGid); if(!hist || !alone()) return;
-  const all=[]; hist.forEach(r=>r.lines.forEach(t=>{ const m=P.parse(t); if(m && m.type==='N' && m.gid!==oldGid) all.push({m,time:r.time}); }));
-  const k=all.findIndex(x=>x.m.gid===gid), first=k<0?null:all.slice(0,k).find(x=>x.time>all[k].time-60 && !games[x.m.gid]);
-  if(!first) return;
-  const net=Object.assign({},G.net), near=NEAR.has(gid); delete games[gid];
-  if(near) NEAR.mark(first.m.gid);
-  const g=games[first.m.gid]=makeGame({gid:first.m.gid,role:'join',net}); applyN(g,first.m); openGame(g.gid);
-  toast('Same idea',`${esc(first.m.name)} started a new game at the same moment, so you’re both in that one.`);
+  // Both players may tap Play again at the same moment: the first invite in the old game's log counts, for both.
+  if(net && old.net.internet) SYNC.rematch(old.gid,g.gid,line=>{
+    const m=P.parse(line); if(!m || g.joined) return;
+    delete games[g.gid]; if(NEAR.has(old.gid)) NEAR.mark(m.gid);
+    if(!games[m.gid]) applyN(games[m.gid]=makeGame({gid:m.gid,role:'join',net:Object.assign({},old.net)}),m);
+    openGame(m.gid); toast('Same idea',`${esc(m.name)} started a new game at the same moment, so you’re both in that one.`);
+  });
 }
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); DO.joingo(); return; }
+  if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat'){ closeSheet(); return; }
   if(ev.target.closest&&ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey) return;
   if(ev.key==='Escape'){ if(ui.sheet && ui.sheet.k!=='seat') closeSheet(); else if(ui.place) unplace(); else if(playing) flush(); }
 });

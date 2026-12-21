@@ -23,12 +23,13 @@ function homeHTML(){
 }
 // ---------- layers over the table ----------
 let layK='';
+const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
     else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
-    else if(ui.gate && V===S) base=gateHTML();
+    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet; if(s && !s.ref && !OVERGATE.includes(s.k)) ui.sheet=null; }
   }
   put('lbase',base);
   const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??''):'';

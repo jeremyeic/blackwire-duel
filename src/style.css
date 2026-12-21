@@ -256,7 +256,7 @@ details>*:last-child{margin-bottom:12px}
 .insp .where{color:var(--dim);font-size:15px;text-align:center}
 
 /* ---------- hand-over cover, end of game, toasts ---------- */
-.gatec{position:fixed;inset:0;z-index:45;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 20px);text-align:center;overflow-y:auto}
+.gatec{position:fixed;inset:0;z-index:41;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 20px);text-align:center;overflow-y:auto}
 .gatec .bk{width:150px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;flex:none;box-shadow:0 0 60px -10px var(--me)}
 .gatec h2{font:700 32px/1.05 var(--cond)}
 .gatec .btn{flex:none;width:100%;max-width:340px;min-height:56px}

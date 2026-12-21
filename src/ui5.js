@@ -383,23 +383,17 @@ function rematch(swap){
   const n=net?P.msgN(g):null; if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
   openGame(g.gid);
   if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
-  if(net && old.net.internet) [2500,8000].forEach(ms=>setTimeout(()=>oneRematch(old.gid,g.gid),ms));
-}
-// Both players tapped Play again at the same moment: two new games, and nobody is left on the old one to see an invite.
-// The one whose invite came first in the old game's log stays; the other player joins it.
-async function oneRematch(oldGid, gid){
-  const alone=()=>G && G.gid===gid && games[gid]===G && !G.joined && !G.moves.length; if(!alone()) return;
-  const hist=await NET.history(oldGid); if(!hist || !alone()) return;
-  const all=[]; hist.forEach(r=>r.lines.forEach(t=>{ const m=P.parse(t); if(m && m.type==='N' && m.gid!==oldGid) all.push({m,time:r.time}); }));
-  const k=all.findIndex(x=>x.m.gid===gid), first=k<0?null:all.slice(0,k).find(x=>x.time>all[k].time-60 && !games[x.m.gid]);
-  if(!first) return;
-  const net=Object.assign({},G.net), near=NEAR.has(gid); delete games[gid];
-  if(near) NEAR.mark(first.m.gid);
-  const g=games[first.m.gid]=makeGame({gid:first.m.gid,role:'join',net}); applyN(g,first.m); openGame(g.gid);
-  toast('Same idea',`${esc(first.m.name)} started a new game at the same moment, so you’re both in that one.`);
+  // Both players may tap Play again at the same moment: the first invite in the old game's log counts, for both.
+  if(net && old.net.internet) SYNC.rematch(old.gid,g.gid,line=>{
+    const m=P.parse(line); if(!m || g.joined) return;
+    delete games[g.gid]; if(NEAR.has(old.gid)) NEAR.mark(m.gid);
+    if(!games[m.gid]) applyN(games[m.gid]=makeGame({gid:m.gid,role:'join',net:Object.assign({},old.net)}),m);
+    openGame(m.gid); toast('Same idea',`${esc(m.name)} started a new game at the same moment, so you’re both in that one.`);
+  });
 }
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); DO.joingo(); return; }
+  if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat'){ closeSheet(); return; }
   if(ev.target.closest&&ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey) return;
   if(ev.key==='Escape'){ if(ui.sheet && ui.sheet.k!=='seat') closeSheet(); else if(ui.place) unplace(); else if(playing) flush(); }
 });

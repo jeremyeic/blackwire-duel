@@ -16,6 +16,7 @@ and a run flies you down it. Drag cards onto the board and pull the wire from *R
 - **Against the computer:** three levels, as either side. It only knows what a player in its seat would know.
 - **One phone:** pass and play, with a pass-the-phone screen that hides each side's cards.
 - **Two phones online:** one phone taps *Host online* and shares the 5-character code; the other taps *Join online*.
+- **A spare device as the table:** *Use this device as the table* shows the city to both players without hands or face-down cards, and the player to move can play on it.
   Moves travel through the game relay, a small Cloudflare Worker (`relay/` in the Games folder). No accounts.
 - **Two phones by sound:** *By sound* on the home screen. Moves are sent as short chirps from speaker to
   microphone using [ggwave](https://github.com/ggerganov/ggwave). No internet needed. Ultrasonic by default (near-silent); audible modes if ultrasonic misses.
@@ -53,4 +54,4 @@ disagree, tap *Resend everything* in the Connection menu.
 Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.py` (the computer player) and
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
 
-Build: 20261221-1503-19de3777
+Build: 20261221-1537-50fe7a02
