@@ -58,7 +58,7 @@ function overHTML(){
 }
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
-  if(s.k==='card') return inspHTML(s.u);
+  if(s.k==='card') return inspHTML(s.u,s.ref);
   const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:rulesHTML,lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
@@ -79,8 +79,9 @@ function locate(u){
 const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="${act}" ${x} ${ok?'':'disabled'}>${t}${s?`<small>${s}</small>`:''}</button>`;
 function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
 function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
-function inspHTML(u){
-  const c=cardOf(u), loc=locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, hidden=loc.z==='hand'&&!sees(loc.w)||inPlay&&!o.rez&&!sees('A');
+// ref: a card from the rules, not the copy that's in this game
+function inspHTML(u,ref){
+  const c=cardOf(u), loc=ref?{z:'none'}:locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, hidden=loc.z==='hand'&&!sees(loc.w)||inPlay&&!o.rez&&!sees('A');
   let more='', b='', where='', big;
   if(hidden){ big=`<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>`;
     if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When you reach it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, you walk past.</div>`; }
@@ -189,7 +190,7 @@ function upgradeSheet(){
 }
 // ----- rules
 function rulesHTML(){
-  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u)).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
+  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u,{act:'cardref'})).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
   return `<h2>How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. Each has its own 30-card deck.</p>
   <details open><summary>Winning</summary>${ul(['First to <b>7 points</b>. The Syndicate scores projects, the Ghost steals them.','The Syndicate also wins if the Ghost takes more damage than they have cards in hand.','The Ghost also wins if the Syndicate has to draw from an empty Research.'])}</details>
   <details><summary>The Syndicate’s turn</summary>${ul(['A free card, then <b>3 actions</b>.','An action can be: 1 credit, draw a card, install a card, play an operation, or advance a card (1 credit more).','Projects and assets go in <b>sites</b>, face-down, one per site, up to 5 sites.','<b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there.','Activating an asset or firewall costs credits but no action.','A project scores the moment it has all its advances.'])}</details>

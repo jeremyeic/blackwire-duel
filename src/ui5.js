@@ -288,7 +288,7 @@ async function soundStartOrWarn(){ SFX.hold(true); const ok=await SND.start(); i
 const soundStop=()=>{ SND.stop(); SFX.hold(false); };
 function joinCode(code,near){ if(near) NEAR.mark(code); if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true; openGame(code); }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:+d.u,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), cardref:d=>openSheet({k:'card',u:+d.u,ref:1,back:ui.sheet}), card:d=>openSheet({k:'card',u:+d.u,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
