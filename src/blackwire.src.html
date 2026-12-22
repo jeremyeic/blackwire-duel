@@ -207,7 +207,7 @@ function approach(S){
     if(R.bypass){ R.bypass=0; log(S,'B',`bypasses ${c.n} (Blitz Run).`); S.fx.push({k:'bypass',u:I.u}); passIce(S); return; }
     S.pend.push({k:'enc',who:'B'}); return;
   }
-  log(S,'B',`slips past a dormant firewall${!I.arm?'':' (the Syndicate couldn’t afford to activate it)'}.`);
+  log(S,'B','slips past a sleeping firewall.'); if(I.arm) Object.assign(S.log[S.log.length-1],{x:`slips past ${c.n}. There weren’t enough credits to wake it.`,xs:'A'});      // whether it was armed stays the Syndicate’s secret
   passIce(S);
 }
 function passIce(S){ S.run.pos--; S.pend.push({k:'jack',who:'B'}); }

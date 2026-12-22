@@ -117,7 +117,7 @@ function takeCard(to){          // the card being looked at flies to the score, 
 }
 async function playCard(u,local,w){          // an operation or event shows its face for a moment
   const c=cardOf(u); snd(c.s==='A'?'play_a':'play_b'); hap('medium');
-  if(!RM){ const n=document.createElement('div'); n.style.cssText='position:absolute;left:50%;top:44%;width:200px;margin:-140px 0 0 -100px'; n.innerHTML=bigCard(u,true); $('#fx').appendChild(n); const up=viewSeat()===c.s?120:-160;
+  if(!RM){ const n=document.createElement('div'); n.className='flyb'; n.style.cssText='position:absolute;left:50%;top:44%;width:200px;margin:-140px 0 0 -100px'; n.innerHTML=bigCard(u,true); $('#fx').appendChild(n); const up=viewSeat()===c.s?120:-160;
     n.animate([{transform:`translateY(${up}px) scale(.5)`,opacity:0},{transform:'none',opacity:1,offset:.22},{transform:'none',opacity:1,offset:.7},{transform:'scale(1.25)',opacity:0,filter:'brightness(2.2)'}],{duration:(local?620:1250)*pace(),easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>n.remove(); setTimeout(()=>n.remove(),2000); }
   await w(local?330:900);
 }
@@ -172,7 +172,7 @@ function setState(N,local,from){
   ui.sure=-1; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); syncWorld(V,true); settle(); }
+function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
   const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
