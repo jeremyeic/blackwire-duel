@@ -1,5 +1,5 @@
 // ===== The full guide under the short rules, and the page about one card that opens when you tap its name or its picture there.
-// All of it is written for this game: what it says has to match the two rules engines, and tests/guide_test.js checks the sums.
+// All of it is written for this game: what it says has to match the two rules engines, and tests/rules.py checks the sums.
 // In the texts {id} is a card you can tap, {id|other words} the same with other words on it. An id that doesn't exist throws. =====
 
 // the rules follow the game on the table; on the home screen, the cards chosen for the next one

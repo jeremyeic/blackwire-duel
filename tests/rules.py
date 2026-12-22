@@ -16,7 +16,7 @@ SIZES = {'phone': (390, 844), 'se': (375, 667), 'mini': (320, 568), 'sideways': 
 def page(b, set=None, size='phone'):
     w, h = SIZES[size]; c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg = c.new_page(); pg.errs = []; pg.set_default_timeout(8000)
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    pg.add_init_script("if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify(%s))" % ('{gfx:1,coach:false,fast:true}' if set is None else "{gfx:1,coach:false,fast:true,gw:true,exp:'%s'}" % set))
+    pg.add_init_script("if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify(%s))" % ('{gfx:1,coach:false,fast:true,gw:false}' if set is None else "{gfx:1,coach:false,fast:true,gw:true,exp:'%s'}" % set))
     pg.goto(URL); pg.wait_for_function('() => window.__BW && document.querySelector("[data-act=rules]")'); return pg
 def rules(pg, by='#home [data-act=rules]'): pg.click(by); pg.wait_for_selector('.sheet #r-guide', state='attached'); pg.wait_for_timeout(320)
 OPEN = "() => document.querySelectorAll('.sheet details').forEach(d => { d.open = true; })"

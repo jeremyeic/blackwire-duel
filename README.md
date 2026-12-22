@@ -69,4 +69,4 @@ Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.p
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
 For the System Gateway cards: `tests/run_gateway.py` (random games, and every card against its rules), `tests/run_ai2.py` and `tests/e2e_gateway.py`.
 
-Build: 20261222-1303-878bfc5d
+Build: 20261222-1307-c4e62cff

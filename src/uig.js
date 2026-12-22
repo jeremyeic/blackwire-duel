@@ -2,11 +2,11 @@
 // moves only these cards have, how all of it is acted out, and the rules. Games with the first deck don't come through here. =====
 
 // ---------- which cards: the starter decks, and three expansions to switch on or off ----------
-const EXP=[['b','Booster packs','The 10 cards for each side that come with the starter decks'],['m','The rest of the set','Every other System Gateway card, shuffled into both decks'],['c','Characters','Each player picks who they are, and gets that power']];
+const EXP=[['b','Booster packs','10 more cards for each side. They bring in tags and viruses, so leave them off for a first game'],['m','The rest of the set','Every other System Gateway card, shuffled into both decks'],['c','Characters','Each player picks who they are, and gets that power']];
 const setNow = () => prefs.gw?SG.cleanSet('s'+(prefs.exp||'')):null;                  // for the next game; null: Blackwire's own decks
 const andList = a => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const setWords = set => !set?'Blackwire decks':'System Gateway'+(set==='s'?', starter decks':', with '+andList([['b','boosters'],['m','the rest of the set'],['c','characters']].filter(x=>set.includes(x[0])).map(x=>x[1])));
-const cardsPanel = set => `<div class="seg" role="group" aria-label="Which cards">${[['','Blackwire'],['1','System Gateway']].map(([k,t])=>`<button data-act="cardset" data-k="${k}" class="${!!set===!!k?'on':''}" aria-pressed="${!!set===!!k}">${t}</button>`).join('')}</div>
+const cardsPanel = set => `<div class="seg" role="group" aria-label="Which cards">${[['1','System Gateway'],['','Blackwire']].map(([k,t])=>`<button data-act="cardset" data-k="${k}" class="${!!set===!!k?'on':''}" aria-pressed="${!!set===!!k}">${t}</button>`).join('')}</div>
   ${set?EXP.map(([k,t,s])=>`<div class="set"><span>${t}<small>${s}</small></span><button class="sw ${set.includes(k)?'on':''}" data-act="cardexp" data-k="${k}" role="switch" aria-checked="${set.includes(k)}" aria-label="${t}"></button></div>`).join(''):''}
   <p class="dimt" style="margin:10px 0 0">${set?`${SG.deckOf(set,'A').length} cards for the Syndicate and ${SG.deckOf(set,'B').length} for the Ghost. First to ${SG.winAt({set})} points.`:'30 cards each. First to 7 points.'}</p>`;
 const cardsSheet = () => `<h2>Cards</h2>${cardsPanel(setNow())}<div class="stack two"><button class="btn" data-act="rules">See the cards</button><button class="btn main" data-act="close">Done</button></div>`;

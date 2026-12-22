@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261222-1303-878bfc5d">
+<meta name="build" content="20261222-1307-c4e62cff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -6608,7 +6608,7 @@ const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('blackwire.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
             set(k,v){ try{ localStorage.setItem('blackwire.'+k, JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({coach:true, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1}, LS.get('prefs',{}));
+const prefs = Object.assign({coach:true, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1, gw:true, exp:'b'}, (p=>p.gw&&p.exp==null?Object.assign({},p,{exp:''}):p)(LS.get('prefs',{})||{}));      // gw, exp: the cards of the next game. System Gateway with its boosters, unless you chose otherwise
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
 function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }
@@ -7551,11 +7551,11 @@ document.addEventListener('contextmenu',e=>{ if(e.target.closest('#g,#pins')) e.
 // moves only these cards have, how all of it is acted out, and the rules. Games with the first deck don't come through here. =====
 
 // ---------- which cards: the starter decks, and three expansions to switch on or off ----------
-const EXP=[['b','Booster packs','The 10 cards for each side that come with the starter decks'],['m','The rest of the set','Every other System Gateway card, shuffled into both decks'],['c','Characters','Each player picks who they are, and gets that power']];
+const EXP=[['b','Booster packs','10 more cards for each side. They bring in tags and viruses, so leave them off for a first game'],['m','The rest of the set','Every other System Gateway card, shuffled into both decks'],['c','Characters','Each player picks who they are, and gets that power']];
 const setNow = () => prefs.gw?SG.cleanSet('s'+(prefs.exp||'')):null;                  // for the next game; null: Blackwire's own decks
 const andList = a => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const setWords = set => !set?'Blackwire decks':'System Gateway'+(set==='s'?', starter decks':', with '+andList([['b','boosters'],['m','the rest of the set'],['c','characters']].filter(x=>set.includes(x[0])).map(x=>x[1])));
-const cardsPanel = set => `<div class="seg" role="group" aria-label="Which cards">${[['','Blackwire'],['1','System Gateway']].map(([k,t])=>`<button data-act="cardset" data-k="${k}" class="${!!set===!!k?'on':''}" aria-pressed="${!!set===!!k}">${t}</button>`).join('')}</div>
+const cardsPanel = set => `<div class="seg" role="group" aria-label="Which cards">${[['1','System Gateway'],['','Blackwire']].map(([k,t])=>`<button data-act="cardset" data-k="${k}" class="${!!set===!!k?'on':''}" aria-pressed="${!!set===!!k}">${t}</button>`).join('')}</div>
   ${set?EXP.map(([k,t,s])=>`<div class="set"><span>${t}<small>${s}</small></span><button class="sw ${set.includes(k)?'on':''}" data-act="cardexp" data-k="${k}" role="switch" aria-checked="${set.includes(k)}" aria-label="${t}"></button></div>`).join(''):''}
   <p class="dimt" style="margin:10px 0 0">${set?`${SG.deckOf(set,'A').length} cards for the Syndicate and ${SG.deckOf(set,'B').length} for the Ghost. First to ${SG.winAt({set})} points.`:'30 cards each. First to 7 points.'}</p>`;
 const cardsSheet = () => `<h2>Cards</h2>${cardsPanel(setNow())}<div class="stack two"><button class="btn" data-act="rules">See the cards</button><button class="btn main" data-act="close">Done</button></div>`;
@@ -7811,7 +7811,7 @@ const DOG={
   douseon:d=>act({t:'use',u:+d.u,k:d.k}), one:d=>{ const s=ui.sheet, x=s&&s.list&&s.list[+d.i]; closeSheet(true); if(x) act(x.a); }, askpurge:()=>{ ui.pending=()=>act({t:'purge'}); openSheet({k:'confirm',title:'Clear every virus?',text:`This takes 3 actions. All ${V.B.rig.reduce((n,x)=>n+x.vir,0)} virus counters go; the programs stay.`,ok:'Spend 3 actions',live:1}); }};
 
 // ===== The full guide under the short rules, and the page about one card that opens when you tap its name or its picture there.
-// All of it is written for this game: what it says has to match the two rules engines, and tests/guide_test.js checks the sums.
+// All of it is written for this game: what it says has to match the two rules engines, and tests/rules.py checks the sums.
 // In the texts {id} is a card you can tap, {id|other words} the same with other words on it. An id that doesn't exist throws. =====
 
 // the rules follow the game on the table; on the home screen, the cards chosen for the next one
