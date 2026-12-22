@@ -506,7 +506,7 @@ function shown(S,N){
   if(N.rng!==S.rng) return 'luck';
   if(R&&N.pend[0]&&N.pend[0].k==='jack'){ const I=E.iceOf(N,R.k)[R.pos]; if(I&&!I.rez) return 'asleep'; }      // walked past one: so it was on hold, or they couldn't pay
   if(by==='B'){ const down=spotsOf(S).filter(x=>!x.rez).map(x=>x.u); if(spotsOf(N).some(x=>x.rez&&down.includes(x.u))) return 'card'; }      // one woke up: even if they knew the card, now they know it was armed
-  if(R&&R.st==='in'&&!(Q&&Q.st==='in')&&E.upsOf(N,R.k).some(x=>!x.rez)) return 'asleep';          // at the door: an upgrade there didn't wake up either
+  if(N.slept) return 'asleep';          // at the door: an upgrade there didn't wake up, even if another one ended the run
   for(const w of ['A','B']){ const was=faces(S,w), own=w===by?null:faces(S,by); for(const u of faces(N,w)) if(!was.has(u)&&!(own&&own.has(u)&&E.cardOf(u).s===by)) return 'card'; }
   return '';
 }

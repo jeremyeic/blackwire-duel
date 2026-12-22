@@ -304,7 +304,7 @@ function stage(S){
     case 'enc2': R.st='subs'; ask(S,'enc','B',{r:1}); return;
     case 'subs': { const I=ice[R.pos-1], c=cardOf(I.u); if(R.fi>=c.subs.length){ S.q||fx(S,{k:'pass',p:R.pos-1,u:I.u}); R.pos--; R.weak=0; R.cut=0; R.st='mv'; return; } const i=R.fi++; if(!(R.cut&(1<<i))) sub(S,I,c,i); return; }
     case 'mv': R.st='app'; ask(S,'jack','B',{r:1}); return;
-    case 'door': { R.st='in'; const ups=upsOf(S,R.k); S.q||fx(S,{k:'door'}); for(const x of ups) if(!x.rez&&x.arm&&UID[x.u]!=='mala') wake(S,x,R.k);
+    case 'door': { R.st='in'; const ups=upsOf(S,R.k); S.q||fx(S,{k:'door'}); for(const x of ups) if(!x.rez&&x.arm&&UID[x.u]!=='mala') wake(S,x,R.k); if(ups.some(x=>!x.rez)) S.slept=true;
       const on=id=>ups.some(x=>x.rez&&UID[x.u]===id); if(on('manegarm')) ask(S,'mane','B',{r:1}); if(on('void')&&S.A.cred>=2&&S.A.hand.length>=2) ask(S,'void','A',{r:1}); if(on('amaze')) R.amz=true; return; }
     case 'in': inside(S); return;
     case 'acc': { lineUp(S); if(R.ai>=R.acc.length){ endRun(S,true); return; } const u=R.acc[R.ai], c=cardOf(u), l=loc(S,u), hush=l.z==='deck'; R.seen++; know(S,u,hush);
@@ -445,7 +445,7 @@ function resolve(S,pd,o){
 }
 function favorHand(S,u){ drop(S.B.deck,u); S.B.hand.push(u); shuffle(S.B.deck,S); know(S,u); }
 // Questions whose answers lie open on the table. Any other question for the player who isn't moving says something about what they hold,
-// whether it comes up or is skipped: S.asked remembers that, so the move that led to it stays (P.shown). It isn't part of what the two devices compare.
+// whether it comes up or is skipped: S.asked remembers that, so the move that led to it stays (P.shown); S.slept does the same for an upgrade that stayed asleep at the door. They aren't part of what the two devices compare.
 const OPENQ={who:1,mull:1,trail:1,tagpay:1,bal:1,ant:1};
 // carry on until somebody has to decide something
 function flow(S){ let g=0;
@@ -514,7 +514,7 @@ const key = a => [a.t,a.u,a.to,a.k,a.s,a.p,a.m,a.i,a.x].join();
 
 // ---------- one move
 function exec(S,a){
-  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; S.asked=false; const R=S.run;
+  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; S.asked=S.slept=false; const R=S.run;
   switch(a.t){
     case 'credit': S.clicks--; gain(S,w,1); S.q||log(S,w,'takes 1 credit.'); break;
     case 'draw': { S.clicks--; const n=w==='B'&&!S.flags.dr&&has(S,'plastic')?2:1; if(w==='B') S.flags.dr=true; const d=draw(S,w,n); S.q||S.winner||log(S,w,d>1?`draws ${d} cards (Verbal Plasticity).`:'draws a card.'); break; }
