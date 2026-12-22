@@ -35,7 +35,7 @@ URL = LIVE or 'http://127.0.0.1:%d/' % SITE_PORT
 INIT = """(() => { const R='http://127.0.0.1:%d'; window.__RELAY=R;
   const of=window.fetch; window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);
   window.__hide=h=>{ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'}); Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!h}); document.dispatchEvent(new Event('visibilitychange')); };
-  window.__flashes=0; try{ if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify({fast:true,gfx:1})); }catch(e){} const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('ban')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
+  window.__flashes=0; try{ if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify({fast:true,gfx:1,gw:false})); }catch(e){} const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('ban')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.documentElement) watch(); else document.addEventListener('readystatechange', watch, {once:true});
 })();""" % RELAY_PORT
 if LIVE: INIT = INIT.replace(" window.__RELAY=R;", "").replace("window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);", "")
@@ -191,7 +191,10 @@ def t_aim(browser):
     """A card dropped where a server stood when it was picked up goes to that server: the city must not slide away under it."""
     lanes = "() => Object.fromEntries(Object.entries(window.__BW.WORLD.anchors().lanes).map(([k, L]) => [k, [L.x, L.bottom - (L.bottom - L.y) * .5]]))"
     for size in ({'width': 393, 'height': 852}, {'width': 440, 'height': 796}, {'width': 1180, 'height': 820}):
-        A = Phone(new_ctx(browser), 'aim'); p = A.page; p.set_viewport_size(size); p.goto(URL); A.click('[data-act=local]'); time.sleep(.3); dismiss(A); ui.idle(p, 900); bad = []
+        A = Phone(new_ctx(browser), 'aim'); p = A.page; p.set_viewport_size(size); bad = []
+        for _ in range(12):                                    # deal again until there is a firewall in the opening hand to drag
+            p.goto(URL); A.ev("() => { localStorage.removeItem('blackwire.cur'); }"); p.goto(URL); A.click('[data-act=local]'); time.sleep(.3); dismiss(A); ui.idle(p, 900)
+            if A.ev("() => window.__BW.S.A.hand.some(u => window.__BW.E.cardOf(u).k === 'fw')"): break
         for k in 'RHX':
             fw = A.ev("() => window.__BW.S.A.hand.find(u => window.__BW.E.cardOf(u).k === 'fw')")
             if fw is None: break

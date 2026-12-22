@@ -90,7 +90,17 @@ The Syndicate can also win by flatlining the Ghost with damage; the Ghost wins i
 
 **Play:** https://jeremyeic.github.io/blackwire-duel/
 
-Blackwire is an original game (names, cards, text and art) in the asymmetric "corporation vs. hacker" card-game genre.
+Blackwire is a fan-made game in the asymmetric "corporation vs. hacker" card-game genre, with its own art, rules text and two decks.
+
+## Cards
+*Cards* on the home screen picks what the next game is played with:
+- **Blackwire's own decks**, the ones it started with.
+- **System Gateway**, the starter set by [Null Signal Games](https://nullsignal.games) for their continuation of Netrunner: two
+  starter decks, and three expansions to switch on or off: *booster packs*, *the rest of the set* and *characters* with their powers.
+
+The System Gateway card names and effects are Null Signal Games' work. This is an unofficial fan project: Null Signal Games
+didn't make, check or approve it. None of their art, card frames, logos or rules wording is used; the pictures and the text
+here are this game's own. A few steps are simplified to suit a phone, so the printed rules are the real ones.
 
 The table is a 3D city at night: every server is a tower with a wire running into it, firewalls are gates on the wire,
 and a run flies you down it. Drag cards onto the board and pull the wire from *Run* to a server, or tap instead.
@@ -132,11 +142,16 @@ disagree, tap *Resend everything* in the Connection menu.
 | `src/art.js` | card pictures, drawn in code |
 | `src/sfx.js` | sound effects and music, made in code |
 | `src/ai.js` | the computer player and the suggestions |
+| `src/gateway.js` | the System Gateway cards and their rules |
+| `src/uig.js` | the Cards menu, choices and playback for those cards |
+| `src/ai2.js` | the computer player for those cards |
+| `src/art2a.js`, `src/art2b.js` | their pictures, drawn in code |
 | `src/ui1.js` to `src/ui5.js` | state and camera, drawing, playback, sheets and dragging, saved games and links |
 | `src/style.css`, `src/icon.png` | looks, app icon |
 
 Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.py` (the computer player) and
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
+For the System Gateway cards: `tests/run_gateway.py` (random games, and every card against its rules), `tests/run_ai2.py` and `tests/e2e_gateway.py`.
 
 Build: {version}
 """

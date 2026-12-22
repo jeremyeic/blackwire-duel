@@ -26,6 +26,7 @@ async function show({from:a,to:b,local},t){
   const ok=()=>{ if(t!==tok) throw FL; }, w=async ms=>{ await sleep(ms*pace()); ok(); }, an=async(p,ms)=>{ await Promise.race([Promise.resolve(p),sleep(ms+500)]); ok(); }, D=ms=>ms*pace();
   const fx=b.fx||[], one=k=>fx.find(f=>f.k===k), has=k=>!!one(k), sa=seatOf(a), turn=has('turn')&&b.phase==='play', hide=shared()&&prefs.hide&&prefs.gate;
   if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local && !ownElsewhere(b)) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
+  if(b.set){ await showG({from:a,to:b,local},t); return; }
   const lines=b.log.filter(l=>l.v===b.v && !/^starts /.test(l.t)), rl=one('run'), R0=a.run, k=R0?R0.k:rl?rl.srv:null, pk=a.pend[0]&&a.pend[0].k;
   if(!local && (!R0 || pk==='acc') && lines.length) setCap(lines.filter(l=>!/^(accesses|breaks into|slips|runs on)/.test(l.t)).slice(0,2).map(said).join(' ')||'', true);
   if(k==null){ await plain(a,b,fx,local,w,hide); return; }
@@ -99,13 +100,13 @@ async function plain(a,b,fx,local,w,hide){
 }
 async function finale(b,w){
   ui.moving=null; const x=b.winner, flat=x.how==='flatline', me=iWonAs(b); if(flat){ snd('flatline'); WORLD.fx.over('flat'); splash('Flatlined',`${nm(x.who)} wins`,'#ff4d4d'); hap('bad'); await w(1300); }
-  draw(b); syncWorld(b); goBoard(900); if(!flat){ WORLD.fx.over(x.who); splash(x.how==='drain'?'Drained':'7 points',`${nm(x.who)} wins`,x.who==='A'?'#ffae3b':'#7fe3ff'); }
+  draw(b); syncWorld(b); goBoard(900); if(!flat){ WORLD.fx.over(x.who); splash(x.how==='drain'?'Drained':E.winAt(b)+' points',`${nm(x.who)} wins`,x.who==='A'?'#ffae3b':'#7fe3ff'); }
   snd(me?'win':'lose'); hap(me?'ok':'bad'); await w(900);
 }
 const iWonAs = b => shared()||watching()||isTable()||!b.winner||b.winner.who===viewSeat();
 function hurt(f,quietly){ if(!f){ return; } WORLD.fx.damage(f.n); if(!quietly) snd('damage'); hap('bad'); floatAt('#strip-B',`−${E.plural(f.n,'card')}`,'#ff9d8f'); tip('dmg'); if(f.lost&&viewSeat()==='B') f.lost.forEach((u,i)=>flyCard(u,i)); }
 function turnBanner(a,b,local){
-  if(b.phase!=='play'||a.cur===b.cur) return; const me=canSeat(b.cur), col=b.cur==='A'?'#ffae3b':'#7fe3ff'; snd(me?'turn_mine':'turn_theirs'); if(me) hap('medium');
+  if(b.phase!=='play'||a.turn===b.turn) return; const me=canSeat(b.cur), col=b.cur==='A'?'#ffae3b':'#7fe3ff'; snd(me?'turn_mine':'turn_theirs'); if(me) hap('medium');
   if(G.lesson) return; banner(me&&!shared()?'Your turn':`${nm(b.cur)}’s turn`,`${SIDE[b.cur]}, turn ${Math.ceil(b.turn/2)}`,col);
   if(me && !local && prefs.flash) edge(col);
 }
@@ -143,7 +144,7 @@ const TIPS = {
   income:['Income','Active cards pay out at the start of their owner’s turn.'],
   bypass:['Bypassed','Blitz Run skips the first active firewall you meet.'],
 };
-function tip(k){ if(!prefs.coach || isTable() || prefs.seen[k] || !TIPS[k] || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(TIPS[k][0],TIPS[k][1],7000); }
+function tip(k){ const T=V&&V.set&&TIPG[k]||TIPS[k]; if(!prefs.coach || isTable() || prefs.seen[k] || !T || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(T[0],T[1],7000); }
 let toastTimer=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p,ms:ms||4200}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
 function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) toastTimer=setTimeout(()=>{ ui.toastQ.shift(); nextToast(); },ui.toastQ[0].ms); }
@@ -156,7 +157,7 @@ function computeRecap(B,N){
   const dt=N.B.tags-B.B.tags; if(dt) chips.push(`${ic('tag')}${dt>0?'+':'−'}${Math.abs(dt)}`);
   return {head,chips,v:N.v};
 }
-const recapHTML = r => `<div class="recap">${r.head.map(l=>`<p>${said(l)}</p>`).join('')}${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`;
+const recapHTML = (r,open) => `<div class="recap">${r.head.map(l=>`<p>${said(l,open)}</p>`).join('')}${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`;
 
 // ---------- state changes ----------
 // Did my own player make this move on another device (the table)? Then this one just catches up: no flash, buzz or recap.

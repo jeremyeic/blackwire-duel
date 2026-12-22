@@ -12,6 +12,7 @@ JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/js
 ap = argparse.ArgumentParser(); ap.add_argument('--games', type=int, default=24); ap.add_argument('--only'); ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 4) - 3)); ap.add_argument('--from', dest='frm', type=int, default=0)
 opt = ap.parse_args()
 src = open(os.path.join(ROOT, 'src', 'blackwire.src.html'), encoding='utf-8').read()
+src = src.replace('/*@@INCLUDE gateway.js@@*/', open(os.path.join(ROOT, 'src', 'gateway.js'), encoding='utf-8').read())   # the second set of rules
 engine = re.search(r'/\*@@ENGINE-BEGIN@@\*/(.*?)/\*@@ENGINE-END@@\*/', src, re.S).group(1)
 ai = open(os.path.join(ROOT, 'src', 'ai.js'), encoding='utf-8').read(); tail = 'return {LEVELS, choose, advise};'
 assert ai.count(tail) == 1, 'src/ai.js must end with: ' + tail

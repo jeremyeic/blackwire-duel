@@ -3,7 +3,7 @@
 // It never cheats: every decision is made on view(S, seat, rand), a copy of the table in which everything that seat
 // cannot see (the rival's hand, both decks, face-down cards, arm switches, coming dice) has been dealt again at random.
 const AI = (() => {
-const C = E.C, UID = E.UID;
+const C = E.C0, UID = E.UID0;   // the first deck only: ai2.js plays the others
 const cid = u => UID[u];
 const PTS = UID.map(id => C[id].pts || 0);
 const uidsOf = {}; UID.forEach((id,u) => { (uidsOf[id] = uidsOf[id] || []).push(u); });

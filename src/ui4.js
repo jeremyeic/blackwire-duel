@@ -8,6 +8,7 @@ function homeHTML(){
   <div class="col">
    ${live1?hb('gopen','again',live1.table?`Table: ${other(live1)}`:live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
+   ${hb('cards','cards','Cards',setNow()||prefs.seen.cards?setWords(setNow()):'New: System Gateway and its expansions')}
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
    ${ui.joinBox&&!ui.asTable?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label>${codeRow}</div>`:''}
@@ -23,7 +24,7 @@ function homeHTML(){
 }
 // ---------- layers over the table ----------
 let layK='';
-const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
+const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer','cards','again'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
   if(S && !ui.home){
@@ -42,7 +43,7 @@ function renderLayer(){
 }
 function gateHTML(){
   const w=ui.gate, start=!G.moves.length;
-  return `<div class="gatec ${w}"><div class="bk card a-back${w}" style="background-size:cover"></div><h2>${nm(w)}, you’re up</h2>${ui.recap&&prefs.recap?recapHTML(ui.recap):`<p class="dimt">You’re the ${SIDE[w]}. ${w==='A'?'Only you should see the next screen.':'Pass the phone over. Only you should see the next screen.'}</p>`}
+  return `<div class="gatec ${w}"><div class="bk card a-back${w}" style="background-size:cover"></div><h2>${nm(w)}, you’re up</h2>${ui.recap&&prefs.recap?recapHTML(ui.recap,true):`<p class="dimt">You’re the ${SIDE[w]}. ${w==='A'?'Only you should see the next screen.':'Pass the phone over. Only you should see the next screen.'}</p>`}
    <button class="btn ${w==='A'?'syn':'gh'}" data-act="gateok">Show my cards</button>${start&&G.role==='local'?'<button class="btn" data-act="players">Names and sides</button>':''}</div>`;
 }
 function waitJoinHTML(){
@@ -54,7 +55,7 @@ function waitJoinHTML(){
   return box(`Joining game ${G.gid}…`,`Waiting for the host’s invite. ${near?'Keep the game open on the host’s device, close by.':G.net.internet?'Check the code matches the one on the other phone. If they just started, this takes a moment.':''}${G.net.sound?' Hold the phones close; ask the host to tap Resend in their Connection menu.':''}`,st);
 }
 function overHTML(){
-  const w=S.winner, how={points:'reached 7 points.',flatline:'flatlined the Ghost.',drain:'outlasted the Syndicate: Research ran dry.'}[w.how], mine=iWon(), solo2=G.ai;
+  const w=S.winner, how={points:`reached ${E.winAt(S)} points.`,flatline:'flatlined the Ghost.',drain:'outlasted the Syndicate: Research ran dry.'}[w.how], mine=iWon(), solo2=G.ai;
   const row=x=>`<div class="who ${x}">${em(x)}<span class="nm" style="text-align:left">${nm(x)}<small>${S[x].scored.map(u=>esc(cardOf(u).n)).join(', ')||'nothing scored'}</small></span>${ptsHTML(x,S[x].pts).replace(/ id="[^"]*"/,'')}<span class="st" style="font-size:26px">${S[x].pts}</span></div>`;
   return `<div class="scrim mid"><div class="sheet over" role="dialog" aria-modal="true"><button class="x" data-act="closeover" aria-label="Close">${ic('x')}</button><div class="who ${w.who}" style="display:block;height:auto;background:none">${em(w.who)}</div><h2>${solo2||isNet()&&!shared()&&!watching()&&!isTable()?(mine?'You win':`${nm(w.who)} wins`):`${nm(w.who)} wins`}</h2><p class="dimt">The ${SIDE[w.who]} ${how}</p>
    <div class="race">${row('A')}${row('B')}</div><p class="dimt">${E.plural(Math.ceil(S.turn/2),'round')}. Credits left: ${S.A.cred} and ${S.B.cred}.</p>
@@ -63,10 +64,10 @@ function overHTML(){
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
   if(s.k==='card') return inspHTML(s.u,s.at,s.ref);
-  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:rulesHTML,lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
+  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=V?V.set:setNow(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
-  return `<div class="scrim ${['confirm','undo','primer'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
+  return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
 }
 function lastMoveLabel(){
   const cs=[]; for(const c of G.moves){ if(c==='u') cs.pop(); else cs.push(c); }                       // the move that would go
@@ -80,9 +81,9 @@ function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div cla
 // ----- one card, up close
 function locate(u){
   const Z=V; if(!Z) return {z:'none'};
-  if(u>=30){ if(Z.B.hand.includes(u)) return {z:'hand',w:'B'}; const x=Z.B.rig.find(y=>y.u===u); if(x) return {z:'rig',x}; if(Z.B.heap.includes(u)) return {z:'heap'}; return {z:'deck'}; }
-  if(Z.A.hand.includes(u)) return {z:'hand',w:'A'}; if(Z.A.arch.includes(u)) return {z:'arch'}; if(Z.A.scored.includes(u)) return {z:'scoredA'}; if(Z.B.scored.includes(u)) return {z:'scoredB'};
-  for(const k of E.servers(Z)){ const ice=E.iceOf(Z,k), p=ice.findIndex(I=>I.u===u); if(p>=0) return {z:'ice',k,p,I:ice[p]}; const st=E.site(Z,k); if(st&&st.root&&st.root.u===u) return {z:'root',k,r:st.root}; }
+  if(uSideOf(u)==='B'){ if(Z.B.hand.includes(u)) return {z:'hand',w:'B'}; const x=Z.B.rig.find(y=>y.u===u); if(x) return {z:'rig',x}; if(Z.B.heap.includes(u)) return {z:'heap'}; return {z:'deck'}; }
+  if(Z.A.hand.includes(u)) return {z:'hand',w:'A'}; if(Z.A.arch.includes(u)) return {z:'arch'}; if(Z.A.scored.includes(u)) return {z:'scoredA'}; if(Z.B.scored.includes(u)) return {z:'scoredB'}; if((Z.A.gone||[]).includes(u)) return {z:'gone'};
+  for(const k of E.servers(Z)){ const ice=E.iceOf(Z,k), p=ice.findIndex(I=>I.u===u); if(p>=0) return {z:'ice',k,p,I:ice[p]}; const st=E.site(Z,k); if(st&&st.root&&st.root.u===u) return {z:'root',k,r:st.root}; const q=E.upsOf(Z,k), j=q.findIndex(x=>x.u===u); if(j>=0) return {z:'up',k,p:j,x:q[j]}; }
   return {z:'deck'};
 }
 const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="${act}" ${x} ${ok?'':'disabled'}>${t}${s?`<small>${s}</small>`:''}</button>`;
@@ -90,6 +91,7 @@ function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`da
 function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
 // at: a face-down card on the table, by its place. ref: a card from the rules, not the copy that's in this game.
 function inspHTML(u,at,ref){
+  if(V&&V.set||ref&&cardOf(u).g) return gInsp(u,at,ref);
   if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
   const c=cardOf(u), loc=ref?{z:'none'}:locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, T=isTable(), hidden=loc.z==='hand'&&!sees(loc.w)||loc.z==='deck'||inPlay&&!o.rez&&!sees('A');
   let more='', b='', where='', big;
@@ -127,23 +129,26 @@ function srvSheet(k){
   const st=E.site(V,k), ice=E.iceOf(V,k)||[];
   const what=k==='R'?`The Syndicate’s deck, ${E.plural(V.A.deck.length,'card')}. A run here shows the Ghost the top card. If the Syndicate has to draw and it’s empty, the Ghost wins.`
     :k==='H'?`The Syndicate’s hand, ${E.plural(V.A.hand.length,'card')}. A run here shows the Ghost one of them at random.`
-    :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}, face-up. A run here lets the Ghost steal any project in it.`
-    :st?`${st.root?'One card is installed here'+(st.root.prog?`, advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
+    :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}${V.set?(E.fd(V).length?`, ${E.fd(V).length} of them face-down`:''):', face-up'}. A run here ${V.set?'turns them all up and ':''}lets the Ghost steal any project in it.`
+    :st?`${st.root?(E.upsOf(V,k).length?E.plural(1+E.upsOf(V,k).length,'card')+' are':'One card is')+' installed here'+(st.root.prog?`, ${E.upsOf(V,k).length?'one of them ':''}advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':E.upsOf(V,k).length?`${E.plural(E.upsOf(V,k).length,'card')} installed here.`:'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
   const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
-  return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(u=>smallCard(u)).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
+  const inside=V.set&&E.upsOf(V,k).length?`<h3>In the server</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
+  return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${inside}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(archCard).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
 }
+const archCard = u => E.fd(V).includes(u)&&!sees('A') ? '<div class="card a-backA" style="background-size:cover;--kc:var(--syn)" role="img" aria-label="Face-down card"></div>' : smallCard(u,E.fd(V).includes(u)?{cls:'facedown'}:{});
 function stripSheet(w){
   const p=V[w], li=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   let h=`<h2>${nm(w)}, the ${SIDE[w]}</h2>`;
-  h+=w==='A'?li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in Research.`,`${p.pts} of 7 points.`,'3 actions a turn, and a free card at the start of each.'])
-    :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of 7 points.`,'4 actions a turn. No free card.',`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and Kill Switch can be played. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
+  h+=w==='A'?li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in Research.`,`${p.pts} of ${E.winAt(V)} points.`,'3 actions a turn, and a free card at the start of each.',...(V.set?[`Can hold ${E.handMax(V,'A')} cards at the end of a turn.`]:[])])
+    :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of ${E.winAt(V)} points.`,'4 actions a turn. No free card.',`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and ${V.set?'some cards hit harder':'Kill Switch can be played'}. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
+  if(V.set&&p.id) h+=whoCard(p.id);
   if(p.scored.length) h+=`<h3>${w==='A'?'Scored':'Stolen'}</h3><div class="piles">${p.scored.map(u=>smallCard(u)).join('')}</div>`;
   if(w==='B'&&p.heap.length) h+=`<h3>Used and lost cards</h3><div class="piles">${p.heap.slice().reverse().map(u=>smallCard(u)).join('')}</div>`;
   if(sees(w)&&w!==viewSeat()) h+=`<h3>Hand</h3><div class="piles">${p.hand.map(u=>smallCard(u)).join('')||'Empty'}</div>`;
   return h;
 }
-const memSheet = () => `<h2>Memory</h2><p>Programs need memory to run. The Ghost has 4, and Coolant Rig adds 2. Gear and contacts don’t use any.</p><p class="dimt">${E.memUsed(V)} of ${E.memMax(V)} in use.</p>`;
-const pileSheet = p => `<h2>${p==='X'?'Archive':'Used and lost cards'}</h2><div class="piles">${(p==='X'?V.A.arch:V.B.heap).slice().reverse().map(u=>smallCard(u)).join('')||'Empty'}</div>`;
+const memSheet = () => `<h2>Memory</h2><p>Programs need memory to run. The Ghost has 4, and ${V.set?'some gear adds more':'Coolant Rig adds 2'}. Gear and contacts don’t use any.</p><p class="dimt">${E.memUsed(V)} of ${E.memMax(V)} in use.</p>`;
+const pileSheet = p => `<h2>${p==='X'?'Archive':'Used and lost cards'}</h2><div class="piles">${(p==='X'?V.A.arch:V.B.heap).slice().reverse().map(p==='X'?archCard:u=>smallCard(u)).join('')||'Empty'}</div>`;
 
 // ----- menu and settings
 function menuHTML(){
@@ -169,7 +174,7 @@ const soloHTML = () => `<h2>Play the computer</h2><p class="dimt">You are the ${
 const soundHTML = () => `<h2>Play by sound</h2><p>Two phones next to each other, no internet needed. Moves travel as short chirps from speaker to microphone.</p><div class="stack two"><button class="btn main" data-act="hostsnd">Host by sound</button><button class="btn main" data-act="joinsnd">Join by sound</button></div>`;
 const lessonsHTML = () => `<h2>Lessons</h2><p class="dimt">About two minutes each.</p><div class="stack"><button class="btn gh" data-act="lesson" data-n="1">Break in<small>your first run as the Ghost</small></button><button class="btn syn" data-act="lesson" data-n="2">Guard a project<small>your first score as the Syndicate</small></button></div>`;
 function primerHTML(){ const s=ui.sheet.s;
-  return `<h2>You’re the ${SIDE[s]}</h2>${s==='A'?'<ul class="lines"><li>Put <b>projects</b> face-down in sites.</li><li>Guard them with <b>firewalls</b>. Keep credits to wake them up.</li><li><b>Advance</b> a project until it scores. 7 points wins.</li></ul>':'<ul class="lines"><li>Install <b>breakers</b> and save credits.</li><li><b>Run</b> on a server, cut through its firewalls, and look inside.</li><li>Any <b>project</b> you find is yours. 7 points wins.</li></ul>'}
+  return `<h2>You’re the ${SIDE[s]}</h2>${s==='A'?`<ul class="lines"><li>Put <b>projects</b> face-down in sites.</li><li>Guard them with <b>firewalls</b>. Keep credits to wake them up.</li><li><b>Advance</b> a project until it scores. ${winPts()} points wins.</li></ul>`:`<ul class="lines"><li>Install <b>breakers</b> and save credits.</li><li><b>Run</b> on a server, cut through its firewalls, and look inside.</li><li>Any <b>project</b> you find is yours. ${winPts()} points wins.</li></ul>`}
   <div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
 function maybePrimer(s){ if(prefs.coach && !prefs.seen.primer && !prefs.seen['les'+(s==='A'?2:1)]){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',s}); } }
 
@@ -180,7 +185,7 @@ const protos=()=>`<select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="
 function linkSheet(){
   if(!isNet()) return `<h2>One phone</h2><p>You’re passing one phone back and forth. You can carry this game on with a phone each: the other one catches up on every move so far.</p><div class="stack"><button class="btn main" data-act="upgrade">Play on two phones</button></div>`;
   const near=NEAR.has(G.gid), on=SND.started&&G.net.sound;
-  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span>${isTable()?'. This device is the table.':''}</p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}</div>`:''}
+  return `<h2>Connection</h2><p>Game code <span class="code" style="font-size:24px">${G.gid}</span>${isTable()?'. This device is the table.':''}</p>${G.role==='host'&&!G.joined?`<div class="box">${near?'On the other device: open Blackwire and tap <b>Join nearby</b>.':G.net.internet?'On the other phone: open Blackwire, tap <b>Join online</b> and type this code.':'On the other phone: <b>By sound</b>, then <b>Join by sound</b>. Hold the phones close.'}${G.set?' These cards need the newest Blackwire on both devices: if the other one keeps waiting for the invite, update it there.':''}</div>`:''}
    <div class="set"><span>${near?'Nearby':'Internet'}<small id="netst">${netLine()}</small></span>${near?'':sw(G.net.internet,'tnet','Internet')}</div>
    ${SYNC.modeRow()}
    ${isTable()?'':alertsHTML()}
@@ -224,7 +229,8 @@ function dropInfo(u){           // what this card in hand can do right now
   const c=cardOf(u), w=uSideOf(u), pd=S&&S.pend[0];
   if(!live() || E.actor(S)!==w) return {mode:'bad',verb:'Not your turn',why:'you can read it, though'};
   if(pd&&pd.k==='disc') return {mode:'all',verb:'Discard it',cost:'',say:'Let go to discard',a:{t:'disc',u}};
-  if(S.pend.length) return {mode:'bad',verb:'Finish the run first',why:''};
+  if(S.pend.length) return {mode:'bad',verb:S.run?'Finish the run first':'Choose first',why:''};
+  if(S.set) return gDrop(u,c,w);
   if(w==='A'){
     if(c.k==='op'){ const ok=leg().some(x=>x.t==='op'&&x.u===u); return ok?{mode:'all',verb:'Play it',cost:cr(c.cost),say:`Let go to play ${esc(c.n)}`,a:{t:'op',u}}:{mode:'bad',verb:'Can’t play it',why:S.A.cred<c.cost?`costs ${c.cost}, you have ${S.A.cred}`:c.needRun?'only after a turn with a successful run':'only while the Ghost is tagged'}; }
     const t={}; for(const k of [...E.servers(S),'n']){ const n=E.installCost(S,u,k); if(n==null) continue; const st=k==='n'?null:E.site(S,k), old=c.k!=='fw'&&st&&st.root; t[k==='n'?'N':lk(S,k)]={k,ok:S.A.cred>=n,s:old?'replaces '+cardOf(old.u).n:n?cr(n):'free'}; }
@@ -235,8 +241,8 @@ function dropInfo(u){           // what this card in hand can do right now
     return {mode:'all',verb:'Play it',cost:n+(c.run?', '+pathWords(c.run):''),say:`Let go to play ${esc(c.n)}`,a:{t:'event',u}}; }
   const why=E.ghostInstallOK(S,u); return why?{mode:'bad',verb:'Can’t install it',why:esc(why)+(why==='Not enough memory'?` (${E.memUsed(S)} of ${E.memMax(S)} used)`:'')}:{mode:'all',verb:'Install it',cost:cr(c.cost)+(c.mem&&c.k==='prog'?`, ${c.mem} memory`:''),say:`Let go to install ${esc(c.n)}`,a:{t:'install',u}};
 }
-const uSideOf = u => u<30?'A':'B';
-function runPlace(u){ const t={}; for(const k of E.servers(S)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`}; }
+const uSideOf = u => E.uSide(u);
+function runPlace(u,only){ const t={}; for(const k of E.servers(S)) if(!only||only.includes(k)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`}; }
 function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:isTable()?`${st.root.prog+1} advances`:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
 function openPlace(p){ ui.sheet=null; ui.place=p; const o={}; for(const k in p.t) if(p.t[k].ok) o[k]={col:p.t[k].warn?'#ff4d4d':V.cur==='A'?'#ffae3b':'#7fe3ff',k:1}; WORLD.targets(o); syncWorld(); snd('open'); render(); }
 function unplace(){ if(!ui.place) return; ui.place=null; WORLD.targets(null); syncWorld(); render(); }
@@ -280,7 +286,8 @@ function endDrag(e,cancel){
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;
-  if(!cancel){ if(d.k==='run'){ if(key) a={t:'run',k:P2.t[key].k}; } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a; }
+  if(!cancel){ if(d.k==='run'){ if(key) a={t:'run',k:P2.t[key].k}; } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
+  if(!cancel&&d.ok&&d.info&&d.info.list) setTimeout(()=>openOne(d.info),RM?0:220);                          // which card it goes on, or which way to use it
   if(d.svg) d.svg.remove(); if(d.o) d.o.remove(); document.body.classList.remove('dropping'); const done=a&&act(a);
   if(!done) unplace();
   if(d.n){ const n=d.n, h=n.getBoundingClientRect();

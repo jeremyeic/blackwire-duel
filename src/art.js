@@ -801,5 +801,6 @@ let calls=0;
 const wrap=(h,b)=>`<svg class="art" viewBox="0 0 200 ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b.replace(/ +\/>/g,'/>')}</svg>`;
 const card=id=>S[id]?wrap(150,S[id](id+(++calls))):'';
 const back=side=>wrap(280,(side==='B'?backB:backA)('bk'+side+(++calls)));
-return {card, back, ids:Object.keys(S)};
+// art2a.js and art2b.js draw the System Gateway cards with the same inks and helpers: they add to ART.S
+return {card, back, get ids(){ return Object.keys(S); }, S, kit:{K0,K1,K2,AM,PA,RU,N0,N1,N2,IC,PI,BL,WA,LO,HU,RED,P,L,R,O,V,G,op,RND,n1,rep,LG,CP,W,J,win,rain,MAN,HOOD,who,RUN}};
 })();

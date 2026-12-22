@@ -3,6 +3,7 @@
 import os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, 'src', 'blackwire.src.html'), encoding='utf-8').read()
+src = src.replace('/*@@INCLUDE gateway.js@@*/', open(os.path.join(ROOT, 'src', 'gateway.js'), encoding='utf-8').read())   # the second set of rules
 def section(n):
     m = re.search(r'/\*@@%s-BEGIN@@\*/(.*?)/\*@@%s-END@@\*/' % (n, n), src, re.S)
     assert m, n

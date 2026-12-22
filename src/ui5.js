@@ -4,13 +4,19 @@ function summarize(g,s){
   const a=E.actor(s), n=g.names;
   g.sum = s.phase==='over' ? `Finished: ${n[s.winner.who]} (${SIDE[s.winner.who]}) won`
     : !g.mySeat && !g.table && g.role==='join' ? 'Waiting for the host’s invite'
+    : !s.turn ? `Opening hands, ${n[a]} to choose`
     : `Turn ${Math.ceil(s.turn/2)}, ${s.A.pts} to ${s.B.pts}, ${n[a]} to play`;
 }
 function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home && !G.lesson ? G.gid : null); }
 function decorate(N){ N.names=Object.assign({},G.names); return N; }
 function makeGame(o){ const gid=o.gid||P.newGid();
   return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
-    net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[]},o,{gid}); }
+    net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[],set:null,known:(o.role||'local')!=='join'},o,{gid}); }
+// Which cards a game uses comes with the host's invite. Until that is here, moves are kept back: they'd mean nothing.
+function learnSet(g,ch){
+  if(g.known) return false; g.set=E.SG.setFrom(ch); g.known=true; SYNC.reset(g); return true;
+}
+function unhold(g){ const l=g.held; if(!l||!g.known) return; delete g.held; l.forEach(h=>onText(...h)); }
 function safeReplay(g){
   let st=[P.fresh(g)];
   for(let i=0;i<g.moves.length;i++){ try{ st=P.step(st,g.moves[i]); }catch(e){ g.moves.length=i; g.warn='Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
@@ -34,7 +40,7 @@ function enter(opts={}){          // put G on the table, wherever it had got to
 }
 function goHome(){ tok++; Q.length=0; playing=false; clearTimeout(aiT); ui.home=true; ui.sheet=null; ui.place=null; ui.over=false; ui.gate=null; ui.recap=null; ui.invite=null; WORLD.targets(null); if(!ui.joining){ NET.disconnect(); if(SND.started){ SND.stop(); SFX.hold(false); } } G=null; S=null; V=null; stack=[]; saveStore(); WORLD.home(900); SFX.music('home'); render(); }
 // ---------- messages between phones ----------
-function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B}); return location.origin+location.pathname+'?'+q.toString(); }
+function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B,c:E.SG.setCode(G.set)}); return location.origin+location.pathname+'?'+q.toString(); }
 function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
   const me=G.table?E.actor(before):G.mySeat;       // the table plays for the player whose turn it was
   if(!G.net.internet || G.oneSeat || !me) return;
@@ -101,6 +107,8 @@ function onText(text, via, time){
   }
   const cur = g===G; let changed=false, rewrite=false, newMoves=false;
   if(looking(g)) noteLook(g,m);
+  if(m.type==='N' && learnSet(g,m.opts)){ changed=true; if(cur) rewrite=true; }
+  if(m.type==='M' && !g.known){ if((g.held=g.held||[]).length<900) g.held.push([text,via,time]); return; }
   if(m.type==='N'){      // a phone joining by code takes its side in decideJoin(), once it has read the game
     if(g.table && (g.hostSeat!==m.hostSeat || g.names[m.hostSeat]!==m.name)){ g.hostSeat=m.hostSeat; g.names[m.hostSeat]=m.name; if(!g.joined) g.names[opp(m.hostSeat)]='Guest'; changed=true; if(cur) NEAR.relabel(); } }
   else if(m.type==='J'){ if(g.role==='host' || (g.table && g.hostSeat)){ const s=opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(cur) NEAR.relabel(); if(first&&cur&&!quiet()){ snd('join'); hap('ok'); toast(`${esc(m.name)} joined`, g.table?'Everyone is here.':'Connected. Moves now appear on both phones.'); } } } }
@@ -116,6 +124,7 @@ function onText(text, via, time){
   else if(m.type==='R'){ handleR(g,m,via,time); return; }
   if(!changed) return;
   if(cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games',games); }
+  if(g.held) unhold(g);
 }
 function handleR(g,m,via,time){
   if(via==='internet' && time && Date.now()/1000-time>120) return;           // old request replayed by since=all
@@ -177,7 +186,7 @@ function seatSheet(){
    <p class="dimt" style="margin-top:10px">This phone takes over that player’s side and catches up on every move. If another device is still open as the same player, play on just one of them.</p>
    <div class="stack"><button class="btn" data-act="joincancel">Cancel</button></div>`;
 }
-function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
+function applyN(g,m){ learnSet(g,m.opts); g.hostSeat=m.hostSeat; g.mySeat=opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
   if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJnet=true; }
   if(g===G) NEAR.relabel(); }
 function syncCurrent(rewrite, newMoves){
@@ -277,7 +286,7 @@ function closeSheet(all){ const b=!all&&ui.sheet&&ui.sheet.back; if(ui.sheet) sn
 function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } }
 function hostGame(via){
   saveName();
-  const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'&&via!=='nearby'}});
+  const hs=ui.hseat, g=makeGame({role:'host',set:setNow(),hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'&&via!=='nearby'}});
   g.names[hs]=myName||'Host'; g.names[opp(hs)]='Guest';
   if(via==='nearby') NEAR.mark(g.gid, true);
   games[g.gid]=g; openGame(g.gid);
@@ -285,7 +294,7 @@ function hostGame(via){
   maybePrimer(hs);
 }
 function localGame(ai){
-  saveName(); const s=ui.hseat, me=myName||(ai?'You':'Player 1'), g=makeGame({role:'local'});
+  saveName(); const s=ui.hseat, me=myName||(ai?'You':'Player 1'), g=makeGame({role:'local',set:setNow()});
   if(ai){ g.ai={seat:opp(s),level:ai}; g.names={[s]:me,[opp(s)]:AI.LEVELS.find(l=>l.id===ai).name}; } else { const o=LS.get('name2','Player 2'); g.names={[s]:me,[opp(s)]:o}; }
   games[g.gid]=g; openGame(g.gid); if(ai) maybePrimer(s);
 }
@@ -305,14 +314,14 @@ const DO={
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
   endturn:()=>{ if(ui.sure===V.v){ act({t:'end'}); return; } ui.sure=V.v; snd('tap'); put('acts',actsHTML()); const v=V.v; setTimeout(()=>{ if(ui.sure===v){ ui.sure=-1; if(V&&!ui.home) put('acts',actsHTML()); } },3200); },
-  playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
+  playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.list) openOne(i); else if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
   runpick:()=>{ if(ui.place) unplace(); else if(live()) openPlace(runPlace(null)); },
-  advpick:()=>{ if(ui.place){ unplace(); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
+  advpick:()=>{ if(ui.place){ unplace(); return; } const all=leg().filter(a=>a.t==='adv'); if(all.length>1&&all.some(a=>a.p!=null)){ openOne({title:'Advance which card?',list:all.map(a=>{ const o=a.p==null?E.site(S,a.s).root:E.iceOf(S,a.s)[+a.p]; return {a,u:o.u,s:`${E.srvName(S,a.s)}, ${o.prog} now`}; })}); return; } if(all.length===1){ act(all[0]); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
   unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'), plot:()=>toast('New site','An empty plot. Drag a card or a firewall here to open another site.',3200),
   doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
-  doadv:d=>{ ui.sheet=null; act({t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
+  doadv:d=>{ ui.sheet=null; act(d.p!=null&&d.p!=='r'?{t:'adv',s:d.k,p:d.p}:{t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
-  bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
+  bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(ui.cutBy&&ui.cutBy.v===V.v){ const u=ui.cutBy.u; ui.cutBy=null; act(u==null?{t:'cut',i:+d.i}:{t:'cut',i:+d.i,u}); return; } if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
   peek:()=>{ if(playing) return; ui.peek=true; snd('open'); render(); placeWorld(); }, unpeek:()=>{ ui.peek=false; snd('close'); render(); placeWorld(); }, skip:()=>flush(),
   undo:()=>{ if(isNet()&&!shared()) openSheet({k:'undo',live:1}); else act({t:'undo'}); }, undook:()=>{ closeSheet(true); act({t:'undo'}); },
   tips:()=>openSheet({k:'tips',live:1}), coachoff:()=>{ prefs.coach=false; savePrefs(); ui.sheet=null; render(); toast('Suggestions off','Turn them back on in Settings.'); },
@@ -356,11 +365,11 @@ const DO={
       toast('Hosting',`Code <span class="code">${G.gid}</span>. ${via==='nearby'?'On the other device, open Blackwire and tap <b>Join nearby</b>.':`The other phone joins ${via==='sound'?'by sound':'with this code'}.`} It catches up on every move.`,7000); };
     if(via==='sound'||via==='both') soundStartOrWarn().then(ok=>{ if(ok) go2(); }); else go2(); },
   invjoin:()=>{ const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)}; if(!games[m.gid]){
-      if(isTable()) games[m.gid]=makeGame({gid:m.gid,role:'join',net,table:true,sentJnet:true,sentJsnd:true,hostSeat:m.hostSeat,names:{[m.hostSeat]:m.name,[opp(m.hostSeat)]:'Guest'}});
+      if(isTable()) games[m.gid]=makeGame({gid:m.gid,role:'join',net,set:E.SG.setFrom(m.opts),known:true,table:true,sentJnet:true,sentJsnd:true,hostSeat:m.hostSeat,names:{[m.hostSeat]:m.name,[opp(m.hostSeat)]:'Guest'}});
       else { const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); } }
     openGame(m.gid); },
   invno:()=>{ if(G && ui.invite){ G.inv=(G.inv||[]).concat(ui.invite.gid); saveStore(); } ui.invite=null; renderLayer(); }, confirmok:()=>{ const f=ui.pending; ui.pending=null; closeSheet(true); if(f) f(); },
-  askrematch:()=>{ ui.pending=()=>rematch(true); openSheet({k:'confirm',title:'New game?',text:G.ai?'Same level, other side. This game stays in your list.':isNet()?`Same players, sides swapped. The other ${NEAR.has(G.gid)?'device':'phone'} gets an invite.`:'Same players, sides swapped. This game stays in your list.',ok:'New game'}); },
+  askrematch:()=>{ prefs.gw=!!G.set; if(G.set) prefs.exp=G.set.slice(1); savePrefs(); ui.pending=()=>rematch(true,setNow()); openSheet({k:'again',text:G.ai?'Same level, other side. This game stays in your list.':isNet()?`Same players, sides swapped. The other ${NEAR.has(G.gid)?'device':'phone'} gets an invite.`:'Same players, sides swapped. This game stays in your list.'}); },
   rematch:d=>rematch(!!d.swap), showover:()=>{ ui.overSeen=null; ui.over=true; renderLayer(); }, closeover:()=>{ ui.overSeen=S.v; ui.over=false; renderLayer(); },
 };
 document.addEventListener('click',ev=>{
@@ -374,11 +383,12 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{ if(ev.target.id==='sproto') SND.setOpt('proto',ev.target.value); if(ev.target.id==='svol') SND.setOpt('vol',+ev.target.value); });
 document.addEventListener('input',ev=>{ if(ev.target.id==='myname') saveName(); if(ev.target.id==='jcode') ui.jcode=ev.target.value; });
-function rematch(swap){
+Object.assign(DO,DOG);
+function rematch(swap,set){
   if(!G || isTable()) return;
   if(isNet() && ui.invite && !games[ui.invite.gid]){ DO.invjoin(); return; }     // the other player has just started one: join it
   const old=G, net=isNet(), names=swap?{A:old.names.B,B:old.names.A}:Object.assign({},old.names), seat=net?(swap?opp(old.mySeat):old.mySeat):null;
-  const g=makeGame({role:net?'host':'local',hostSeat:seat,mySeat:seat,names,net:Object.assign({},old.net),joined:false}); if(old.ai) g.ai={seat:swap?opp(old.ai.seat):old.ai.seat,level:old.ai.level};
+  const g=makeGame({role:net?'host':'local',set:set===undefined?old.set:set,hostSeat:seat,mySeat:seat,names,net:Object.assign({},old.net),joined:false}); if(old.ai) g.ai={seat:swap?opp(old.ai.seat):old.ai.seat,level:old.ai.level};
   games[g.gid]=g; old.inv=(old.inv||[]).concat(g.gid); if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   const n=net?P.msgN(g):null; if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
   openGame(g.gid);
@@ -411,9 +421,10 @@ window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
+  const c=q.get('c'), kn=/^[1a-h]$/.test(c||'')?{set:E.SG.setFrom(c),known:true}:{};
   if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
-    if(!games[g]) games[g]=makeGame({gid:g,role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true});
-    else { games[g].net.internet=true; if(!games[g].mySeat && !games[g].table) Object.assign(games[g],{role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},joined:true,sentJnet:true}); }
+    if(!games[g]) games[g]=makeGame({...kn,gid:g,role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true});
+    else { games[g].net.internet=true; if(!games[g].mySeat && !games[g].table) Object.assign(games[g],games[g].known?{}:kn,{role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},joined:true,sentJnet:true}); }
     LS.set('games',games); openGame(g);
   } else { const o=q.get('open'), cur=(o&&games[o])?o:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else { SFX.music('home'); render(); } }
 }

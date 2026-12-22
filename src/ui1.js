@@ -19,6 +19,7 @@ NEAR.alertTopic = () => prefs.alerts ? ALERT.topic(alertId()) : '';
 // S is the real state of the game, always up to date. V is what the screen shows: it follows S move by move as each one
 // is played out (see "playback"). Everything drawn reads V; everything sent, saved or decided reads S.
 let games = LS.get('games', {}) || {};
+for(const g of Object.values(games)) if(g && g.known===undefined) g.known = g.role!=='join' || !!g.hostSeat || !!(g.moves&&g.moves.length);      // saved before there was more than one set of cards
 let G = null, S = null, V = null, stack = [], applied = 0;
 let myName = LS.get('name','');
 const ui = {home:true, sheet:null, gate:null, recap:null, tbase:null, lastActor:null, overSeen:null, toastQ:[], joining:null, invite:null,
@@ -73,14 +74,17 @@ const SYM = {
  prog:o2('M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16',2.100),
  gear:'<circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 3.500l7.400 4.250v8.500L12 20.500l-7.400-4.250v-8.500z" fill="none" stroke="currentColor" stroke-width="2"/>',
  contact:'<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/>'+o2('M4 20.500c0-4.500 3.500-7 8-7s8 2.500 8 7'),
+ upg:o2('M4 21V10h7v11M11 21V5l9-2v18M2 21h20',1.900)+'<path d="M15.500 8.500v6M12.500 11.500h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ virus:'<circle cx="12" cy="12" r="4.200" fill="currentColor"/>'+o2('M12 3v5M12 16v5M3 12h5M16 12h5M5.600 5.600l3.500 3.500M14.900 14.900l3.500 3.500M18.400 5.600l-3.500 3.500M9.100 14.900l-3.500 3.500',1.900),
+ cards:'<rect x="3" y="6" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.900"/>'+o2('M8 6V4.500A1.500 1.500 0 0 1 9.500 3h9A1.500 1.500 0 0 1 20 4.500v11a1.500 1.500 0 0 1-1.500 1.500H13',1.900),
  event:'<path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z" fill="currentColor"/>',
 };
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.entries(SYM).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')+'</defs></svg>');
 const ic = (k,c='') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const em = w => `<svg class="em" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${w==='A'?'syn':'ghost'}"/></svg>`;
 const kk = c => c.k==='fw'?c.t:c.k;
-const subIc = s => ic(s[0]==='end'?'end':s[0]==='lose'?'lose':s[0]==='tag'?'tag':s[0]==='dmg'?'dmg':'trash');
-const subShort = s => s[0]==='end'?'End the run':s[0]==='lose'?`Lose ${E.plural(s[1],'credit')}`:s[0]==='tag'?`Tag the Ghost`:s[0]==='dmg'?`${s[1]} damage`:'Trash a program';
+const subIc = s => ic(SUBI[s[0]]||'trash');
+const subShort = s => SUBS[s[0]]?SUBS[s[0]](s):s[0]==='end'?'End the run':s[0]==='lose'?`Lose ${E.plural(s[1],'credit')}`:s[0]==='tag'?`Tag the Ghost`:s[0]==='dmg'?`${s[1]} damage`:'Trash a program';
 const cr = n => E.plural(n,'credit');
 
 // Card pictures: each drawing becomes one background image, shared by every place that shows the card.
@@ -90,6 +94,7 @@ const cr = n => E.plural(n,'credit');
 
 // ---------- card words ----------
 function cardText(c){
+  if(c.g) return gText(c);
   const L=[];
   if(c.k==='project') L.push(`Advance it ${c.req} times to score <b>${c.pts} point${c.pts>1?'s':''}</b>. Each advance is 1 action and 1 credit. If the Ghost gets to it first, they steal the points.`);
   if(c.k==='fw') L.push(`Broken by the ${c.t==='wall'?'Sledgehammer':c.t==='lock'?'Lockpick':'Decoy'} or the Skeleton Key.`);
@@ -98,12 +103,12 @@ function cardText(c){
   if(c.k==='asset' && !c.adv) L.push(`The Ghost can pay ${c.trash} to trash it.`);
   return L;
 }
-const costOf = c => c.k==='fw'||c.k==='asset'?c.rez:c.k==='project'?c.req:c.cost;
+const costOf = c => c.k==='fw'||c.k==='asset'||c.k==='upg'?c.rez:c.k==='project'?c.req:c.cost;
 const kindName = c => c.k==='fw'?FWT[c.t]+' firewall':KIND[c.k];
 function costLine(c){
   if(c.k==='fw') return `${cr(c.rez)} to activate, strength ${c.str}`;
   if(c.k==='project') return `${c.req} advances, ${E.plural(c.pts,'point')}`;
-  if(c.k==='asset') return `${cr(c.rez)} to activate, ${c.trash} to trash`;
+  if(c.k==='asset'||c.k==='upg') return `${cr(c.rez)} to activate, ${c.trash} to trash`;
   return cr(c.cost)+(c.mem&&c.k==='prog'?`, ${c.mem} memory`:'');
 }
 function smallCard(u,o={}){
@@ -111,7 +116,7 @@ function smallCard(u,o={}){
   return `<button class="card k-${kk(c)} ${o.cls||''}" data-act="${o.act||'card'}" data-u="${u}" aria-label="${esc(c.n)}, ${kindName(c)}, ${costLine(c)}"><span class="art-bg a-${c.id}"></span><span class="cc">${costOf(c)}</span>${ic(kk(c),'ck')}<span class="cn">${esc(c.n)}</span></button>`;
 }
 function bigCard(u,sm){
-  const c=cardOf(u), corner=c.k==='fw'?ic('str')+c.str:c.k==='project'?ic('pts')+c.pts:c.brk?ic('str')+c.str:c.k==='asset'?ic('trash')+c.trash:'';
+  const c=cardOf(u), corner=c.k==='fw'?ic('str')+c.str:c.k==='project'?ic('pts')+c.pts:c.brk?ic('str')+c.str:c.k==='asset'||c.k==='upg'?ic('trash')+c.trash:'';
   return `<div class="big k-${kk(c)}"><div class="ba a-${c.id}"><span class="bcost">${c.k==='project'?ic('adv'):''}${costOf(c)}</span>${corner?`<span class="bstr">${corner}</span>`:''}</div>
    <div class="bt"><span class="bk">${kindName(c)}${c.k==='prog'?` · ${c.mem} memory`:''}</span><h3>${esc(c.n)}</h3>${sm?'':(c.k==='fw'?`<ul>${c.subs.map(s=>`<li>${subIc(s)}${SUBTXT(s)}</li>`).join('')}</ul>`:'')+cardText(c).map(t=>`<p>${t}</p>`).join('')}</div><i class="glare"></i></div>`;
 }
@@ -135,11 +140,14 @@ const leg = () => !live() ? [] : isTable() ? E.legal(S).filter(tableMay) : E.leg
 // for the first time: only projects and Honeypots can be) is done on that player's own device. A card that has been
 // advanced already is known to be one that can be.
 function tableMay(a){
+  if(hushed() && ['take','leave','trash'].includes(a.t)) return false;                               // only the Ghost may see that card
   switch(a.t){
     case 'credit': case 'draw': case 'end': case 'run': case 'untag': case 'trashc':            // open to see: credits, decks, servers, tags, the rig
     case 'go': case 'jack': case 'fire': case 'brk': case 'take': case 'leave': case 'trash':   // a run: the firewall faced and the card found are open
+    case 'use': case 'purge': case 'weak': case 'cut':                                            // cards in play that everyone can see
     case 'undo': return true;                                                                     // canUndo() has its own rule
-    case 'adv': { const st=S.sites[+a.s]; return !!(st && st.root && st.root.prog>0); }
+    case 'pick': return !!(S.pend[0] && OPENPICK[S.pend[0].k]);
+    case 'adv': { if(a.p!=null){ const I=E.iceOf(S,a.s)[+a.p]; return !!(I && (I.rez||I.prog>0)); } const st=S.sites[+a.s]; return !!(st && st.root && st.root.prog>0); }
     default: return false;
   }
 }
@@ -147,7 +155,7 @@ function tableMay(a){
 const spot = (k,p) => (E.CENTRAL.includes(k)?k:'s'+V.sites[+k].no)+':'+p;
 function atSpot(at){
   const [s,p]=String(at).split(':'), k=E.CENTRAL.includes(s)?s:String(V.sites.findIndex(x=>'s'+x.no===s)); if(k==='-1') return null;
-  const o=p==='r'?(E.site(V,k)||{}).root:(E.iceOf(V,k)||[])[+p]; return o?{k,p,o}:null;
+  const o=p==='r'?(E.site(V,k)||{}).root:p[0]==='u'?E.upsOf(V,k)[+p.slice(1)]:(E.iceOf(V,k)||[])[+p]; return o?{k,p,o}:null;
 }
 const veiled = o => isTable() && !o.rez;                                    // face-down on the table: marked by its place only
 const cardAt = (o,k,p) => veiled(o) ? `data-at="${spot(k,p)}"` : `data-u="${o.u}"`;
@@ -156,24 +164,24 @@ const unpin = d => { if(!d.includes(':')) return d; const x=atSpot(d); return x?
 
 // ---------- prices ----------
 const popc = m => { let n=0; for(;m;m&=m-1) n++; return n; };
-function breakOptions(fu){ const n=cardOf(fu).subs.length; return E.breakers(V,fu).map(bu=>({bu,cost:E.breakCost(V,bu,fu,n)})).sort((a,b)=>a.cost-b.cost); }
+function breakOptions(fu,k){ const n=k==null?cardOf(fu).subs.length:k; return E.breakers(V,fu).map(bu=>({bu,cost:E.breakCost(V,bu,fu,n)})).sort((a,b)=>a.cost-b.cost); }
 function pathInfo(k){            // what a run on this server costs, as far as the Ghost can tell
   const ice=E.iceOf(V,k)||[]; let known=0, unknown=0, blocked=false; const list=[];
   for(let p=ice.length-1;p>=0;p--){ const I=ice[p], c=cardOf(I.u); if(!I.rez){ unknown++; list.push({}); continue; }
-    const o=breakOptions(I.u)[0], ends=c.subs.some(s=>s[0]==='end'); if(o) known+=o.cost; else if(ends) blocked=true; list.push({c,cost:o?o.cost:null,ends}); }
+    const o=breakOptions(I.u)[0], ends=c.subs.some(stops); if(o) known+=o.cost; else if(ends) blocked=true; list.push({c,cost:o?o.cost:null,ends}); }
   return {known,unknown,blocked,list,n:ice.length};
 }
 const priceTag = k => { const p=pathInfo(k); return !p.n?'open':p.blocked?'blocked':p.unknown?(p.known?p.known+' + ?':p.unknown+' unknown'):cr(p.known); };
 
 // ---------- the world: V turned into towers, gates and lights ----------
 const lk = (st,k) => E.CENTRAL.includes(k)?k:'s'+(st.sites[+k]||{no:'?'}).no;         // engine server key -> lane key (sites keep their number)
-const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
+const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',upg:'#c9a2ff',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
 const plot = st => !isTable() && st.phase==='play' && seatOf(st)==='A';
 function worldModel(st){
-  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?c.str:null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
+  const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?E.strOf(st,I.u):null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
   const m=[{key:'R',kind:'R',count:st.A.deck.length,ice:ice('R')},{key:'H',kind:'H',count:st.A.hand.length,ice:ice('H')},{key:'X',kind:'X',count:st.A.arch.length,ice:ice('X')}];
-  st.sites.forEach((s,i)=>{ const r=s.root, c=r&&cardOf(r.u), show=r&&(syn||r.rez);
-    m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });
+  st.sites.forEach((s,i)=>{ const r=s.root||stand(st,s), c=r&&cardOf(r.u), show=r&&(syn||r.rez);
+    m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog||0,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });
   // the Syndicate always has the empty plot at the end, so nothing slides away under a card on its way to a server
   if(plot(st)) m.push({key:'N',kind:'N',root:null,ice:[]});
   return m;
@@ -182,7 +190,7 @@ let lastModel='';
 function syncWorld(st,q){ st=st||V; if(!st) return; const m=worldModel(st), j=JSON.stringify(m); if(j===lastModel && !q) return; lastModel=j; WORLD.sync(m,{quiet:!!q}); }
 const go = (key,at,p,ms) => { ui.at=key+at+p; return WORLD.runTo(key,at,p,ms); };
 const goBoard = ms => { ui.at='board'; return WORLD.board(ms); };
-function spotOf(st){ const R=st.run; if(!R || ui.peek) return null; const pd=st.pend[0], key=lk(st,R.k); return !pd?null:pd.k==='enc'?[key,'enc',R.pos-1]:pd.k==='jack'?[key,'gap',R.pos]:[key,'in',0]; }
+function spotOf(st){ const R=st.run; if(!R || ui.peek) return null; const pd=st.pend[0], key=lk(st,R.k); return !pd?null:pd.k==='enc'?[key,'enc',R.pos-1]:pd.k==='jack'?[key,'gap',R.pos]:!st.set||pd.k==='acc'?[key,'in',0]:['enc','enc2','subs'].includes(R.st)?[key,'enc',R.pos-1]:['mv','app'].includes(R.st)?[key,'gap',R.pos]:[key,'in',0]; }
 function placeWorld(ms=700){       // put the camera where V says it should be, if it isn't there already
   syncWorld(V); const p=spotOf(V); if(p){ if(ui.at!==p.join('')) go(p[0],p[1],p[2],ms); } else if(ui.at!=='board') goBoard(ms);
 }

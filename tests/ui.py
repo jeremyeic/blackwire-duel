@@ -53,7 +53,7 @@ def move(p, a, by='tap'):
     elif t == 'trashc': p.click(f'#rigA [data-u="{a["u"]}"]'); p.click('.insp [data-act=dotrashc]')
     elif t == 'brk':
         if p.query_selector(f'[data-act=bpick][data-u="{a["u"]}"]'): p.click(f'[data-act=bpick][data-u="{a["u"]}"]')
-        for s in p.query_selector_all('[data-act=bsub]'):
+        for s in p.query_selector_all('[data-act=bsub]:not([disabled])'):
             i = int(s.get_attribute('data-i'))
             if (s.get_attribute('aria-pressed') == 'true') != bool(a['m'] >> i & 1): p.click(f'[data-act=bsub][data-i="{i}"]')
         p.click('[data-act=dobrk]')

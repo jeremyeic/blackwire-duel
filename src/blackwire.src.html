@@ -427,6 +427,7 @@ function apply(S0,a){
 return { SIDE, FWT, KIND, C, DECK, UID, WIN, HAND, MAXSITES, CENTRAL, SRVN, SUBTXT, opp, clone, seedOf, newGame, apply, actor, legal,
   cardOf, uSide, iceOf, site, srvName, servers, memMax, memUsed, rigHas, breakCost, breakers, installCost, ghostInstallOK, eventOK, canOp, where, plural };
 })();
+/*@@INCLUDE gateway.js@@*/
 /*@@ENGINE-END@@*/
 /*@@PROTO-BEGIN@@*/
 // ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
@@ -434,7 +435,7 @@ const P = (() => {
 const b36 = (n,w) => n.toString(36).padStart(w,'0');
 const UNDO_DEPTH = 20;
 // FNV-1a over a canonical snapshot of everything that matters for play (not names, log or UI state)
-function canon(S){ return JSON.stringify([S.A, S.B, S.srv, S.sites, S.run, S.pend, S.phase, S.cur, S.clicks, S.turn, S.rng, S.flags, S.winner, S.siteNo]); }
+function canon(S){ return JSON.stringify([S.A, S.B, S.srv, S.sites, S.run, S.pend, S.phase, S.cur, S.clicks, S.turn, S.rng, S.flags, S.winner, S.siteNo].concat(S.set?[S.set, S.ups, S.kn, S.kb, S.dealt]:[])); }
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const check = S => (fnv(canon(S))%36).toString(36);
 const shortHash = s => b36(fnv('bw:'+s)%1679616,4);
@@ -445,15 +446,18 @@ const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slic
 
 // action <-> code (1-4 chars). Card numbers are absolute, so codes don't depend on the state.
 const u2 = u => b36(u,2);
-const SIMPLE = {credit:'c', draw:'d', end:'e', untag:'g', go:'n', jack:'j', fire:'f', take:'k', trash:'x', leave:'l'};
+const SIMPLE = {credit:'c', draw:'d', end:'e', untag:'g', go:'n', jack:'j', fire:'f', take:'k', trash:'x', leave:'l', purge:'y', weak:'w', carn:'C'};
 const SIMPLE_R = Object.fromEntries(Object.entries(SIMPLE).map(([k,v])=>[v,k]));
 function encode(a){
   if(SIMPLE[a.t]) return SIMPLE[a.t];
   switch(a.t){
-    case 'install': return 'i'+u2(a.u)+(a.to||'');
-    case 'op': return 'o'+u2(a.u);
+    case 'install': return 'i'+u2(a.u)+(a.to||'')+(a.p||'');
+    case 'op': return 'o'+u2(a.u)+(a.m?'='+a.m:a.x!=null?'-'+u2(a.x):a.k?a.k+a.p:'');
     case 'event': return 'v'+u2(a.u)+(a.k||'');
-    case 'adv': return 'a'+a.s;
+    case 'adv': return 'a'+a.s+(a.p||'');
+    case 'use': return 'p'+u2(a.u)+(a.k||'');
+    case 'pick': return 'q'+a.i.toString(36);
+    case 'cut': return 's'+a.i+(a.u==null?'':u2(a.u));
     case 'rez': return 'z'+a.k+a.p;
     case 'arm': return 'm'+a.k+a.p;
     case 'trashc': return 't'+u2(a.u);
@@ -467,12 +471,15 @@ function decode(c){
   if(SIMPLE_R[c]) return {t:SIMPLE_R[c]};
   const k=c[0], r=c.slice(1), U=()=>parseInt(r.slice(0,2),36);
   switch(k){
-    case 'i': return r.length>2?{t:'install',u:U(),to:r[2]}:{t:'install',u:U()};
-    case 'o': return {t:'op',u:U()};
+    case 'i': return r.length>3?{t:'install',u:U(),to:r[2],p:r.slice(3)}:r.length>2?{t:'install',u:U(),to:r[2]}:{t:'install',u:U()};
+    case 'o': return r[2]==='='?{t:'op',u:U(),m:r[3]}:r[2]==='-'?{t:'op',u:U(),x:parseInt(r.slice(3,5),36)}:r.length>2?{t:'op',u:U(),k:r[2],p:r.slice(3)}:{t:'op',u:U()};
     case 'v': return r.length>2?{t:'event',u:U(),k:r[2]}:{t:'event',u:U()};
-    case 'a': return {t:'adv',s:r};
-    case 'z': return {t:'rez',k:r[0],p:r[1]};
-    case 'm': return {t:'arm',k:r[0],p:r[1]};
+    case 'a': return r.length>1?{t:'adv',s:r[0],p:r.slice(1)}:{t:'adv',s:r};
+    case 'p': return r.length>2?{t:'use',u:U(),k:r[2]}:{t:'use',u:U()};
+    case 'q': return {t:'pick',i:parseInt(r,36)};
+    case 's': return r.length>1?{t:'cut',i:+r[0],u:parseInt(r.slice(1),36)}:{t:'cut',i:+r[0]};
+    case 'z': return {t:'rez',k:r[0],p:r.slice(1)};
+    case 'm': return {t:'arm',k:r[0],p:r.slice(1)};
     case 't': return {t:'trashc',u:U()};
     case 'r': return {t:'run',k:r};
     case 'b': return {t:'brk',u:U(),m:parseInt(r.slice(2),36)};
@@ -481,7 +488,7 @@ function decode(c){
   throw new Error('Unknown move code '+c);
 }
 // A game is replayed as a short stack of states so 'u' (take back) can pop the last one.
-function fresh(G){ return E.newGame({gid:G.gid}); }
+function fresh(G){ return E.newGame({gid:G.gid,set:G.set}); }
 function step(stack, code){
   const top=stack[stack.length-1];
   if(code==='u'){
@@ -500,7 +507,9 @@ function replay(G, upto){
   return st;
 }
 // ---- messages (each <= 16 chars)
-const msgN = (G) => 'N'+G.gid+'1'+G.hostSeat+cleanName(G.names[G.hostSeat]);
+// The invite says which cards the game uses. Copies from before there was a choice would deal their own deck whatever it says,
+// so with other cards the host's side is written C or D: those copies don't know that, and keep waiting instead of playing a different game.
+const msgN = (G) => 'N'+G.gid+E.SG.setCode(G.set)+(G.set?{A:'C',B:'D'}[G.hostSeat]:G.hostSeat)+cleanName(G.names[G.hostSeat]);
 const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat;
@@ -511,7 +520,7 @@ function parse(t){
   t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
   const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
   const rest=t.slice(6);
-  if(type==='N'){ if(rest.length<2||!/[AB]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:rest[1],name:cleanName(rest.slice(2))||'Host'}; }
+  if(type==='N'){ if(rest.length<2||!/[ABCD]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:{C:'A',D:'B'}[rest[1]]||rest[1],name:cleanName(rest.slice(2))||'Host'}; }
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
   if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
@@ -1316,14 +1325,18 @@ const SYNC = (() => {
 // ===== THE CITY, THE CARDS, THE SOUND, THE COMPUTER PLAYER =====
 /*@@INCLUDE world.js@@*/
 /*@@INCLUDE art.js@@*/
+/*@@INCLUDE art2a.js@@*/
+/*@@INCLUDE art2b.js@@*/
 /*@@INCLUDE sfx.js@@*/
 /*@@INCLUDE ai.js@@*/
+/*@@INCLUDE ai2.js@@*/
 // ===== THE INTERFACE =====
 {
 /*@@INCLUDE ui1.js@@*/
 /*@@INCLUDE ui2.js@@*/
 /*@@INCLUDE ui3.js@@*/
 /*@@INCLUDE ui4.js@@*/
+/*@@INCLUDE uig.js@@*/
 /*@@INCLUDE ui5.js@@*/
 }
 /*@@UI-END@@*/
