@@ -143,7 +143,7 @@ function drawPins(){
       return `<button class="lane ${T?(t?(t.ok&&!t.warn?'t':'t bad'):'dimmed'):''}" data-lane="${key}" data-k="${k}" ${act}><span class="lb">${name}<small>${t?t.s:sub}</small></span></button>`; };
     h+=lane('R','R','Research',E.plural(V.A.deck.length,'card'))+lane('H','H','Boardroom',E.plural(V.A.hand.length,'card'))+lane('X','X','Archive',V.A.arch.length?E.plural(V.A.arch.length,'card'):'empty');
     V.sites.forEach((s,i)=>{ const r=s.root; h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):'face-down'); });
-    if(T&&T.N) h+=lane('N','n','New site','&nbsp;');
+    if(T&&T.N) h+=lane('N','n','New site','&nbsp;'); else if(plot(V)) h+=`<button class="lane plot ${T?'dimmed':''}" data-lane="N" data-act="${T?'unplace':'plot'}"><span class="lb">New site<small>&nbsp;</small></span></button>`;
     for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
         h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
       const st=E.site(V,k), r=st&&st.root; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';

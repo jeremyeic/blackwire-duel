@@ -187,6 +187,21 @@ def t_gate(browser):
     check('gate: a sheet with cards closes when the phone is passed', not A.page.locator('.sheet').count())
     no_errors('gate', A); A.ctx.close()
 
+def t_aim(browser):
+    """A card dropped where a server stood when it was picked up goes to that server: the city must not slide away under it."""
+    lanes = "() => Object.fromEntries(Object.entries(window.__BW.WORLD.anchors().lanes).map(([k, L]) => [k, [L.x, L.bottom - (L.bottom - L.y) * .5]]))"
+    for size in ({'width': 393, 'height': 852}, {'width': 440, 'height': 796}, {'width': 1180, 'height': 820}):
+        A = Phone(new_ctx(browser), 'aim'); p = A.page; p.set_viewport_size(size); p.goto(URL); A.click('[data-act=local]'); time.sleep(.3); dismiss(A); ui.idle(p, 900); bad = []
+        for k in 'RHX':
+            fw = A.ev("() => window.__BW.S.A.hand.find(u => window.__BW.E.cardOf(u).k === 'fw')")
+            if fw is None: break
+            b = ui.still(p, f'#hand .card[data-u="{fw}"]'); at = A.ev(lanes)[k]; x, y = b['x'] + 20, b['y'] + b['height'] / 2
+            p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x, y - 40, steps=3); p.mouse.move(at[0], at[1], steps=3); p.mouse.up(); ui.idle(p, 300)
+            got = A.ev("() => window.__BW.E.CENTRAL.find(k => window.__BW.E.iceOf(window.__BW.S, k).some(I => I.u === %d))" % fw)
+            if got != k: bad.append((k, got))
+            A.ev("() => { document.querySelectorAll('[data-act=toastok]').forEach(b => b.click()); }")
+        check(f"aim: a quick drop lands where it was aimed ({size['width']} wide)", not bad and A.moves() > 0, bad); no_errors('aim', A); A.ctx.close()
+
 def t_online(browser):
     RELAY.alerts.clear()
     A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); rng = random.Random(11)
@@ -545,7 +560,7 @@ def t_sound(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     no_errors('sound host', A); A.ctx.close(); shutil.rmtree(tmp, ignore_errors=True)
     return ok
 
-TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('gate', lambda pw, b: t_gate(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
+TESTS = [('onephone', lambda pw, b: t_onephone_full(b)), ('gate', lambda pw, b: t_gate(b)), ('aim', lambda pw, b: t_aim(b)), ('online', lambda pw, b: t_online(b)), ('upgrade', lambda pw, b: t_upgrade(b)),
          ('alerts', lambda pw, b: t_alerts(b)), ('relay', lambda pw, b: t_relay(b)), ('seat', lambda pw, b: t_seat(b)), ('fixes', lambda pw, b: t_fixes(b)), ('table', lambda pw, b: t_table(b)), ('reopen', lambda pw, b: t_reopen(pw)), ('offline', lambda pw, b: t_offline(b)),
          ('sound', lambda pw, b: t_sound(pw) or t_sound(pw, 'GGWAVE_PROTOCOL_AUDIBLE_FAST'))]
 if __name__ == '__main__':

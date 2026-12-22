@@ -54,4 +54,4 @@ disagree, tap *Resend everything* in the Connection menu.
 Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.py` (the computer player) and
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
 
-Build: 20261221-1745-331e6a3b
+Build: 20261221-1826-5363e769

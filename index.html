@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261221-1745-331e6a3b">
+<meta name="build" content="20261221-1826-5363e769">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -134,7 +134,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 .lane.t .lb small{color:rgba(18,13,6,.85);font-weight:600}
 .lane.t.bad .lb{background:rgba(60,20,18,.92);color:#ffb3a8}.lane.t.bad .lb small{color:#ffb3a8}
 .lane.hot .lb{background:var(--lamp);box-shadow:0 0 24px var(--me)}
-.lane.dimmed .lb{opacity:.45}
+.lane.dimmed .lb{opacity:.45}.lane.plot .lb{color:var(--dim);font-weight:500}
 .gate{display:grid;place-items:end center}
 .gate b{display:block;max-width:100%;padding:2px 4px;border-radius:4px;background:rgba(10,10,12,.78);font:600 13px/1.05 var(--cond);text-align:center;color:var(--kc,var(--dim));transform:translateY(45%)}
 .gate u{text-decoration:none}
@@ -4185,12 +4185,14 @@ const priceTag = k => { const p=pathInfo(k); return !p.n?'open':p.blocked?'block
 // ---------- the world: V turned into towers, gates and lights ----------
 const lk = (st,k) => E.CENTRAL.includes(k)?k:'s'+(st.sites[+k]||{no:'?'}).no;         // engine server key -> lane key (sites keep their number)
 const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
+const plot = st => !isTable() && st.phase==='play' && seatOf(st)==='A';
 function worldModel(st){
   const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?c.str:null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
   const m=[{key:'R',kind:'R',count:st.A.deck.length,ice:ice('R')},{key:'H',kind:'H',count:st.A.hand.length,ice:ice('H')},{key:'X',kind:'X',count:st.A.arch.length,ice:ice('X')}];
   st.sites.forEach((s,i)=>{ const r=s.root, c=r&&cardOf(r.u), show=r&&(syn||r.rez);
     m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });
-  if(ui.place && ui.place.t.N) m.push({key:'N',kind:'N',root:null,ice:[]});
+  // the Syndicate always has the empty plot at the end, so nothing slides away under a card on its way to a server
+  if(plot(st)) m.push({key:'N',kind:'N',root:null,ice:[]});
   return m;
 }
 let lastModel='';
@@ -4348,7 +4350,7 @@ function drawPins(){
       return `<button class="lane ${T?(t?(t.ok&&!t.warn?'t':'t bad'):'dimmed'):''}" data-lane="${key}" data-k="${k}" ${act}><span class="lb">${name}<small>${t?t.s:sub}</small></span></button>`; };
     h+=lane('R','R','Research',E.plural(V.A.deck.length,'card'))+lane('H','H','Boardroom',E.plural(V.A.hand.length,'card'))+lane('X','X','Archive',V.A.arch.length?E.plural(V.A.arch.length,'card'):'empty');
     V.sites.forEach((s,i)=>{ const r=s.root; h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):'face-down'); });
-    if(T&&T.N) h+=lane('N','n','New site','&nbsp;');
+    if(T&&T.N) h+=lane('N','n','New site','&nbsp;'); else if(plot(V)) h+=`<button class="lane plot ${T?'dimmed':''}" data-lane="N" data-act="${T?'unplace':'plot'}"><span class="lb">New site<small>&nbsp;</small></span></button>`;
     for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
         h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${c.str}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}</b></button>`; }
       const st=E.site(V,k), r=st&&st.root; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
@@ -4867,12 +4869,13 @@ function startDrag(d,x,y){
 }
 function overStage(x,y){ const r=$('#stage').getBoundingClientRect(); return y<r.bottom+(DR&&DR.k==='card'?-14:6)&&y>r.top-20&&x>r.left&&x<r.right; }
 function moveDrag(x,y){
-  const d=DR, lanes=!!ui.place; let key=null; if(lanes&&overStage(x,y)){ key=WORLD.laneAt(x,y); if(!key||!ui.place.t[key]||!ui.place.t[key].ok) key=null; }
+  const d=DR, lanes=!!ui.place; d.at=[x,y]; let key=null; if(lanes&&overStage(x,y)){ key=WORLD.laneAt(x,y); if(!key||!ui.place.t[key]||!ui.place.t[key].ok) key=null; }
   if(key!==d.key){ if(d.key){ const o=document.querySelector(`.lane[data-lane="${d.key}"]`); if(o) o.classList.remove('hot'); } d.key=key; if(key){ const o=document.querySelector(`.lane[data-lane="${key}"]`); if(o) o.classList.add('hot'); snd('hover'); hap('light'); } }
   if(d.k==='card'){ d.ok=lanes?!!key:d.info.mode==='all'&&overStage(x,y); d.tilt=(d.tilt||0)*.8+clamp((x-d.lx)*1.6,-16,16)*.2; d.lx=x; const h=d.n.offsetHeight, w=d.n.offsetWidth; d.n.style.transform=`translate(${x-w/2}px,${y-h*.82}px) rotate(${d.tilt.toFixed(1)}deg) scale(${d.ok?.86:1})`; d.n.classList.toggle('ok',d.ok); if(d.o) d.o.classList.toggle('ok',d.ok); }
   else { const [a,b]=d.from, p=d.svg.querySelector('path'), c=d.svg.querySelector('circle'); p.setAttribute('d',`M${a} ${b}C${a} ${(b+y)/2} ${x} ${(b+y)/2} ${x} ${y}`); c.setAttribute('cx',x); c.setAttribute('cy',y); }
 }
 function endDrag(e,cancel){
+  if(DR&&DR.on&&e.pointerId===DR.id&&!cancel) moveDrag(e.clientX,e.clientY);         // where the finger is now, on the city as it is now
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;
@@ -5196,7 +5199,7 @@ const DO={
   playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
   runpick:()=>{ if(ui.place) unplace(); else if(live()) openPlace(runPlace(null)); },
   advpick:()=>{ if(ui.place){ unplace(); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
-  unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'),
+  unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'), plot:()=>toast('New site','An empty plot. Drag a card or a firewall here to open another site.',3200),
   doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
   doadv:d=>{ ui.sheet=null; act({t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
@@ -5291,7 +5294,7 @@ let lastTouch=0; document.addEventListener('touchend',e=>{ const now=Date.now();
 // ---------- start ----------
 const onSize=()=>{ if(V&&!ui.home){ layoutHand(); relayout(); } };
 SFX.set({fx:prefs.fx,music:prefs.music});
-{ const ok=WORLD.init($('#world'),{onFrame:m=>{ if(m) posPins(); },art:id=>ART.card(id),quality:prefs.gfx}); document.body.classList.toggle('nogl',!ok); WORLD.pause(false); }
+{ const ok=WORLD.init($('#world'),{onFrame:m=>{ if(m){ posPins(); if(DR&&DR.on&&DR.at) moveDrag(...DR.at); } },art:id=>ART.card(id),quality:prefs.gfx}); document.body.classList.toggle('nogl',!ok); WORLD.pause(false); }
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';

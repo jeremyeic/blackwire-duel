@@ -113,7 +113,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 .lane.t .lb small{color:rgba(18,13,6,.85);font-weight:600}
 .lane.t.bad .lb{background:rgba(60,20,18,.92);color:#ffb3a8}.lane.t.bad .lb small{color:#ffb3a8}
 .lane.hot .lb{background:var(--lamp);box-shadow:0 0 24px var(--me)}
-.lane.dimmed .lb{opacity:.45}
+.lane.dimmed .lb{opacity:.45}.lane.plot .lb{color:var(--dim);font-weight:500}
 .gate{display:grid;place-items:end center}
 .gate b{display:block;max-width:100%;padding:2px 4px;border-radius:4px;background:rgba(10,10,12,.78);font:600 13px/1.05 var(--cond);text-align:center;color:var(--kc,var(--dim));transform:translateY(45%)}
 .gate u{text-decoration:none}

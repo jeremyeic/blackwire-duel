@@ -308,7 +308,7 @@ const DO={
   playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
   runpick:()=>{ if(ui.place) unplace(); else if(live()) openPlace(runPlace(null)); },
   advpick:()=>{ if(ui.place){ unplace(); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
-  unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'),
+  unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'), plot:()=>toast('New site','An empty plot. Drag a card or a firewall here to open another site.',3200),
   doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
   doadv:d=>{ ui.sheet=null; act({t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
@@ -403,7 +403,7 @@ let lastTouch=0; document.addEventListener('touchend',e=>{ const now=Date.now();
 // ---------- start ----------
 const onSize=()=>{ if(V&&!ui.home){ layoutHand(); relayout(); } };
 SFX.set({fx:prefs.fx,music:prefs.music});
-{ const ok=WORLD.init($('#world'),{onFrame:m=>{ if(m) posPins(); },art:id=>ART.card(id),quality:prefs.gfx}); document.body.classList.toggle('nogl',!ok); WORLD.pause(false); }
+{ const ok=WORLD.init($('#world'),{onFrame:m=>{ if(m){ posPins(); if(DR&&DR.on&&DR.at) moveDrag(...DR.at); } },art:id=>ART.card(id),quality:prefs.gfx}); document.body.classList.toggle('nogl',!ok); WORLD.pause(false); }
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';

@@ -270,12 +270,13 @@ function startDrag(d,x,y){
 }
 function overStage(x,y){ const r=$('#stage').getBoundingClientRect(); return y<r.bottom+(DR&&DR.k==='card'?-14:6)&&y>r.top-20&&x>r.left&&x<r.right; }
 function moveDrag(x,y){
-  const d=DR, lanes=!!ui.place; let key=null; if(lanes&&overStage(x,y)){ key=WORLD.laneAt(x,y); if(!key||!ui.place.t[key]||!ui.place.t[key].ok) key=null; }
+  const d=DR, lanes=!!ui.place; d.at=[x,y]; let key=null; if(lanes&&overStage(x,y)){ key=WORLD.laneAt(x,y); if(!key||!ui.place.t[key]||!ui.place.t[key].ok) key=null; }
   if(key!==d.key){ if(d.key){ const o=document.querySelector(`.lane[data-lane="${d.key}"]`); if(o) o.classList.remove('hot'); } d.key=key; if(key){ const o=document.querySelector(`.lane[data-lane="${key}"]`); if(o) o.classList.add('hot'); snd('hover'); hap('light'); } }
   if(d.k==='card'){ d.ok=lanes?!!key:d.info.mode==='all'&&overStage(x,y); d.tilt=(d.tilt||0)*.8+clamp((x-d.lx)*1.6,-16,16)*.2; d.lx=x; const h=d.n.offsetHeight, w=d.n.offsetWidth; d.n.style.transform=`translate(${x-w/2}px,${y-h*.82}px) rotate(${d.tilt.toFixed(1)}deg) scale(${d.ok?.86:1})`; d.n.classList.toggle('ok',d.ok); if(d.o) d.o.classList.toggle('ok',d.ok); }
   else { const [a,b]=d.from, p=d.svg.querySelector('path'), c=d.svg.querySelector('circle'); p.setAttribute('d',`M${a} ${b}C${a} ${(b+y)/2} ${x} ${(b+y)/2} ${x} ${y}`); c.setAttribute('cx',x); c.setAttribute('cy',y); }
 }
 function endDrag(e,cancel){
+  if(DR&&DR.on&&e.pointerId===DR.id&&!cancel) moveDrag(e.clientX,e.clientY);         // where the finger is now, on the city as it is now
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;

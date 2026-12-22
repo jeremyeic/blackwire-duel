@@ -168,12 +168,14 @@ const priceTag = k => { const p=pathInfo(k); return !p.n?'open':p.blocked?'block
 // ---------- the world: V turned into towers, gates and lights ----------
 const lk = (st,k) => E.CENTRAL.includes(k)?k:'s'+(st.sites[+k]||{no:'?'}).no;         // engine server key -> lane key (sites keep their number)
 const kindCol = c => ({project:'#ffd23f',asset:'#e39a5b',wall:'#ff8a4c',lock:'#ffd04a',hunter:'#ff5a6e'}[kk(c)]||'#ffae3b');
+const plot = st => !isTable() && st.phase==='play' && seatOf(st)==='A';
 function worldModel(st){
   const syn=sees('A'), ice=k=>E.iceOf(st,k).map(I=>{ const c=cardOf(I.u), s=I.rez||syn; return {u:I.u,id:s?c.id:null,t:s?c.t:null,str:s?c.str:null,rez:!!I.rez,arm:syn&&!I.rez?!!I.arm:null}; });
   const m=[{key:'R',kind:'R',count:st.A.deck.length,ice:ice('R')},{key:'H',kind:'H',count:st.A.hand.length,ice:ice('H')},{key:'X',kind:'X',count:st.A.arch.length,ice:ice('X')}];
   st.sites.forEach((s,i)=>{ const r=s.root, c=r&&cardOf(r.u), show=r&&(syn||r.rez);
     m.push({key:'s'+s.no,kind:'S',root:r?{u:r.u,id:show?c.id:null,col:show?kindCol(c):'#ffae3b',prog:r.prog,live:!!r.rez,hot:r.prog>=2}:null,ice:ice(String(i))}); });
-  if(ui.place && ui.place.t.N) m.push({key:'N',kind:'N',root:null,ice:[]});
+  // the Syndicate always has the empty plot at the end, so nothing slides away under a card on its way to a server
+  if(plot(st)) m.push({key:'N',kind:'N',root:null,ice:[]});
   return m;
 }
 let lastModel='';
