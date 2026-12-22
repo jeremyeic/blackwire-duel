@@ -115,15 +115,15 @@ def join_online(ph, name, code):
 
 def play_two(A, B, rng, steps, undo_at=(), label='online'):
     """Play moves on whichever phone holds the acting seat, checking both stay in step."""
-    phones = {'A': A, 'B': B}; mism = 0
+    phones = {'A': A, 'B': B}; mism = 0; due = sorted(undo_at); took = 0      # undo_at: from this move on, at the first take-back that is allowed
     for i in range(steps):
         over = A.ev('() => window.__BW.S.phase') == 'over'
         if over: break
         seat = A.ev('() => { const S=window.__BW.S, a=window.__BW.E.actor(S), G=window.__BW.G; return G.oneSeat ? G.oneSeat : a; }')
         me = A if A.ev('() => window.__BW.G.mySeat') == seat else B
         other = B if me is A else A
-        if i in undo_at and me.ev('() => window.__BW.canUndo()'):
-            n0 = me.moves(); dismiss(me)
+        if due and i >= due[0] and me.ev('() => window.__BW.canUndo()'):
+            n0 = me.moves(); dismiss(me); due.pop(0); took += 1
             try: me.page.locator('[data-act=undo]').last.click(timeout=5000); me.click('[data-act=undook]')
             except Exception as e:
                 me.shot('fail-undo-%d' % n0); print('UNDO STATE', me.ev('() => JSON.stringify({pend:window.__BW.S.pend, sheet:window.__BW.ui.sheet, gate:window.__BW.ui.gate, toast:window.__BW.ui.toastQ, top:(()=>{const b=document.querySelector("[data-act=undo]").getBoundingClientRect(); const el=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return el&&el.outerHTML.slice(0,200);})()})')); raise
@@ -141,6 +141,7 @@ def play_two(A, B, rng, steps, undo_at=(), label='online'):
         if A.hash() != B.hash():
             time.sleep(0.5)
             if A.hash() != B.hash(): mism += 1; check(label + ': hashes match after move %d' % n0, False, (A.hash(), B.hash()))
+    if undo_at: check(label + ': a take-back was allowed and made', took > 0)
     return mism == 0
 
 # ---------------- tests ----------------
@@ -382,11 +383,12 @@ def t_table(browser):
             who = me
         if not all(wait_moves(p, n0 + 1, 12) for p in (A, B, T)): check('table: everyone gets move %d' % (n0 + 1), False, (a, [p.moves() for p in (A, B, T)])); break
         if len({p.hash() for p in (A, B, T)}) != 1: check('table: in step after move %d' % n0, False, a); break
-        if who is T and undone < 2 and rng.random() < .3 and T.ev('() => window.__BW.canUndo()'):
+        if who is T and undone < 3 and T.ev('() => window.__BW.canUndo()'):
             undone += 1; ui.idle(T.page); dismiss(T); T.page.locator('[data-act=undo]').last.click(); T.click('[data-act=undook]')
             check('table: a take-back made on it reaches everyone', all(wait_moves(p, n0 + 2, 12) for p in (A, B, T)) and len({p.hash() for p in (A, B, T)}) == 1)
         if who is not T: check('table: no take-back for a move made on a phone', False) if T.ev('() => window.__BW.canUndo()') else None
     print('     moves', by, 'scans', seen)
+    check('table: a take-back was allowed on it', undone > 0)
     check('table: moves were made on it and on the phones', by['table'] > 5 and by['phone'] > 5, by)
     check('table: nothing private on it, in %d looks' % seen, not leaks, leaks[:6])
     check('table: a move that needs a hand is refused', T.ev("() => { const X = window.__BW, S = X.S; if (S.phase !== 'play') return true; const n = X.G.moves.length, a = X.E.legal(S).find(a => !X.tableMay(a)); return !a || X.act(a) === false && X.G.moves.length === n; }"))

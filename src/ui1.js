@@ -158,7 +158,7 @@ function atSpot(at){
   const [s,p]=String(at).split(':'), k=E.CENTRAL.includes(s)?s:String(V.sites.findIndex(x=>'s'+x.no===s)); if(k==='-1') return null;
   const o=p==='r'?(E.site(V,k)||{}).root:p[0]==='u'?E.upsOf(V,k)[+p.slice(1)]:(E.iceOf(V,k)||[])[+p]; return o?{k,p,o}:null;
 }
-const veiled = o => isTable() && !o.rez;                                    // face-down on the table: marked by its place only
+const veiled = o => (isTable()||ui.theirs) && !o.rez;                      // face-down on the table, or in the other side's view: marked by its place only
 const cardAt = (o,k,p) => veiled(o) ? `data-at="${spot(k,p)}"` : `data-u="${o.u}"`;
 const pinAt = (o,k,p) => veiled(o) ? spot(k,p) : o.u;
 const unpin = d => { if(!d.includes(':')) return d; const x=atSpot(d); return x?x.o.u:''; };

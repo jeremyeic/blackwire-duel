@@ -265,9 +265,9 @@ details>*:last-child{margin-bottom:12px}
 .eyes{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;color:var(--text);line-height:1.25}.eyes .ic{width:18px;height:18px;flex:none;color:var(--dim)}.eyes.off .ic{color:var(--lamp)}
 .eyes button{display:inline-block;min-height:32px;margin:-6px 0;padding:0 4px;font:600 15px/1 var(--cond);color:var(--lamp);text-decoration:underline;text-underline-offset:3px}
 .sees{list-style:none;margin:0 0 10px;padding:0}.sees li{display:flex;gap:9px;padding:4px 0;line-height:1.3}.sees .ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--dim)}.sees.off .ic{color:var(--lamp)}
-.gate b .ic,.root b .ic{width:12px;height:12px;margin:0 3px -1px 0;color:var(--lamp)}.upb .ic{flex:none}
+.gate b .ic,.root b .ic{position:absolute;left:-9px;top:-8px;width:16px;height:16px;padding:2px;margin:0;border-radius:50%;background:#0b0b0e;color:var(--lamp);box-shadow:0 0 0 1px rgba(255,255,255,.14)}.upb .ic{flex:none}
 .logl .only{font-style:normal;color:var(--lamp);font-size:13px;white-space:nowrap}.logl .only .ic{width:13px;height:13px;vertical-align:-2px}.cap .ic{width:17px;height:17px;vertical-align:-3px}
-.insp .where{color:var(--dim);font-size:15px;text-align:center}
+.insp .where{padding:7px 12px;border-radius:9px;background:rgba(10,10,12,.86);color:var(--dim);font-size:15px;text-align:center}
 
 /* ---------- the full guide, and the page about one card ---------- */
 .rj{position:sticky;top:-18px;z-index:1;display:flex;gap:4px;margin:-18px 40px 8px 0;padding:8px 0 6px;background:#161417;box-shadow:44px 0 0 #161417}
