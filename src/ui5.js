@@ -108,7 +108,7 @@ function onText(text, via, time){
     const r=SYNC.move(g,m,via);
     if(r && r.disagree!==undefined){ g.warn=`The phones disagree about move ${r.disagree+1}. Tap Resend on the other phone.`; changed=true; }
     else if(r){ changed=true; rewrite=r.rewrite; newMoves=r.newMoves; if(r.lost.length) g.mineAt=-1;
-      if(cur && r.lost.length) r.crossed?toast('Take-back cancelled','Your take-back crossed with their move, so their move stands.'):toast('Already played','That turn had just been played on another device, so that move counts.'); }
+      if(cur && (r.mine || r.crossed)) r.crossed?toast('Take-back cancelled','The take-back crossed with the next move, so that move stands.'):toast('Already played','That turn had just been played on another device, so that move counts.'); }
   }
   else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat && g.mySeat!==m.seat && !quiet()) toast('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
   else if(m.type==='A'){ if(m.seat!==g.mySeat){ g.alertIds=g.alertIds||{}; if((g.alertIds[m.seat]||null)!==m.id){ g.alertIds[m.seat]=m.id; changed=true; } } }
