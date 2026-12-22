@@ -21,7 +21,7 @@ const YOU={draws:'draw',takes:'take',gains:'gain',starts:'start',installs:'insta
 function said(l,open){ const more=!open&&l.x&&sees(l.xs)?l.x:l.t; if(!l.w) return esc(more); const n=(V||S).names[l.w]; let t=more; if(n==='You') t=t.replace(/^(\w+)/,w=>YOU[w]||w).replace(/\b(and|but) (\w+)/g,(m,c,w)=>YOU[w]?c+' '+YOU[w]:m).replace(/\btheir\b/g,'your'); return `<b>${esc(n)}</b> ${esc(t)}`; }
 function topHTML(){
   const l=V.log[V.log.length-1];
-  return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><button id="tick" data-act="log" aria-label="Game log"><span>${l?said(l):''}</span></button>${syncHTML()}`;
+  return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><button id="tick" data-act="log" aria-label="Game log"><span>${l?said(l):''}</span></button>${syncHTML()}<button class="ib rb" data-act="rules" aria-label="Rules and cards">${ic('book')}</button>`;
 }
 function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
 function quickHTML(){ if(!isNet() || !G.net.sound) return ''; const on=SND.started; return `<button class="ib" data-act="${on?'qresend':'soundon'}" aria-label="${on?'Resend last move by sound':'Turn sound on'}">${ic(on?'again':'sound')}</button>`; }

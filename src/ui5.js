@@ -281,7 +281,7 @@ function placeRing(){
 setInterval(placeRing,140);
 
 // ---------- everything you can tap ----------
-function openSheet(s){ ui.sheet=s; snd('open'); renderLayer(); }
+function openSheet(s){ if(s.back&&s.back===ui.sheet) s.back.pos=placeIn(); ui.sheet=s; snd('open'); renderLayer(); }
 function closeSheet(all){ const b=!all&&ui.sheet&&ui.sheet.back; if(ui.sheet) snd('close'); ui.sheet=b||null; renderLayer(); }
 function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } }
 function hostGame(via){
@@ -309,7 +309,7 @@ function joinCode(code,near){
   if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
 }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>openSheet({k:'card',u:+d.u,ref:1,back:ui.sheet}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
@@ -402,6 +402,7 @@ function rematch(swap,set){
   });
 }
 document.addEventListener('keydown',ev=>{
+  if((ev.key==='Enter'||ev.key===' ') && ev.target.classList && ev.target.classList.contains('cl')){ ev.preventDefault(); ev.target.click(); return; }
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); DO.joingo(); return; }
   if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat'){ closeSheet(); return; }
   if(ev.target.closest&&ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey) return;
@@ -417,7 +418,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui };
+window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }

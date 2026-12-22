@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261222-0544-94b20969">
+<meta name="build" content="20261222-1224-c6477eb0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -253,7 +253,8 @@ select{width:100%;min-height:46px;border-radius:9px;background:#242126;border:1p
 label{display:block;font-size:14px;color:var(--dim);margin:10px 0 5px}
 input[type=range]{width:100%;min-height:36px;accent-color:var(--syn)}
 details{border-bottom:1px solid var(--line)}
-summary{min-height:48px;display:flex;align-items:center;font:600 18px/1.2 var(--cond);cursor:pointer}
+summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 18px/1.2 var(--cond);cursor:pointer}
+summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px 0;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}details[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
 details>*:last-child{margin-bottom:12px}
 .meter{height:6px;border-radius:3px;background:rgba(242,236,226,.14);overflow:hidden;margin:10px 0}.meter i{display:block;height:100%;width:0;background:var(--gh)}
 .diag{font-size:13px;color:var(--faint);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
@@ -275,6 +276,29 @@ details>*:last-child{margin-bottom:12px}
 .insp .bs{width:100%;max-width:400px;flex:none;flex-wrap:wrap}
 .insp .bs .btn{min-width:44%}
 .insp .where{color:var(--dim);font-size:15px;text-align:center}
+
+/* ---------- the full guide, and the page about one card ---------- */
+.rj{position:sticky;top:-18px;z-index:1;display:flex;gap:4px;margin:-18px 40px 8px 0;padding:8px 0 6px;background:#161417;box-shadow:44px 0 0 #161417}
+.rj button{flex:1;min-height:44px;border-radius:9px;background:rgba(242,236,226,.08);font:600 16px/1 var(--cond);color:var(--dim);text-align:center}.rj button:active{background:rgba(242,236,226,.2);color:var(--text)}
+.sheet .gh2{margin:34px 0 6px;padding-right:0;scroll-margin-top:58px}
+.cl{cursor:pointer;padding:5px 1px;margin:0 -1px;font-weight:600;color:var(--syn);text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}.cl.B{color:var(--gh)}.cl.demo{color:var(--text)}
+.cl:active{background:rgba(242,236,226,.16);border-radius:4px}
+.gd p,.gd li,.gd dd,.gd .tb{line-height:1.42}.gd h3{font-size:18px}.gd .lines li{margin:8px 0}
+.tb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0 0 12px;border-top:1px solid var(--line)}
+.tb>span{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);line-height:1.35;min-width:0;overflow-wrap:break-word}.tb>span:nth-child(even){color:var(--dim)}
+.tb small{display:block;color:var(--dim);font-size:14px}
+.tb.t3{grid-template-columns:minmax(0,1fr) 74px 82px}.tb.t3>span{color:var(--text)}.tb.t3 .hd{font:600 15px/1.2 var(--cond);color:var(--dim)}
+.eg{border-left:3px solid var(--lamp);border-radius:4px 9px 9px 4px;font-size:inherit;line-height:1.42;margin:0 0 12px}
+.qa dt{font-weight:600;margin:12px 0 2px}.qa dd{margin:0;color:var(--dim)}
+.fig{display:flex;gap:16px;align-items:center;margin:4px 0 14px}.figc{position:relative;flex:none;width:122px;padding:6px 6px 0 0}.figc .big{width:116px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--kc) 75%,transparent)}.figc .big .bt{padding:7px 8px 9px}.figc .big h3{font-size:17px;margin:3px 0 0;color:var(--text)}.figc .big .bk{font-size:13px}
+.figc>i{position:absolute;width:22px;height:22px;border-radius:50%;background:#f7f1e6;color:#17120a;font:700 15px/22px var(--cond);text-align:center;font-style:normal}.figc .d1{left:4px;top:43px}.figc .d2{right:0;top:32px}.figc .d3{right:0;bottom:34px}
+.fig ol{margin:0;padding-left:20px;flex:1;min-width:0}.fig li{margin:6px 0;line-height:1.35}
+.subl{list-style:none;padding:0;margin:0 0 12px}.subl li{display:flex;gap:9px;align-items:flex-start;padding:4px 0;line-height:1.35}.subl .ic{color:var(--kc);flex:none;margin-top:2px}
+.srvpic{display:block;width:100%;max-width:440px;margin:4px auto 12px}.srvpic .tx{font:500 13px Barlow,sans-serif;fill:var(--dim);text-anchor:middle}
+.about .ahead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.about .ahead .art-bg{position:static;flex:none;width:92px;height:112px;border-radius:9px;background-size:cover;background-position:50% 30%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--kc,var(--lamp)) 70%,transparent)}
+.about .ahead div{min-width:0}.about .ahead em{font:600 15px/1.2 var(--cond);font-style:normal;color:var(--kc,var(--lamp))}.about .ahead h2{margin:2px 0 4px;padding-right:20px}.about .ahead small{color:var(--dim);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:4px}.facts span{padding:8px 9px;border-radius:9px;background:rgba(242,236,226,.07);font-size:14px;line-height:1.25;color:var(--dim)}.facts b{display:flex;align-items:center;gap:5px;font:700 22px/1.1 var(--cond);color:var(--text);margin-bottom:2px}.facts b .ic{width:18px;height:18px;color:var(--kc)}
+.about h3{margin:16px 0 4px}.about p{line-height:1.42}.about .kw{margin:14px 0 0}@media (min-height:521px){.about .stack{position:sticky;bottom:calc(-18px - var(--sb));margin:12px -16px calc(-18px - var(--sb));padding:10px 16px calc(12px + var(--sb));background:linear-gradient(transparent,#161417 14px)}}
 
 /* ---------- hand-over cover, end of game, toasts ---------- */
 .gatec{position:fixed;inset:0;z-index:41;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(var(--st) + 20px) 20px calc(var(--sb) + 20px);text-align:center;overflow-y:auto}
@@ -417,11 +441,11 @@ button.whoc:active{transform:scale(.985)}
 }
 /* short phones: the menu and the connection dot join the rival's line, so the city keeps its room */
 @media (max-height:740px) and (orientation:portrait) and (max-width:759px){
- #g{display:grid;grid-template:auto auto minmax(0,1fr) auto / 44px minmax(0,1fr) auto}
- #top{display:contents}#top .ib{grid-area:1/1;background:var(--pan);height:auto}#tick{display:none}
+ #g{display:grid;grid-template:auto auto minmax(0,1fr) auto / 44px minmax(0,1fr) auto 42px}
+ #top{display:contents}#top .ib{grid-area:1/1;background:var(--pan);height:auto}#top .rb{grid-area:1/4;width:42px}#tick{display:none}
  #top .syncw{grid-area:1/3;background:var(--pan)}#top .sync{font-size:0;gap:0;padding:0;min-width:12px}#top .sync .dot{width:11px;height:11px;margin:0 13px}#top .sync:has(.dot){min-width:37px}
  #rival{grid-area:1/2}#rival .who{border:0;height:44px;padding:0 2px;gap:8px}#rival .pips{display:none}
- #rigA{grid-area:2/1/3/4}#stage{grid-area:3/1/4/4}#dock{grid-area:4/1/5/4}
+ #rigA{grid-area:2/1/3/5}#stage{grid-area:3/1/4/5}#dock{grid-area:4/1/5/5}
  #acts{padding:4px 6px}.ab{min-height:46px}#hand{height:calc(var(--hc) + 14px + var(--sb))}#hand .card{top:9px}
  .rig{height:44px}.rc{height:34px}.rc .th{width:34px;height:34px}.rc::before{inset:-5px 0}
  #panel{min-height:calc(190px + var(--sb));padding-top:8px}
@@ -6755,7 +6779,7 @@ const YOU={draws:'draw',takes:'take',gains:'gain',starts:'start',installs:'insta
 function said(l,open){ const more=!open&&l.x&&sees(l.xs)?l.x:l.t; if(!l.w) return esc(more); const n=(V||S).names[l.w]; let t=more; if(n==='You') t=t.replace(/^(\w+)/,w=>YOU[w]||w).replace(/\b(and|but) (\w+)/g,(m,c,w)=>YOU[w]?c+' '+YOU[w]:m).replace(/\btheir\b/g,'your'); return `<b>${esc(n)}</b> ${esc(t)}`; }
 function topHTML(){
   const l=V.log[V.log.length-1];
-  return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><button id="tick" data-act="log" aria-label="Game log"><span>${l?said(l):''}</span></button>${syncHTML()}`;
+  return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><button id="tick" data-act="log" aria-label="Game log"><span>${l?said(l):''}</span></button>${syncHTML()}<button class="ib rb" data-act="rules" aria-label="Rules and cards">${ic('book')}</button>`;
 }
 function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
 function quickHTML(){ if(!isNet() || !G.net.sound) return ''; const on=SND.started; return `<button class="ib" data-act="${on?'qresend':'soundon'}" aria-label="${on?'Resend last move by sound':'Turn sound on'}">${ic(on?'again':'sound')}</button>`; }
@@ -7161,6 +7185,7 @@ function homeHTML(){
 }
 // ---------- layers over the table ----------
 let layK='';
+const placeIn = () => { const o=$('#lsheet .sheet'); return o?{top:o.scrollTop,op:[...o.querySelectorAll('details')].map(d=>d.open)}:null; };      // how far down a sheet is, and which parts are open
 const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer','cards','again'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
@@ -7170,10 +7195,11 @@ function renderLayer(){
     else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet; if(s && !s.ref && !OVERGATE.includes(s.k)) ui.sheet=null; }
   }
   put('lbase',base);
-  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??''):'';
-  if(last.lsheet!==h){ const o=$('#lsheet .sheet'), top=o&&key===layK?o.scrollTop:0, op=o&&key===layK?[...o.querySelectorAll('details')].map(d=>d.open):null;
-    put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',key===layK);
-    if(n){ if(op) n.querySelectorAll('details').forEach((d,i)=>{ if(op[i]!=null) d.open=op[i]; }); n.scrollTop=top; } }
+  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??'')+(s.who??''):'';
+  if(last.lsheet!==h){ const keep=key===layK?placeIn():s&&s.pos;
+    put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',!!keep||key===layK);
+    if(n){ if(keep) n.querySelectorAll('details').forEach((d,i)=>{ if(keep.op[i]!=null) d.open=keep.op[i]; }); n.scrollTop=keep?keep.top:0; } }
+  if(s) s.pos=null;
   layK=key;
   const inv=ui.invite&&!ui.home?`<div class="toast"><div><b>New game</b>${esc(ui.invite.name)} started another one.</div><button class="btn" data-act="invno">Not now</button><button class="btn main" data-act="invjoin">${isTable()?'Show it here':'Join it'}</button></div>`:'';
   put('ltoast',inv||(ui.toastQ.length?`<div class="toast" role="status"><div><b>${ui.toastQ[0].t}</b>${ui.toastQ[0].p}</div><button class="ib" data-act="toastok" aria-label="OK">${ic('x')}</button></div>`:''));
@@ -7200,8 +7226,8 @@ function overHTML(){
 }
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
-  if(s.k==='card') return inspHTML(s.u,s.at,s.ref);
-  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=V?V.set:setNow(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
+  if(s.k==='card') return s.ref?aboutCard(s):inspHTML(s.u,s.at);
+  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
@@ -7226,11 +7252,11 @@ function locate(u){
 const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="${act}" ${x} ${ok?'':'disabled'}>${t}${s?`<small>${s}</small>`:''}</button>`;
 function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run on ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
 function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
-// at: a face-down card on the table, by its place. ref: a card from the rules, not the copy that's in this game.
-function inspHTML(u,at,ref){
-  if(V&&V.set||ref&&cardOf(u).g) return gInsp(u,at,ref);
+// at: a face-down card on the table, by its place. Cards opened from the rules have their own page: aboutCard in guide.js.
+function inspHTML(u,at){
+  if(V.set) return gInsp(u,at);
   if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
-  const c=cardOf(u), loc=ref?{z:'none'}:locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, T=isTable(), hidden=loc.z==='hand'&&!sees(loc.w)||loc.z==='deck'||inPlay&&!o.rez&&!sees('A');
+  const c=cardOf(u), loc=locate(u), inPlay=loc.z==='ice'||loc.z==='root', o=loc.I||loc.r, T=isTable(), hidden=loc.z==='hand'&&!sees(loc.w)||loc.z==='deck'||inPlay&&!o.rez&&!sees('A');
   let more='', b='', where='', big;
   if(hidden){ big=`<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>`;
     if(loc.z==='ice'){ where='Face-down firewall'; more=`<div class="box">Nobody has paid for this one yet. When ${T?'the Ghost reaches':'you reach'} it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, ${T?'the Ghost walks':'you walk'} past.</div>`; }
@@ -7347,16 +7373,18 @@ function upgradeSheet(){
 }
 // ----- rules
 function rulesHTML(){
-  const all=side=>`<div class="piles">${E.UID.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u,{act:'cardref'})).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
-  return `<h2>How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. Each has its own 30-card deck.</p>
+  const all=side=>`<div class="piles">${E.UID0.map((id,u)=>[id,u]).filter(([id,u],i,a)=>C[id].s===side&&a.findIndex(x=>x[0]===id)===i).map(([,u])=>smallCard(u,{act:'cardref'})).join('')}</div>`, ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, g=(a,b)=>`<div class="set" style="min-height:44px;padding:4px 0">${a}<span>${b}</span></div>`;
+  return jumpBar()+LK(`<h2 id="r-top">How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. Each has its own 30-card deck.</p>${whichRules(null)}
   <details open><summary>Winning</summary>${ul(['First to <b>7 points</b>. The Syndicate scores projects, the Ghost steals them.','The Syndicate also wins if the Ghost takes more damage than they have cards in hand.','The Ghost also wins if the Syndicate has to draw from an empty Research.'])}</details>
   <details><summary>The Syndicate’s turn</summary>${ul(['A free card, then <b>3 actions</b>.','An action can be: 1 credit, draw a card, install a card, play an operation, or advance a card (1 credit more).','Projects and assets go in <b>sites</b>, face-down, one per site, up to 5 sites.','<b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there.','Activating an asset or firewall costs credits but no action.','A project scores the moment it has all its advances.'])}</details>
   <details><summary>The Ghost’s turn</summary>${ul(['<b>4 actions</b>, no free card.','An action can be: 1 credit, draw a card, install a program, gear or contact, play an event, run on a server, or lose a tag (2 credits more).','Programs use memory. You have 4.'])}</details>
   <details><summary>A run, step by step</summary><ol class="lines"><li>Pick a server: <b>Research</b> (the deck), the <b>Boardroom</b> (the hand), the <b>Archive</b> (the discard pile) or a <b>site</b>.</li><li>Meet its firewalls one at a time, outermost first. A sleeping one wakes up if it’s armed and the Syndicate can pay. If not, you walk past.</li><li>Cut its lines with the right breaker: pay to match its strength, then pay for each line. Lines you don’t cut fire, top to bottom.</li><li>After each firewall, keep going or jack out.</li><li>Inside, you see the card. Projects are stolen. Assets can be trashed for a price.</li></ol></details>
-  <details><summary>Breakers</summary>${ul(['<b>Sledgehammer</b> breaks Walls: Brick, Rampart.','<b>Lockpick</b> breaks Locks: Cipher Lock, Tollgate.','<b>Decoy</b> breaks Hunters: Snare, Reaper.','<b>Skeleton Key</b> breaks everything, for more.'])}</details>
-  <details><summary>Tags, damage and traps</summary>${ul(['A <b>tag</b> means the Syndicate knows where the Ghost is. They can trash contacts (1 action, 2 credits) and play Kill Switch.','<b>Damage</b> throws away random cards from the Ghost’s hand.','A <b>Honeypot Server</b> can be advanced like a project. Opening it deals 2 damage for each advance.'])}</details>
-  <details><summary>Both sides</summary>${ul(['At the end of your turn, discard down to 5 cards.','Cards that earn money pay out at the start of their owner’s turn.'])}</details>
+  <details><summary>Breakers</summary>${ul(['<b>{sledge}</b> breaks Walls: {brick}, {rampart}.','<b>{pick}</b> breaks Locks: {cipher}, {toll}.','<b>{decoy}</b> breaks Hunters: {snare}, {reaper}.','<b>{skel}</b> breaks everything, for more.'])}</details>
+  <details><summary>Tags, damage and traps</summary>${ul(['A <b>tag</b> means the Syndicate knows where the Ghost is. They can trash contacts (1 action, 2 credits) and play {kill}.','<b>Damage</b> throws away random cards from the Ghost’s hand.','A <b>{honey}</b> can be advanced like a project. Opening it deals 2 damage for each advance.'])}</details>
+  <details><summary>Both sides</summary>${ul(['At the end of your turn, discard down to 5 cards.','Cards that earn money pay out at the start of their owner’s turn.'])}</details>`)+guideHTML(null)+`
+  <h2 class="gh2" id="r-cards">The cards</h2><p class="dimt">Tap a card to read how it works and when to use it.</p>
   <details><summary>Syndicate cards</summary>${all('A')}</details><details><summary>Ghost cards</summary>${all('B')}</details>
+  <h2 class="gh2" id="r-look">More</h2>
   <details><summary>Symbols</summary>${g(ic('cred'),'Credits')}${g(ic('hand'),'Cards in hand')}${g(ic('adv'),'Advances')}${g(ic('str'),'Strength')}${g(ic('pts'),'Points')}${g(ic('tag'),'Tag')}${g(ic('dmg'),'Damage')}${g(ic('mem'),'Memory')}${g(ic('end'),'Line: end the run')}${g(ic('lose'),'Line: the Ghost loses credits')}${g(ic('trash'),'Trash')}</details>
   <div class="stack"><button class="btn" data-act="lessons">Play the lessons</button></div>`;
 }
@@ -7453,7 +7481,7 @@ const winPts = () => E.winAt(V||S||{set:setNow()});
 const SUBI={end:'end',poor:'end',lose:'lose',tag:'tag',tagpay:'tag',dmg:'dmg',odd:'dmg',dj:'dmg',gain:'cred',bran:'wall',ani:'deck',lockd:'lock'};
 const SUBS={poor:s=>`Ends it at ${s[1]} credits or less`,odd:()=>'1 damage, maybe the end',dj:s=>`${s[1]} damage`,tagpay:s=>`Tag, or pay ${s[1]}`,gain:s=>`They gain ${cr(s[1])}`,bran:()=>'Another firewall',ant:()=>'Trash an installed card',ani:()=>'They install a card',lockd:()=>'No stealing or trashing',bal:()=>'Trash a program, or end it'};
 const stops = s => s[0]==='end'||s[0]==='poor'||s[0]==='bal';
-function brkNames(t){ const set=V&&V.set||setNow()||'sbm', ids=[...new Set(SG.deckOf(set,'B').map(u=>cardOf(u).id))].filter(id=>C[id].brk===t||C[id].brk==='any'); return andList(ids.map(id=>C[id].n)).replace(/ and ([^,]*)$/,' or $1'); }
+function brkNames(t){ const set=!ui.home&&V&&V.set||setNow()||'sbm', ids=[...new Set(SG.deckOf(set,'B').map(u=>cardOf(u).id))].filter(id=>C[id].brk===t||C[id].brk==='any'); return andList(ids.map(id=>C[id].n)).replace(/ and ([^,]*)$/,' or $1'); }
 function gText(c){
   const L=[];
   if(c.k==='project') L.push(`Advance it ${c.req} times to score <b>${E.plural(c.pts,'point')}</b>.`);
@@ -7555,9 +7583,9 @@ function upPins(k){ const ups=E.upsOf(V,k), syn=sees('A'), s=E.site(V,k), st=sta
 // ---------- one card, up close ----------
 const USEW={regolith:()=>['Take 3 credits','1 action'],spin:()=>['Shuffle 2 cards back','it leaves the game'],penny:x=>[`Take ${cr(x.cred+1)}`,'1 action'],telework:x=>[`Take ${cr(Math.min(3,x.cred))}`,'1 action, once a turn'],smart:()=>['Put 3 credits on it','1 action'],ferment:x=>[`Trash it for ${cr(2*x.vir)}`,'1 action'],redteam:()=>['Run with it','1 action, then pick a server'],conduit:x=>['Run Research',`1 action, see ${E.plural(1+x.vir,'card')}`]};
 const useBtn = (c,x) => { if(c.use==null||!main()||V.cur!==c.s) return ''; const ok=leg().some(a=>a.t==='use'&&a.u===x.u), [t,s]=USEW[c.id](x), why=ok?s:c.id==='telework'&&x.t===V.turn?'already used this turn':c.id==='ferment'?'no counters yet':c.id==='redteam'?'you’ve run all three this turn':s; return btn('douse',`data-u="${x.u}"`,t,why,ok,c.s==='A'?'syn':'gh'); };
-function gInsp(u,at,ref){
+function gInsp(u,at){
   if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
-  const c=cardOf(u), l=ref?{z:'none'}:locate(u), o=l.I||l.r||(l.z==='up'?l.x:null), T=isTable(), inPlay=['ice','root','up'].includes(l.z), mine=main(), A=V&&V.cur==='A', hidden=!ref&&(l.z==='hand'&&!sees(l.w)||l.z==='deck'||unseen(u)), L=leg();
+  const c=cardOf(u), l=locate(u), o=l.I||l.r||(l.z==='up'?l.x:null), T=isTable(), inPlay=['ice','root','up'].includes(l.z), mine=main(), A=V&&V.cur==='A', hidden=l.z==='hand'&&!sees(l.w)||l.z==='deck'||unseen(u), L=leg();
   let more='', b='', where='', big; const box=t=>{ more+=`<div class="box">${t}</div>`; };
   if(hidden){ big=`<div class="big a-back${uSideOf(u)}" style="--kc:var(--syn);background-size:cover"></div>`;
     if(l.z==='ice'){ where='Face-down firewall, '+whereWords(u); box(`Nobody has paid for this one yet. When ${T?'the Ghost reaches':'you reach'} it, it wakes up if the Syndicate armed it and can afford it. They have ${cr(V.A.cred)}. If it stays asleep, ${T?'the Ghost walks':'you walk'} past.`); if(o.prog) box(`Advanced ${o.prog===1?'once':o.prog+' times'}. Only a few firewalls can be.`); }
@@ -7670,16 +7698,18 @@ const TIPG={tag:['Tagged','While the Ghost is tagged, the Syndicate can trash th
 const NETW=[['Syndicate','Corp'],['Ghost','Runner'],['Action','Click'],['Research','R&D'],['Boardroom','HQ'],['Archive','Archives'],['Site','Remote server'],['Project','Agenda'],['Firewall','Ice'],['Wall, Lock, Hunter','Barrier, Code gate, Sentry'],['Line','Subroutine'],['Breaker','Icebreaker'],['Activate, armed','Rez'],['Gear','Hardware'],['Contact','Resource'],['Boardroom hand, Ghost’s hand','HQ, grip'],['Ghost’s deck and discards','Stack and heap'],['Tag, damage','Tag, net and meat damage'],['Clearing viruses','Purging']];
 function rulesG(set){
   const ul=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`, win=SG.winAt({set}), piles=(s,g)=>`<div class="piles">${SG.LISTS[s][g].map(([id,n])=>smallCard(E.UID.indexOf(id),{act:'cardref'}).replace('</button>',n>1?`<span class="cnum">×${n}</span></button>`:'</button>')).join('')}</div>`;
-  const deck=s=>`<h3>Starter deck</h3>${piles(s,'s')}<h3>Booster pack${set.includes('b')?'':', switched off'}</h3>${piles(s,'b')}<h3>The rest of the set${set.includes('m')?'':', switched off'}</h3>${piles(s,'m')}<h3>Characters${set.includes('c')?'':', switched off'}</h3>${Object.keys(SG.WHO).filter(i=>SG.WHO[i].s===s).map(i=>whoCard(i)).join('')}`;
-  return `<h2>How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. These are the System Gateway decks.</p>
+  const deck=s=>`<h3>Starter deck</h3>${piles(s,'s')}<h3>Booster pack${set.includes('b')?'':', switched off'}</h3>${piles(s,'b')}<h3>The rest of the set${set.includes('m')?'':', switched off'}</h3>${piles(s,'m')}<h3>Characters${set.includes('c')?'':', switched off'}</h3>${Object.keys(SG.WHO).filter(i=>SG.WHO[i].s===s).map(i=>whoCard(i,`data-act="cardref" data-who="${i}"`)).join('')}`;
+  return jumpBar()+LK(`<h2 id="r-top">How to play</h2><p>One of you is the <b>Syndicate</b>, guarding secret projects. The other is the <b>Ghost</b>, breaking in to steal them. These are the System Gateway decks.</p>${whichRules(set)}
   <details open><summary>Winning</summary>${ul([`First to <b>${win} points</b>. The Syndicate scores projects, the Ghost steals them.`,'The Syndicate also wins if the Ghost takes more damage than they have cards in hand.','The Ghost also wins if the Syndicate has to draw from an empty Research.'])}</details>
   <details><summary>Before you start</summary>${ul([...(set.includes('c')?['Each of you picks a character, the Syndicate first.']:[]),'Both start with 5 credits and 5 cards. Each of you may swap your opening hand for a new one, once.'])}</details>
   <details><summary>The Syndicate’s turn</summary>${ul(['A free card, then <b>3 actions</b>.','An action can be: 1 credit, draw a card, install a card, play an operation, or advance a card (1 credit more).','Projects and assets go in <b>sites</b>, face-down, one per site, up to 5 sites.','<b>Upgrades</b> go in any server, as many as you like, next to what’s already there.','<b>Firewalls</b> go in front of any server. Installing one costs 1 credit for each firewall already there.','Activating a card costs credits but no action. An armed card wakes up by itself: a firewall or upgrade when the Ghost gets to it, an asset at the start of your turn. You can also activate assets and upgrades yourself during your turn.','A project scores the moment it has all its advances.','3 actions together clear every virus counter.'])}</details>
   <details><summary>The Ghost’s turn</summary>${ul(['<b>4 actions</b>, no free card.','An action can be: 1 credit, draw a card, install a program, gear or contact, play an event, use a card that needs an action, run on a server, or lose a tag (2 credits more).','Programs use memory. You have 4, and some gear adds more. If a new program doesn’t fit, you choose another to trash.','A second console replaces the first.'])}</details>
   <details><summary>A run, step by step</summary><ol class="lines"><li>Pick a server: <b>Research</b> (the deck), the <b>Boardroom</b> (the hand), the <b>Archive</b> (the discard pile) or a <b>site</b>.</li><li>Meet its firewalls one at a time, outermost first. A sleeping one wakes up if it’s armed and the Syndicate can pay. If not, you walk past.</li><li>Cut its lines with the right breaker: pay to match its strength, then pay for the lines. Lines you don’t cut fire, top to bottom.</li><li>After each firewall, keep going or jack out.</li><li>Upgrades in the server wake up as you reach it.</li><li>Inside, you see the card, and any upgrades there. Projects are stolen. Assets and upgrades can be trashed for a price.</li></ol></details>
-  <details><summary>Tags, damage and the Archive</summary>${ul(['A <b>tag</b> means the Syndicate knows where the Ghost is. They can trash contacts (1 action, 2 credits), and some cards need a tagged Ghost.','<b>Damage</b> throws away random cards from the Ghost’s hand.','What the Ghost finds in Research is for their eyes only, unless they steal or trash it.','Cards the Syndicate throws away go to the Archive <b>face-down</b>. A successful run there turns them all up.','An <b>Urtica Cipher</b> can be advanced like a project. Finding it in a site deals 2 damage, plus 1 for each advance.'])}</details>
-  <details><summary>End of a turn</summary>${ul(['Discard down to 5 cards. A few cards let you hold more.'])}</details>
+  <details><summary>Tags, damage and the Archive</summary>${ul(['A <b>tag</b> means the Syndicate knows where the Ghost is. They can trash contacts (1 action, 2 credits), and some cards need a tagged Ghost.','<b>Damage</b> throws away random cards from the Ghost’s hand.','What the Ghost finds in Research is for their eyes only, unless they steal or trash it.','Cards the Syndicate throws away go to the Archive <b>face-down</b>. A successful run there turns them all up.','An <b>{urtica}</b> can be advanced like a project. Finding it in a site deals 2 damage, plus 1 for each advance.'])}</details>
+  <details><summary>End of a turn</summary>${ul(['Discard down to 5 cards. A few cards let you hold more.'])}</details>`)+guideHTML(set)+`
+  <h2 class="gh2" id="r-cards">The cards</h2><p class="dimt">Tap a card to read how it works and when to use it.</p>
   <details><summary>Syndicate cards</summary>${deck('A')}</details><details><summary>Ghost cards</summary>${deck('B')}</details>
+  <h2 class="gh2" id="r-look">More</h2>
   <details><summary>If you know Netrunner</summary><p class="dimt">The same things, by their other names:</p><div class="nw">${NETW.map(([a,b])=>`<span>${a}</span><span>${esc(b)}</span>`).join('')}</div><p class="dimt" style="margin-top:10px">Three things work differently here. You arm a card ahead of time and it wakes up by itself, so nobody has to stop a run to decide. Projects score by themselves once they’re fully advanced. And there are at most 5 sites.</p></details>
   <details><summary>About these cards</summary><p class="dimt">The card names and what the cards do come from System Gateway by Null Signal Games. The wording and every picture here are this game’s own. This is an unofficial fan project: Null Signal Games didn’t make, check or approve it. A few steps are simplified to suit a phone, so the printed rules are the real ones.</p></details>`;
 }
@@ -7693,6 +7723,336 @@ const DOG={
   cutby:d=>{ const u=d.u!=null?+d.u:null, I=E.iceOf(V,V.run.k)[V.run.pos-1], n=cardOf(I.u).subs.length, left=[...Array(n).keys()].filter(i=>!(V.run.cut&(1<<i))); if(ui.cutBy&&ui.cutBy.u===u){ ui.cutBy=null; render(); return; } if(left.length===1){ act(u==null?{t:'cut',i:left[0]}:{t:'cut',i:left[0],u}); return; } ui.cutBy={v:V.v,u}; snd('pick'); render(); },
   douse:d=>{ const u=+d.u; ui.sheet=null; const L=leg().filter(a=>a.t==='use'&&a.u===u); if(!L.length) return; if(L[0].k==null){ act(L[0]); return; } const p=runPlace(null,L.map(a=>a.k)); openPlace(Object.assign(p,{act:'douseon',u,say:`<b>${esc(cardOf(u).n)}</b>: which server?`})); },
   douseon:d=>act({t:'use',u:+d.u,k:d.k}), one:d=>{ const s=ui.sheet, x=s&&s.list&&s.list[+d.i]; closeSheet(true); if(x) act(x.a); }, askpurge:()=>{ ui.pending=()=>act({t:'purge'}); openSheet({k:'confirm',title:'Clear every virus?',text:`This takes 3 actions. All ${V.B.rig.reduce((n,x)=>n+x.vir,0)} virus counters go; the programs stay.`,ok:'Spend 3 actions',live:1}); }};
+
+// ===== The full guide under the short rules, and the page about one card that opens when you tap its name or its picture there.
+// All of it is written for this game: what it says has to match the two rules engines, and tests/guide_test.js checks the sums.
+// In the texts {id} is a card you can tap, {id|other words} the same with other words on it. An id that doesn't exist throws. =====
+
+// the rules follow the game on the table; on the home screen, the cards chosen for the next one
+const rulesSet = () => ui.home||!V ? setNow() : V.set;
+const uOf = id => { const u=E.UID.indexOf(id); if(u<0) throw new Error('no such card: '+id); return u; };
+const cardLink = (id,t) => { const w=SG.WHO[id], c=w||C[id]; if(!c) throw new Error('no such card: '+id); return `<a class="cl ${c.s}" role="button" tabindex="0" data-act="cardref" ${w?`data-who="${id}"`:`data-u="${uOf(id)}"`}>${t||esc(c.n)}</a>`; };      // a link, not a button: a long name may run on to the next line
+const LK = t => t.replace(/\{(\w+)(?:\|([^}]*))?\}/g,(m,id,w)=>cardLink(id,w));
+const inSet = (set,s) => set?[...new Set(SG.deckOf(set,s).map(u=>E.UID[u]))]:Object.keys(E.C0).filter(id=>C[id].s===s);      // the cards one side has with these decks
+const linkList = ids => andList(ids.map(id=>`{${id}}`));
+
+// ---------- sums for breaking a firewall, from the cards alone (a table with nothing else on it) ----------
+// o.str: the firewall's strength if it isn't the printed one, o.lines: how many lines to cut, o.n: breakers installed, o.ok: a successful run this turn
+function breakSum(b,f,o={}){
+  const B=C[b], F=C[f]; if(B.brk!=='any'&&B.brk!==F.t) return null;
+  const n=o.n||1, from=B.str+(b==='echelon'?n:0), to=o.str??F.str, up=B.boost[1]==='n'?n:B.boost[1], steps=Math.ceil(Math.max(0,to-from)/up), lines=o.lines??F.subs.length, bc=b==='marjanah'&&o.ok?1:B.bc, cuts=Math.ceil(lines/(B.bn||1));
+  return {from,to,steps,strong:steps*B.boost[0],cut:cuts*bc,lines,cost:steps*B.boost[0]+cuts*bc};
+}
+const sumWords = (b,f,o) => { const x=breakSum(b,f,o); return `<b>{${b}}</b> starts at strength ${x.from}, and {${f}} has ${x.to}. ${x.steps?`Getting there costs ${cr(x.strong)}`:'That’s enough already'}. Cutting ${x.lines===1?(C[f].subs.length>1?'1 line':'its only line'):x.lines===C[f].subs.length?(x.lines===2?'both lines':`all ${x.lines} lines`):`${x.lines} lines`} costs ${x.cut} more. Total: <b>${cr(x.cost)}</b>.`; };
+
+// ---------- what each card is for: [how it works, when to use it, what the other side can do about it] ----------
+const NOTES={
+  // ----- Blackwire's own decks: the Syndicate
+  failsafe:['It needs only 2 advances, so you can install it and finish it in the same turn: 1 action to install, 2 to advance, 2 credits in all. The Ghost never gets a chance to run on it.','Keep it until you have a full turn and 2 credits. It’s also the safest way to get your last point.','You can’t stop it once it’s on the table. You can only find it first, in the Boardroom or in Research.'],
+  harvest:['3 advances for 2 points, a very good rate. Usually you install it and advance it twice in one turn, then finish it on the next, so it sits there for one Ghost turn with 2 advances on it.','Put it behind a firewall the Ghost can’t cut yet. If you play {overtime} first and have 6 credits in all, you can install and finish it in one turn.','A card with 2 advances is either this, about to score, or a {honey}. Count your hand before you look.'],
+  uplink:['4 advances for 2 points. The moment it scores, you get 4 credits back, which is what the advances cost.','A good project when money is short: you end up as rich as you started. It needs at least one Ghost turn on the table.','Stealing it gets you the points, not the credits.'],
+  census:['5 advances for 3 points. The usual way takes two turns: install and advance twice, then advance three more times.','Save it for your best-guarded site, and have the 3 credits ready for the second turn.','Two of these and 1 more point win the game, for either side. It’s worth spending a lot to reach one.'],
+  bond:['Activating it costs 2 credits and puts 9 on the card. You take 3 at the start of each of your turns, so it lasts 3 turns and leaves you 7 richer. Then it goes to the Archive.','It never wakes up by itself. Tap it and choose Activate in the turn you install it, so that it pays from the start of your next one.','Trash it early. After two payments there are only 3 credits left on it.'],
+  recruit:['Costs 1 credit to activate, then pays 1 credit at the start of every one of your turns, for as long as it’s there.','The earlier it’s active, the more it earns. Tap it and choose Activate: it doesn’t wake up by itself.','3 credits to trash is a lot for a card that earns 1 a turn. Early in the game it can still be worth it.'],
+  honey:['It goes in a site face-down and can be advanced, so it looks just like a project. If the Ghost opens it there, it deals 2 damage for each advance: 2 with one advance, 4 with two, 6 with three. With no advances it does nothing. It’s never activated.','Advance it once or twice and leave the way in cheap enough to be tempting. Three advances deal 6 damage, more than a full hand of 5.','Before you open an advanced card, count the cards in your hand. Against 2 advances you need at least 4. Found in the Boardroom, Research or the Archive it’s harmless, and trashing it is free.'],
+  tower:['Costs 2 credits to activate. From then on you draw 2 cards at the start of your turn, not 1.','Good when you need firewalls or your next project. Tap it and choose Activate: it doesn’t wake up by itself.','It also empties Research twice as fast, and the Syndicate loses when they can’t draw. Late in the game, leave it alone.'],
+  brick:['Its one line ends the run. A Ghost with nothing that breaks Walls can’t get past it, except with {blitz}.','Put it out in the first turns: 1 credit wakes it up, and it can stop the Ghost until they find a breaker.','Cheap to get through once {sledge} is in your rig.'],
+  rampart:['Both lines end the run, so the Ghost has to cut both.','It costs 4 to wake up, so keep that much in hand while it’s armed. Put it where you score your big projects.','Every single run through it costs the full price again. Go when it matters.'],
+  cipher:['The first line takes 1 credit, the second ends the run. The Ghost can cut only the second and just lose the credit.','A solid early firewall for Research or the Boardroom.','Cutting the first line costs 1 and saves 1. Either way is the same.'],
+  toll:['The first line takes 3 credits, or whatever the Ghost has if it’s less. The credits go to nobody. The second line ends the run.','Good at wearing the Ghost down: it’s expensive to get through every time.','If you have almost nothing left after cutting the second line, the first one has almost nothing to take.'],
+  snare:['It gives a tag and deals 1 damage, but it doesn’t end the run. It never keeps the Ghost out.','Use it to hurt a Ghost who comes in without {decoy}. The tag sets up {kill} and lets you trash contacts.','With at least 1 card in hand you can walk through it. Then lose the tag.'],
+  reaper:['The first line trashes the Ghost’s most expensive program. The second deals 2 damage. The third ends the run.','The best firewall to surprise someone with: a Ghost who runs into it before they have {decoy} can lose a breaker and half their hand.','Don’t run at a face-down firewall with fewer than 2 cards in hand once the Syndicate has 4 credits.'],
+  surge:['You need 4 credits to play it and get 8 back, so you end up 4 richer for 1 action.','Never spend yourself below 4 credits while you’re holding this.',''],
+  quick:['3 credits for 1 action, and it costs nothing. Taking them one by one would use a whole turn.','Your way back up when you’re broke. It also gets you to the 4 credits that {surge} needs.',''],
+  overtime:['It costs 3 credits and the action you play it with, then gives you 2 more. Played first, it leaves you 4 actions in place of 2.','Play it on the turn you finish a project. With {harvest} you can install and score in one turn, for 6 credits in all.',''],
+  manhunt:['You can play it only if the Ghost made a successful run in their last turn. Any server counts, even an empty one.','Follow it with {kill} in the same turn: 2 actions, 5 credits, 4 damage. Or use the tag to trash a contact.','After a successful run, end your turn with at least 4 cards in hand.'],
+  kill:['It works only on a tagged Ghost. 4 damage wins the game on the spot if they hold 3 cards or fewer.','Tag them first, with {manhunt} in the same turn or with a {snare} during their run.','Lose your tags before the Syndicate’s turn, or keep 4 cards in hand. {suit} takes 1 off.'],
+  // ----- Blackwire's own decks: the Ghost
+  sledge:['Your breaker for Walls. Pay 1 credit for each point of strength it’s missing, then 1 for each line.','Walls are what stops you most often in the early game, so install it as soon as you see one.','While they have no {sledge} and no {skel}, any Wall holds, unless they play {blitz}.'],
+  pick:['Your breaker for Locks. Pay 1 credit for each point of strength it’s missing, then 1 for each line.','Locks take money first and end the run after. You can cut only the line that ends the run and let the other one cost you.',''],
+  decoy:['Your breaker for Hunters. Pay 1 credit for each point of strength it’s missing, then 1 for each line.','Hunters do the most harm to a Ghost who isn’t ready. Have it installed before you run at a lot of unknown firewalls.',''],
+  skel:['It breaks every kind of firewall, but it’s slow: 2 credits for each point of strength and 2 for each line. It takes 2 of your 4 memory.','Use it to get in now, while you’re still looking for the right breaker.','{reaper} trashes the most expensive program first, and that’s this one.'],
+  mole:['Each time you break into Research you gain 1 credit, however many cards you see there.','Install it early if Research is badly guarded and run there again and again.',''],
+  coolant:['Your memory goes from 4 to 6.','You need it once you want {skel} and all three small breakers, which take 5 together.',''],
+  suit:['The first damage you’d take each turn is reduced by 1. That’s once in each of your turns and once in each of the Syndicate’s.','It takes the sting out of {snare}, and turns the 4 damage of {kill} into 3.','Two sources of damage in one turn still hurt: it only stops the first point.'],
+  probe:['Every successful run on Research shows you the top 2 cards, not 1.','The more you run on Research, the better it gets. With {dive} you see 4 cards.','Put another firewall on Research.'],
+  fixer:['It pays 1 credit at the start of each of your turns, for the rest of the game. After 2 turns it has paid for itself.','Best in your first turns.','A tagged Ghost can lose it: trashing a contact costs you 1 action and 2 credits.'],
+  market:['It comes with 12 credits on it and pays 2 at the start of each of your turns, for 6 turns. You end up 9 richer.','Play it early and stay free of tags while it’s paying.','Tag the Ghost and trash it soon. The credits still on it are lost.'],
+  insider:['Your first successful run on the Boardroom each turn shows you 2 cards from their hand, not 1.','Run there right after the Syndicate has drawn a lot of cards. With {smash} you see 4.','Keep projects out of your hand, or keep a firewall on the Boardroom.'],
+  cash:['You need 5 credits to play it and get 9 back, so you end up 4 richer for 1 action.','Never spend yourself below 5 credits while you’re holding this.',''],
+  shift:['It takes 3 of your 4 actions and gives 6 credits, twice what 3 actions normally earn. It costs nothing to play.','Good when you’re broke and there’s nothing worth running on.',''],
+  blitz:['Run on any server for 2 credits, and the first active firewall you meet does nothing to you. You need no breaker for it. A sleeping firewall you walk past doesn’t use it up.','Made for a site with one strong firewall and a project behind it.','You still pay to wake up the firewall they skip. A second one behind it stops this.'],
+  dive:['Run on Research. If you get in, you see the top 3 cards.','Use it when Research is lightly guarded. It’s your best chance at a project the Syndicate hasn’t even drawn yet.','Firewalls on Research matter as much as those on your sites.'],
+  smash:['Run on the Boardroom. If you get in, you see 3 random cards from the Syndicate’s hand.','Best when they hold many cards, or haven’t installed a project for a while.',''],
+  lucky:['Costs 1 credit and draws 3 cards, for 1 action.','Fills your hand again after damage, or when you’re looking for a breaker.',''],
+  laylow:['Costs 1 credit and 1 action, and takes away up to 2 tags. Without it, 2 tags would take 2 actions and 4 credits.','Keep it for the moment you’re tagged. You can’t play it without a tag.',''],
+  pocket:['3 credits for 1 action, and it costs nothing.','It also gets you to the 5 credits that {cash} needs.',''],
+  // ----- System Gateway: projects
+  offworld:['4 advances for 2 points. They cost 4 credits, and scoring it pays 7, so you end up 3 richer.','A good first project: it pays for what you do next. {seamless} finishes it a turn sooner.','Stealing it gets you the points, not the credits.'],
+  sam:['5 advances for 3 points. Whether you score it or the Ghost steals it, you may wake up one of your sleeping firewalls for free, in front of any server.','Keep an expensive firewall asleep for it: {bran} would normally cost 6.','Stealing it helps them a little too, but 3 points are worth that.'],
+  hub:['3 advances for 1 point. When it scores you may draw 2 cards, and you can hold 2 more at the end of every turn from then on. Two of these add up.','Quick to finish: install and advance twice, then once more next turn. Don’t draw if Research has fewer than 2 cards left: you’d lose.',''],
+  orbital:['4 advances for 2 points. If the Ghost is tagged when it scores, it deals 4 damage. If not, they get a tag.','Try to score it while they’re tagged: with 3 cards or fewer in their hand, that wins the game.','When a card in a site is close to finished, don’t end your turn tagged with a small hand.'],
+  luminal:['3 advances for 2 points. Scoring it gives you 3 more actions right away, but no other project can score this turn.','Spend the extra actions on money, cards and firewalls. A project that gets its last advance now scores at the start of your next turn.',''],
+  serum:['3 advances for 2 points. You may throw away any cards from your hand, face-down, and then shuffle up to 3 cards from the Archive into Research.','A good way to get rid of projects that are piling up in your hand, or to stop Research from running out.','Before it scores, run on the Archive if you think there’s something in it.'],
+  headline:['3 advances for 2 points. The Ghost gets 1 tag when you score it, and also when they steal it.','Score it in a turn where you still have an action left to use the tag.','If you steal it, keep an action and 2 credits to lose the tag.'],
+  law:['3 advances for 2 points. When it scores, you may trash one of the Ghost’s contacts. They don’t have to be tagged.','Aim for a contact with credits still on it, such as {redteam}.',''],
+  // ----- System Gateway: assets
+  nico:['Waking it costs 2 credits and puts 9 on it. You take 3 at the start of each of your turns, so it lasts 3 turns and leaves you 7 richer. When it’s empty it’s trashed and you draw a card.','Leave it armed: it wakes at the start of your next turn and pays right then. The Ghost doesn’t see what it is before that.','Trash it for 2 as soon as you can. Each turn you wait gives them 3 credits.'],
+  urtica:['It goes in a site face-down and can be advanced, so it looks like a project. If the Ghost finds it there it deals 2 damage, plus 1 for each advance: 2 with none, 4 with two. It works face-down and is never activated.','Even with no advances it hurts. With 4 advances it deals 6, more than a full hand of 5.','Count your hand before you run at a card in a site. In the Boardroom, Research or the Archive it does nothing. After the damage you can trash it for 2.'],
+  regolith:['Waking it costs 2 credits and puts 15 on it. Each time you spend 1 action on it you take 3, so it’s five good actions. You can use it several times in one turn.','Activate it yourself in the turn you install it if you want to use it right away. Otherwise leave it armed.','3 credits to trash it, and every action they haven’t spent on it yet is lost.'],
+  spin:['Waking it costs nothing and draws you 2 cards. Later, on your turn, it can leave the game to shuffle up to 2 cards from the Archive into Research. That takes no action.','Use it to rescue projects you had to throw away. With fewer than 3 cards in Research it doesn’t wake up by itself, because drawing could lose you the game.','Trash it for 2 before they can use it, or run on the Archive first.'],
+  clear:['It can be advanced. At the start of your turn, once it’s awake, you may trash it to deal 1 damage for each advance on it.','Put it on hold first, or it wakes up on your next turn and gives itself away. Arm it again in the turn before you want to use it: it then wakes up and goes off at the same moment.','An advanced card that never scores may be this. Go and look, or keep a full hand.'],
+  // ----- System Gateway: upgrades
+  manegarm:['It wakes up as the Ghost reaches the server, after the last firewall. They pay 5 credits, or spend 2 actions, or the run ends. Once it’s awake it asks again on every run there.','It stops a Ghost who spent everything on your firewalls. Put it with the project you want to score.','Arrive with 5 credits to spare, or run with your first or second action so that you have 2 left. Trashing it costs 3.'],
+  amaze:['If the Ghost steals a project during a run on this server, they get 2 tags when the run ends. It doesn’t help them to trash it on the way.','It suits the Boardroom and Research as well as your sites. Follow it up while they’re tagged.','Keep actions and credits for losing the tags: 1 action and 2 credits each.'],
+  void:['When the Ghost reaches this server you may pay 2 credits and throw away 2 cards from your hand to end the run. It can do that on every run, as long as you can pay.','The cards you don’t need turn into protection. They go to the Archive face-down.','It needs 2 cards and 2 credits each time. Make them use it a few times, or trash it for 1 once you’re in.'],
+  mala:['It wakes up when a project scores in its site, if it’s armed and you have 1 credit. Then you may take any card except a project from Research. The Ghost sees which one, and Research is shuffled.','Use it to find the one card you need, such as {seamless} or money.',''],
+  // ----- System Gateway: firewalls
+  bran:['The first line lets you install another firewall from your hand or the Archive right behind it, for free. The Ghost meets that one next. The other two lines end the run. The Ghost can also cut lines with actions, 1 each.','Very strong, but it costs 6 to wake up. {sam} can wake it for free.','{cleaver} cuts 2 lines at a time. Or run with your first action and cut the last two lines with 2 more.'],
+  palisade:['Its one line ends the run. In front of a site its strength is 4; in front of Research, the Boardroom or the Archive it’s 2.','Put it on the site where you score.',''],
+  ping:['Its one line ends the run. If it wakes up during a run on its server, the Ghost gets a tag, even if they cut it.','A cheap surprise. Once it’s awake it can’t tag anyone again, unless it’s put back to sleep.','Keep an action and 2 credits to lose the tag.'],
+  pharos:['One line gives a tag and two end the run. You can advance it, even though it isn’t in a site: 3 advances make it 5 stronger, for good.','{seamless} gives it 2 advances in one go. At strength 10 it costs a fortune to cut.',''],
+  diviner:['Its one line deals 1 damage. If the card the Ghost loses has an odd number as its cost, such as 1, 3 or 5, the run ends too. 0 counts as even.','Cheap, and it always hurts a little. You can’t be sure it will stop anyone.','With no cards in hand, letting it fire loses you the game.'],
+  white:['First the Ghost loses 3 credits. Then, if they have 6 or fewer left, the run ends.','Its strength is 0, so it’s easy to cut. It works best against a Ghost who has no breaker for Locks yet.','With 10 credits you can let both lines fire and still get through.'],
+  funhouse:['As the Ghost meets it, they take a tag or the run ends. No breaker helps with that. Then its line gives another tag unless they pay 4 or cut it.','Good when you hold {retrib} or {orbital}.','If you can’t afford to lose a tag this turn, stay away from it.'],
+  karuna:['The first line deals 2 damage, and then the Ghost may jack out. If they stay, the second line deals 2 more.','It doesn’t keep a healthy Ghost out, but it empties their hand. That makes the next damage deadly.','Don’t walk into it with fewer than 2 cards. With exactly 2 or 3, jack out after the first line.'],
+  tithe:['It deals 1 damage and gives you 1 credit. It never ends the run.','At 1 credit to wake up it’s the cheapest one here. Put it in front of a firewall that does end the run.',''],
+  ansel:['The first line trashes one of the Ghost’s installed cards, your choice. The second lets you install a card from your hand or the Archive, at the normal cost. After the third, nothing can be stolen or trashed for the rest of the run. The Ghost can also cut lines with actions, 1 each.','None of its lines ends the run, but the third makes the run pointless.','If you can cut only one line, choose between the first and the third: your rig, or what you came for.'],
+  ballista:['Its line lets you choose: trash one of the Ghost’s programs, or end the run.','You decide when it fires, so you can take a breaker when they need it and end the run when it matters.','With no program installed, all it can do is end the run.'],
+  // ----- System Gateway: operations
+  hedge:['You need 5 credits to play it and get 9 back, so you end up 4 richer for 1 action.','Your most important money card. Never spend yourself below 5 while you’re holding one.',''],
+  subsidy:['You need 10 credits to play it and get 15 back, so you end up 5 richer for 1 action.','Play {hedge} and {nico} first to get to 10.',''],
+  seamless:['2 advances for 1 action and 1 credit, on a card that was already there when your turn began. Normally that takes 2 actions and 2 credits.','Leave a project with 4 advances to go untouched for a turn, then play this and advance twice: it scores before the Ghost sees a single advance.','A card in a site can look harmless and still score next turn. Go and look at the ones that worry you.'],
+  trail:['You can play it only if the Ghost made a successful run in their last turn. If they have 8 credits or more they choose: pay 8, or take a tag. With less, they get the tag.','Best when they’ve just spent their money.','After a successful run, 8 credits keep you safe.'],
+  plano:['3 credits or 3 cards, your choice, and it’s free to play. If the Ghost is tagged you can take both.','Good at any time. Don’t draw with fewer than 3 cards in Research: you’d lose.',''],
+  retrib:['You can play it only while the Ghost is tagged. It trashes one of their programs or a piece of gear.','Take the breaker they need most.','Lose your tags before you end your turn.'],
+  sprint:['Draw 3 cards, then choose 2 cards from your hand to shuffle back into Research. They can be ones you had before.','Sends projects back when you hold too many. Don’t play it with fewer than 3 cards in Research: you’d lose.',''],
+  hansei:['You need 5 credits to play it and get 10 back. Then you throw away 1 card, face-down.','The card you throw away can also be one you want back later with {spin}.','A face-down card in the Archive may be a project. A run there turns them all up.'],
+  spike:['It deals damage equal to the points you’ve scored this turn: 3 after {sam}, 1 after {hub}.','Score, then play it with an action you have left. It needs 3 credits.','When a big project is close to finished, keep at least 3 cards in hand.'],
+  // ----- System Gateway: breakers
+  cleaver:['Your breaker for Walls. It starts at strength 3. 2 credits make it 1 stronger, and 1 credit cuts up to 2 lines.','It handles small Walls for 1 credit. Each point of strength above 3 is expensive.',''],
+  carmen:['Your breaker for Hunters. It starts at strength 2. 2 credits make it 3 stronger, and 1 credit cuts a line. It costs 5, or 3 if you’ve made a successful run this turn.','Make an easy run first, even on an empty Archive, and install it after.',''],
+  unity:['Your breaker for Locks. It starts at strength 1. 1 credit makes it stronger by the number of breakers you have installed, and it counts itself. 1 credit cuts a line.','It gets cheaper with every breaker you add.',''],
+  mayfly:['It breaks every kind of firewall: 1 credit for 1 strength, 1 credit for a line. If you’ve cut a line with it, it’s trashed when the run ends. It takes 2 memory.','One run only, but in that run it can cut every firewall on the way. Save it for a project.',''],
+  buzzsaw:['A breaker for Locks. It starts at strength 3. 3 credits make it 1 stronger, and 1 credit cuts up to 2 lines.','Great against small Locks, expensive against strong ones.',''],
+  marjanah:['A breaker for Walls that’s free to install. It starts at strength 1. 1 credit makes it 1 stronger. A line costs 2, or 1 if you’ve made a successful run this turn.','Run somewhere easy first, then use it.',''],
+  echelon:['A breaker for Hunters. Its strength is the number of breakers you have installed, itself included. 3 credits make it 2 stronger, and 1 credit cuts a line.','Install it last, when you already have the others.',''],
+  // ----- System Gateway: other programs
+  leech:['A successful run on Research, the Boardroom or the Archive puts a counter on it. When you’re facing a firewall, each counter you spend makes it 1 weaker until you’re past it.','An unguarded Archive fills it for 1 action a time. Spend the counters before you use your breaker.','Put a firewall on the Archive, or spend 3 actions to clear every counter.'],
+  conduit:['Every successful run on Research puts a counter on it when the run ends. For 1 action it runs on Research itself, and shows 1 extra card for each counter.','Use it from the start. With 3 counters you see the top 4 cards.','Clear the counters before it grows, and guard Research.'],
+  botulus:['Put it on a firewall, even a face-down one. It starts with 1 counter and gets another at the start of each of your turns. While you’re facing that firewall, a counter cuts 1 line, whatever kind it is.','Best on a firewall with one line, which it opens every turn for free.','Clear the counters, or put another firewall in front.'],
+  tranq:['Put it on a firewall. It starts with 1 counter and gets another at the start of each of your turns. When it has 3 or more, the firewall goes back to sleep, and again on each of your turns after that.','Put it on their most expensive firewall. They have to pay to wake it up every time.','Clear the counters: 3 actions, but then it needs to start over.'],
+  ferment:['It starts with 1 counter and gets another at the start of each of your turns. For 1 action you trash it and get 2 credits for each counter.','Leave it alone for 3 turns and it pays 8. It costs 1.','Clearing the counters wipes out what it has saved up.'],
+  // ----- System Gateway: gear
+  penny:['1 more memory. Every successful run, anywhere, puts a credit on it. For 1 action you add 1 more and take them all.','Let it fill up over a few turns and empty it when you need the money.','Keep the Archive and your empty sites from being free runs.'],
+  carniv:['1 more memory. Once a turn, when you’re looking at a card that isn’t a project, you can throw away 2 cards from your hand to trash it, even one that can’t normally be trashed.','Take out a firewall or an operation you find in their hand.',''],
+  panto:['1 more memory. Each time a project is scored or stolen, by either of you, you gain 1 credit and may install a card from your hand. That takes no action, but you pay its cost.','Keep something in hand that you’d like to install for no action.',''],
+  dock:['Your first look into the Boardroom each turn shows you 2 cards, not 1.','Run there once a turn, best when they hold many cards.',''],
+  dzmz:['1 more memory, and the first program you install each turn costs 1 less.','Install it before your breakers.',''],
+  t400:['1 more memory, and you can keep 6 cards at the end of your turn. Two of them make that 7.','The bigger hand also protects you from damage.',''],
+  // ----- System Gateway: contacts
+  redteam:['It comes with 12 credits on it. For 1 action you run on Research, the Boardroom or the Archive, if you haven’t run there yet this turn. If you get in, you take 3 of the credits before you look.','That’s a normal run that also pays 3. Four good ones empty it, and then it’s trashed.','Guard all three. Or tag the Ghost and trash it.'],
+  telework:['It costs 1 and comes with 9 credits on it. Once a turn, 1 action takes 3 of them. When it’s empty it’s trashed.','Use it every turn, starting right away. Two copies can each be used once a turn.','Tag the Ghost and trash it while there’s still money on it.'],
+  smart:['It’s free to install. 1 action puts 3 credits on it, and you get 1 of them at the start of each of your turns.','A slow but good use for an action you have left over. You can put more on it before it’s empty.','Tag the Ghost and trash it: everything on it is lost.'],
+  plastic:['The first time you use an action to draw each turn, you draw 2 cards.','Draw once a turn, every turn.',''],
+  cookbook:['Each virus you install from now on starts with 1 more counter.','Install it before your viruses. {ferment} starts with 2 counters, and {tranq} needs just one more turn.',''],
+  // ----- System Gateway: events
+  gamble:['You need 5 credits to play it and get 9 back, so you end up 4 richer for 1 action.','Your most important money card. Never spend yourself below 5 while you’re holding one.',''],
+  comm:['Costs 1, gives 5. Then you lose 1 more action, if you have one left.','Play it as your last action of the turn, and there’s nothing left to lose.',''],
+  vrcat:['Costs 1, draws 4 cards. Then you lose 1 more action, if you have one left.','Play it as your last action. At the end of the turn you still have to discard down to 5.',''],
+  tread:['Run on any server. For this run every firewall costs the Syndicate 3 more to wake up.','Use it when they’re low on credits: what they can’t pay for stays asleep and you walk past.',''],
+  overclock:['Run on any server with 5 extra credits. They’re spent first and can pay for anything during the run: breaking, trashing, or a card that asks you to pay. What you don’t use is gone afterwards.','You pay 1 and get 5, so use it when you’d spend at least 2.','Lines that take credits can’t touch the extra ones.'],
+  jailb:['Run on Research or the Boardroom, for free. If you get in, you draw a card and see 2 cards there, not 1.','Better than a plain run on either of them, so use these whenever the way is open.',''],
+  wildcat:['The Syndicate chooses: you gain 6 credits, or you draw 4 cards.','Play it when you’d be happy with both.','Look at what they’re short of. Give the poor one cards, and the one with a full hand credits.'],
+  favor:['Look through your deck for a breaker, show it, and take it into your hand. If you’ve made a successful run this turn you may install it right away for its normal cost, with no extra action. Your deck is shuffled.','Make an easy run first. It’s the surest way to get the breaker you’re missing.',''],
+};
+const WHONOTES={
+  hb:['You can keep 6 cards at the end of your turn. Each time you score, you may take 1 card from the Archive back into your hand.','Throw away or use good cards without worry: scoring brings one back.','Run on the Archive to see what they could get back.'],
+  jin:['If there’s a face-down card in the Archive when your turn ends, you gain 1 credit. Cards you discard at the end of a turn go there face-down.','One face-down card is enough, and it keeps paying until the Ghost turns it up.','A successful run on the Archive turns everything up and stops the money until they throw away another card.'],
+  nbn:['The first time you give the Ghost a tag each turn, you gain 2 credits or draw 2 cards. It counts in both players’ turns.','Go for cards that tag. Take the credits if Research is nearly empty.','Every tag you take helps them twice.'],
+  wey:['The first advance on a card earns 2 credits, and it only costs 1.','Start a new card whenever you have an action left. Traps count too. Advances from {seamless} don’t.',''],
+  loup:['The first card you trash each turn while you’re looking at it gives you 1 credit and a card.','Trash something every turn, even a cheap asset.','Assets left unguarded feed them.'],
+  zah:['Once a turn, after a run on Research or the Boardroom in which you looked at cards, you may take 1 credit for each one. You choose which run.','Use it on the run that showed you the most, for example with {jailb}.','Guard both.'],
+  tao:['Each time a project is scored or stolen, you may swap any two of the Syndicate’s firewalls. They can be in front of different servers, and face-down ones stay face-down.','Move the firewall you can’t break away from the server you want.','Don’t rely on one strong firewall for everything.'],
+};
+const KINDW={project:'Projects go in a site, face-down. They’re advanced until they score, or the Ghost steals them.',asset:'Assets go in a site, face-down. A site holds one asset or one project.',upg:'Upgrades go in any server, next to whatever is there. They start face-down.',fw:'Firewalls go in front of any server, face-down. Once awake they stay awake.',op:'Operations are played from the hand. They happen once and go to the Archive.',prog:'Programs are installed face-up in the rig and stay there. They take up memory.',gear:'Gear is installed face-up in the rig and stays there. It takes no memory.',contact:'Contacts are installed face-up in the rig. The Syndicate can trash them while the Ghost is tagged.',event:'Events are played from the hand. They happen once and go to the used cards.'};
+
+// ---------- the page about one card ----------
+function factsOf(c){
+  const f=(i,n,t)=>`<span><b>${i?ic(i):''}${n}</b>${t}</span>`, L=[];
+  if(c.k==='project') L.push(f('adv',c.req,'advances to score it'),f('pts',c.pts,c.pts>1?'points':'point'));
+  if(['asset','upg','fw'].includes(c.k)) L.push(c.trap?f('','0','works face-down, never activated'):f('cred',c.rez,'to activate'));
+  if(c.k==='fw') L.push(f('str',c.str,'strength'));
+  if(c.trash!=null&&c.k!=='fw') L.push(f('trash',c.trash,'for the Ghost to trash it'));
+  if(c.cost!=null) L.push(f('cred',c.cost,['op','event'].includes(c.k)?'to play':'to install'));
+  if(c.k==='prog') L.push(f('mem',c.mem,'memory')); if(c.brk) L.push(f('str',c.str,'strength to begin with'));
+  return `<div class="facts">${L.join('')}</div>`;
+}
+function copiesOf(id){ const c=C[id]; if(!c.g) return `${E.UID0.filter(x=>x===id).length} in the ${c.s==='A'?'Syndicate':'Ghost'}’s deck`;
+  const [g,n]=['s','b','m'].map(g=>[g,(SG.LISTS[c.s][g].find(x=>x[0]===id)||[])[1]]).find(x=>x[1]); return `${n} in ${{s:'the starter deck',b:'the booster pack',m:'the rest of the set'}[g]}`; }
+function costsWith(id){       // for a firewall: every breaker that can cut it, for a breaker: every firewall it can cut, cheapest first
+  const c=C[id], set=c.g?(rulesSet()||'sbm'):null, all=set&&!inSet(set,c.s).includes(id)?'sbm':set, row=(x,b,f,o,t='')=>{ const s=breakSum(b,f,o); return s&&{x,t,n:s.cost}; }, two=f=>f==='palisade'?[[{},' in front of Research, the Boardroom or the Archive'],[{str:C[f].str+2},' in front of a site']]:f==='pharos'?[[{},''],[{str:C[f].str+5},' with 3 advances']]:[[{},'']];
+  let L=[]; if(c.k==='fw') for(const b of inSet(all,'B').filter(b=>C[b].brk)) for(const [o,t] of two(id)) L.push(row(b,b,id,o,t));
+  if(c.brk) for(const f of inSet(all,'A').filter(f=>C[f].k==='fw')) for(const [o,t] of two(f)) L.push(row(f,id,f,o,t));
+  L=L.filter(Boolean).sort((a,b)=>a.n-b.n); if(!L.length) return '';
+  const many=id==='unity'||id==='echelon'||c.k==='fw'&&L.some(r=>r.x==='unity'||r.x==='echelon');
+  return `<h3>What it costs to cut every line</h3><div class="tb">${L.map(r=>`<span>{${r.x}}${r.t}</span><span>${cr(r.n)}</span>`).join('')}</div>${many?`<p class="dimt">${andList(['unity','echelon'].filter(x=>x===id||L.some(r=>r.x===x)).map(x=>C[x].n))} with no other breaker installed. More breakers make it cheaper.</p>`:''}`;
+}
+function aboutCard(s){
+  const w=s.who&&SG.WHO[s.who], id=w?s.who:E.UID[s.u], c=w||C[id], [how,use,other]=(w?WHONOTES:NOTES)[id], back=s.back&&s.back.k==='rules'?'Back to the rules':'Close', off=c.g&&rulesSet()&&!inSet(rulesSet(),c.s).includes(id);
+  const said=w?`<p>${esc(c.d)}</p>`:(c.k==='fw'?`<ul class="subl k-${c.t}">${c.subs.map(x=>`<li>${subIc(x)}<span>${SUBTXT(x)}</span></li>`).join('')}</ul>`:'')+(c.brk?`<p>${cardText(c)[0]}</p>`:'')+(c.d?`<p>${esc(c.d)}</p>`:'')+(c.uniq&&!c.console?'<p>One of a kind: a second one replaces the first.</p>':'');
+  const h=(t,x)=>x?`<h3>${t}</h3><p>${x}</p>`:'';
+  return `<div class="scrim" data-act="scrim"><div class="sheet about ${w?'':'k-'+kk(c)}" role="dialog" aria-modal="true" aria-label="${esc(c.n)}">${X}
+   <div class="ahead"><i class="art-bg a-${w?'w_':''}${id}"></i><div><em>${w?`${SIDE[c.s]} character`:kindName(c)}</em><h2>${esc(c.n)}</h2><small>${w?esc(c.t):`${SIDE[c.s]}, ${copiesOf(id)}${off?' (switched off)':''}`}</small></div></div>
+   ${w?'':factsOf(c)}${LK(`${said.trim()?`<h3>On the card</h3>${said}`:''}${h('How it works',how)}${h(c.s==='A'?'As the Syndicate':'As the Ghost',use)}${h(c.s==='A'?'As the Ghost, against it':'As the Syndicate, against it',other)}${w?'':costsWith(id)}`)}
+   ${w?'':`<p class="dimt kw">${KINDW[c.k]}</p>`}<div class="stack"><button class="btn main" data-act="close">${back}</button></div></div></div>`;
+}
+
+// ---------- the full guide ----------
+const ulist = a => `<ul class="lines">${a.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul>`, olist = a => `<ol class="lines">${a.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ol>`, table = a => `<div class="tb">${a.filter(Boolean).map(([x,y])=>`<span>${x}</span><span>${y}</span>`).join('')}</div>`, qa = a => `<dl class="qa">${a.filter(Boolean).map(([q,x])=>`<dt>${q}</dt><dd>${x}</dd>`).join('')}</dl>`, para = t => `<p>${t}</p>`, eg = t => `<div class="box eg"><b>For example.</b> ${t}</div>`;
+// a card with numbers on its parts
+const figure = (id,L) => { const c=C[id]; return `<div class="fig"><div class="figc">${bigCard(uOf(id),true)}<i class="d1">1</i><i class="d2">2</i><i class="d3">3</i></div><ol>${L.map(x=>`<li>${x}</li>`).join('')}</ol></div>${c.k==='fw'?`<ul class="subl k-${c.t}">${c.subs.map(x=>`<li>${subIc(x)}<span>${SUBTXT(x)}</span></li>`).join('')}</ul>`:''}`; };
+const serverPic = g => `<svg class="srvpic" viewBox="0 0 340 128" role="img" aria-label="A run goes from the Ghost past the outer firewall, then the inner one, into the server"><g fill="none" stroke-width="2"><path d="M46 52H262" stroke="var(--gh)" stroke-dasharray="5 5"/><path d="M255 45l9 7-9 7" stroke="var(--gh)"/><rect x="104" y="18" width="20" height="68" rx="4" fill="#241a14" stroke="var(--syn)"/><rect x="180" y="18" width="20" height="68" rx="4" fill="#241a14" stroke="var(--syn)"/><rect x="270" y="14" width="62" height="76" rx="6" fill="#1b1712" stroke="var(--syn)"/><rect x="287" y="30" width="28" height="40" rx="3" fill="#2d2418" stroke="var(--project)"/></g><svg x="8" y="34" width="36" height="36" viewBox="0 0 24 24" style="color:var(--gh)"><use href="#i-ghost"/></svg><g class="tx"><text x="26" y="106">Ghost</text><text x="114" y="106">Outermost</text><text x="114" y="121">met first</text><text x="190" y="106">Innermost</text><text x="190" y="121">met last</text><text x="301" y="106">Inside</text><text x="301" y="121">${g?'and upgrades':'the card'}</text></g></svg>`;
+
+function guideParts(set){
+  const g=!!set, b=g&&set.includes('b'), m=g&&set.includes('m'), ch=g&&set.includes('c'), win=SG.winAt({set}), A=inSet(set,'A'), B=inSet(set,'B'), kind=(l,k)=>l.filter(id=>C[id].k===k), has=id=>A.includes(id)||B.includes(id);
+  const fws=kind(A,'fw'), progs=kind(B,'prog'), brks=progs.filter(id=>C[id].brk), trap=g?'urtica':'honey', dmgOf=n=>g?C.urtica.base+C.urtica.trap*n:C.honey.trap*n, one=t=>linkList(brks.filter(id=>C[id].brk===t));
+  const outer=g?'karuna':'rampart', inner=g?'diviner':'cipher', have=C[outer].rez+C[inner].rez-1, viruses=B.filter(id=>C[id].virus), ups=kind(A,'upg'), only=(x,t)=>x?t:'';
+  const ways=ids=>linkList(ids.filter(has));
+  return [
+  ['Start here',[
+   ['What the game is about',para('The Syndicate has secret projects, and needs time and money to finish them. The Ghost has none. They win by breaking in and stealing the Syndicate’s. So the two sides play differently: each has its own cards, its own turn and its own worries.')+ulist([
+     'The Syndicate’s cards go on the table <b>face-down</b>. The Ghost sees that there’s a card, not which one.','The Ghost’s cards go on the table <b>face-up</b>. The Syndicate always knows what the Ghost can do.',
+     '<b>Credits</b> are money and <b>actions</b> are time. Nearly every choice is about which of the two you’re shorter of.',
+     `Projects are worth 1 to 3 points. The Syndicate gets them by <b>advancing</b> a project until it scores. The Ghost gets them by <b>running</b> and finding one. The first to <b>${win} points</b> wins.`,
+     'There are two other ways to win. The Syndicate wins if the Ghost takes more damage than they have cards in hand. The Ghost wins if the Syndicate has to draw a card and Research is empty.'])],
+   ['The places on the board',para('A <b>server</b> is a place the Ghost can break into. Three are always there:')+table([['<b>Research</b>','the Syndicate’s deck'],['<b>The Boardroom</b>','the Syndicate’s hand'],['<b>The Archive</b>','the Syndicate’s used and discarded cards']])
+     +para(`The Syndicate opens the others, called <b>sites</b>. There can be 5 at once. A site holds one project or one asset${g?', and as many upgrades as they like':''}. When nothing is left in a site or in front of it, it closes.`)+serverPic(g)
+     +para('Any server can have firewalls in front of it. A run goes past them from the outside in.')
+     +para('So a project is never quite safe. The Ghost can steal it from the deck, from the hand, from the discards or from a site. That’s why the Syndicate guards Research and the Boardroom too, not only the site with the project in it.')
+     +para('The Ghost’s side has no servers. They have a deck, a hand, a pile of used cards, and a <b>rig</b>: everything they’ve installed.')],
+   ['What’s on a card',para('Three things are always in the same place.')
+     +`<h3>A project</h3>${figure(g?'offworld':'uplink',[`Advances it needs to score: <b>${C[g?'offworld':'uplink'].req}</b>`,`Points it’s worth: <b>${C[g?'offworld':'uplink'].pts}</b>`,'What kind of card it is'])}`
+     +`<h3>An asset${g?' or an upgrade':''}</h3>${figure(g?'nico':'bond',[`Credits to activate it: <b>${C[g?'nico':'bond'].rez}</b>. Installing it is free.`,`Credits the Ghost pays to trash it: <b>${C[g?'nico':'bond'].trash}</b>`,'What kind of card it is'])}`
+     +`<h3>A firewall</h3>${figure(g?'karuna':'cipher',[`Credits to activate it: <b>${C[g?'karuna':'cipher'].rez}</b>`,`Its strength: <b>${C[g?'karuna':'cipher'].str}</b>. A breaker has to match it.`,'Its kind: Wall, Lock or Hunter. That decides which breaker works.'])}`+para('Below that are its <b>lines</b>: what it does to the Ghost, from top to bottom.')
+     +`<h3>A breaker</h3>${figure(g?'cleaver':'sledge',[`Credits to install it: <b>${C[g?'cleaver':'sledge'].cost}</b>`,`Its strength to begin with: <b>${C[g?'cleaver':'sledge'].str}</b>. You can pay to raise it.`,'What kind of card it is, and how much memory it takes'])}`
+     +para('Operations, events, gear and contacts only have a cost. Tap any card, here or in a game, to read what it does.')],
+   ['Before the first turn',ulist(['Each side starts with 5 credits and 5 cards.',ch&&'First you each choose a character, the Syndicate before the Ghost. Its power lasts the whole game.',
+     g?'You may swap your opening hand for 5 new cards, once, and then you keep what you get. The Ghost decides first.':'You keep the hand you’re dealt.','The Syndicate has the first turn.'])
+     +(g?para('<b>As the Syndicate</b>, a good hand has a firewall or two and a way to make money. Swap it if it’s mostly projects: you couldn’t protect them.')+para('<b>As the Ghost</b>, you want money first. Swap a hand that has no way to make any.'):'')]]],
+  ['Playing the Syndicate',[
+   ['Your kinds of cards',ulist([
+     `<b>Projects</b> are how you win. They do nothing until they score. Yours: ${linkList(kind(A,'project'))}.`,
+     `<b>Assets</b> go in a site. Most earn money or cards; ${g?andList(['urtica',...(m?['clear']:[])].map(x=>`{${x}}`)):'{honey}'} ${g&&m?'are there to hurt':'is a trap for'} the Ghost. Yours: ${linkList(kind(A,'asset'))}.`,
+     g&&`<b>Upgrades</b> make a server harder or more dangerous to break into. They go in any server, also in Research, the Boardroom or the Archive. Yours: ${linkList(ups)}.`,
+     `<b>Firewalls</b> stand in front of a server and stop or hurt the Ghost. Yours: ${linkList(fws)}.`,
+     `<b>Operations</b> are played straight from your hand, happen once, and go to the Archive. Yours: ${linkList(kind(A,'op'))}.`])],
+   ['Your turn, in order',olist([
+     g&&'Armed assets wake up, one after the other, if you can pay for them.',`Active assets pay out${g?'':', such as {bond} and {recruit}'}.`,`You draw a card for free${g?'':' (2 with an active {tower})'}. If you can’t, you lose the game.`,
+     'You have <b>3 actions</b>. Use them one at a time, in any order, and the same one as often as you like.',`Your turn ends. If you hold more than 5 cards${g?' (some cards raise that)':''}, you discard down to 5. They go to the Archive${g?' face-down':''}.`])
+     +'<h3>What an action can be</h3>'+table([['Take 1 credit','1 action'],['Draw a card','1 action'],['Install a card','1 action, plus credits for a firewall if the server already has some'],['Play an operation','1 action and its cost'],['Advance a card','1 action and 1 credit'],g&&['Use a card that says “1 action”','1 action'],['Trash a contact, if the Ghost is tagged','1 action and 2 credits'],viruses.length&&['Clear every virus counter','3 actions']])
+     +para('Activating a card takes no action, and neither does arming it or putting it on hold. You can do that at any point in your turn. You may also end your turn early, but you can’t save actions for later.')],
+   ['Installing cards',para('Installing takes 1 action. You don’t pay the number on the card yet: that comes later, when it wakes up.')+ulist([
+     '<b>A project or an asset</b> goes in a site, a new one or one you have. If there’s already a project or an asset in it, that one is trashed to make room.',
+     g&&'<b>An upgrade</b> goes in any server, for free, next to what’s there. You can have several in one server.',
+     '<b>A firewall</b> goes in front of any server, always on the outside, so the Ghost meets the newest one first. It costs 1 credit for each firewall already there: the first is free, the second costs 1, the third costs 2.',
+     'You can put a firewall in front of a new site before there’s anything in it.','Once installed, a card stays where it is. You can’t move it or take it back.'])
+     +eg(`Research already has 2 firewalls. A third costs 1 action and 2 credits to install. Activating it later costs the number on the card as well.`)],
+   ['Asleep, armed, active',para('A card you install is <b>asleep</b>: face-down, and doing nothing. When you pay the number on it, it wakes up and turns face-up. It’s then <b>active</b>, and stays active. You never pay for it again.')
+     +table(g?[['Firewalls','wake up only when the Ghost reaches them in a run'],['Upgrades','wake up when the Ghost reaches the server, or when you activate them on your turn'],['Assets','wake up at the start of your turn, or when you activate them on your turn'],['Projects','never wake up; they score'],['{urtica}','never needs waking']]
+       :[['Firewalls','wake up when the Ghost reaches them in a run, or when you activate them on your turn'],['Assets','wake up only when you activate them on your turn'],['Projects','never wake up; they score'],['{honey}','never needs waking']])
+     +para(`You decide ahead of time, so that a run never has to stop and wait for you. ${g?'Everything you install':'A firewall'} starts <b>armed</b>: it wakes up when its moment comes, if you have the credits. Tap it on your turn to put it <b>on hold</b> and it stays asleep, which saves your money for something else. The Ghost can’t see which cards are armed.`)
+     +eg(`You have ${have} credits. {${outer}} (${C[outer].rez} to activate) is outside, {${inner}} (${C[inner].rez}) behind it. Both are armed. The Ghost arrives, {${outer}} wakes up, and you have ${have-C[outer].rez} left. That’s not enough for {${inner}}, so it stays asleep and the Ghost walks past it. If you’d rather have {${inner}}, put {${outer}} on hold.`)
+     +para(g?'You can’t activate a firewall yourself: that way the Ghost never sees one before they reach it.':'Activating a firewall on your own turn shows the Ghost what it is. It’s usually better to leave it armed and let them find out.')],
+   ['Advancing and scoring',para(`One advance costs 1 action and 1 credit. You can advance a project, and any card that says it can be advanced${m?', even a firewall like {pharos}':''}. The Ghost sees how many advances a card has.`)
+     +para(`A project <b>scores the moment it has all its advances</b>. You don’t need an action for that and you can’t forget it. ${m?'(The one exception is the rest of a turn in which you scored {luminal}.) ':''}These are yours:`)
+     +table(kind(A,'project').map(id=>[`{${id}}`,`${C[id].req} advances, ${E.plural(C[id].pts,'point')}`]))
+     +(g?eg('{offworld} needs 4 advances. In one turn you install it and advance it twice: 3 actions, 2 credits. The Ghost now has one turn to reach it. If they don’t, you advance it twice more next turn and it scores.')+para('Or install it, leave it alone, and next turn play {seamless} and advance twice. Then the Ghost never sees an advance on it at all.')
+       :eg('{harvest} needs 3 advances. In one turn you install it and advance it twice: 3 actions, 2 credits. The Ghost now has one turn to reach it. If they don’t, you advance it once more next turn and it scores.')+para('{failsafe} needs only 2, so you can install and score it in a single turn.'))
+     +para(`You can bluff as well. {${trap}} can be advanced just like a project, and the Ghost can’t tell which one it is without looking.`)],
+   ['Playing the Syndicate well',ulist([
+     'In your first turns, get a firewall in front of Research and one in front of the Boardroom. Then build a site.',`Play your money cards whenever you can. ${g?'{hedge} needs 5 credits':'{surge} needs 4 credits'}, so don’t drop below that.`,
+     'Keep enough credits to wake up what’s armed. A firewall you can’t pay for doesn’t stop anyone.','Mix your kinds of firewalls. The Ghost needs a different breaker for each.',
+     'Start a project when the Ghost is poor or has just used up their breakers, not simply because you drew it.','If your hand fills up with projects, put a second firewall on the Boardroom or start one of them.',
+     'Put an advanced trap out now and then. After the first one hurts, every advanced card looks dangerous.'])]]],
+  ['Playing the Ghost',[
+   ['Your kinds of cards',ulist([
+     `<b>Breakers</b> are programs that get you past firewalls. Yours: ${linkList(brks)}.`,progs.length>brks.length&&`<b>Other programs</b>: ${linkList(progs.filter(id=>!C[id].brk))}.`,
+     `<b>Gear</b> makes your rig better. Yours: ${linkList(kind(B,'gear'))}.`,`<b>Contacts</b> mostly earn money. They’re the only cards the Syndicate can trash when you’re tagged. Yours: ${linkList(kind(B,'contact'))}.`,
+     `<b>Events</b> are played straight from your hand, happen once, and are used up. Yours: ${linkList(kind(B,'event'))}.`])+para('What you install costs its number right away, and works right away. There’s no waking up on your side.')],
+   ['Your turn, in order',olist([g?(viruses.some(id=>C[id].grow)?'{smart} pays, and some viruses get a counter.':'{smart} pays, if there are credits on it.'):'{fixer} and {market} pay out.','You have <b>4 actions</b>. Use them one at a time, in any order, and the same one as often as you like.','Your turn ends. If you hold more than 5 cards'+(m?' (6 with {t400})':'')+', you discard down to 5.'])
+     +'<h3>What an action can be</h3>'+table([['Take 1 credit','1 action'],['Draw a card','1 action'],['Install a program, gear or a contact','1 action and its cost'],['Play an event',g?'1 action and its cost':'1 action and its cost ({shift} takes 3)'],['Run on a server','1 action'],g&&['Use a card that says “1 action”','1 action'],['Lose a tag','1 action and 2 credits']])
+     +para('You get no free card, so you have to draw your own. If your deck runs out, nothing bad happens: you just can’t draw any more.')],
+   ['Your rig and its memory',para('Programs need memory. You have 4. The number next to “memory” on a program is how much it takes for as long as it’s installed. Gear and contacts take none.')
+     +(g?ulist([`More memory comes from ${linkList(kind(B,'gear').filter(id=>C[id].mu))}.`,'If a new program doesn’t fit, you install it anyway and then choose another program to trash.',`${linkList(kind(B,'gear').filter(id=>C[id].console))} ${m?'are consoles. You can have one console: a second one replaces the first':'is a console. A second one would replace the first'}.`,'Some cards are one of a kind. If you install a second copy, the first is trashed.'])
+       :ulist(['{coolant} gives you 2 more.','If a new program doesn’t fit, you can’t install it. You can’t throw programs away to make room, so plan ahead.','A second copy of a breaker doesn’t make you stronger. It’s only a spare.']))],
+   ['What could that face-down card be?',ulist([
+     '<b>In front of a server</b> it’s always a firewall. You can’t tell which kind.',g&&'<b>In Research, the Boardroom or the Archive</b> it’s always an upgrade.',
+     `<b>In a site, with advances on it,</b> it’s a project or {${trap}}${m?', or perhaps {clear}':''}.`,`<b>In a site, with no advances,</b> it can be anything: an asset waiting to wake up, a project waiting for a good moment${g?', an upgrade':''} or a bluff.`])
+     +para(`The Syndicate has 3 actions a turn, so they can add 3 advances${g?', or 4 with {seamless}':''}. A card that already has 1 or 2 may score on their next turn. If you want it, this is the turn.`)
+     +para(`Before you look, count your hand. {${trap}} with 2 advances deals ${dmgOf(2)} damage, so you’d need at least ${dmgOf(2)} cards to survive it.`)],
+   ['Playing the Ghost well',ulist([
+     'Start with money, and look for servers with nothing in front of them. A run on an open Research or Boardroom costs 1 action and may win you points.',
+     'Run early, while the Syndicate is still short of credits. Each firewall they pay for is money they can’t spend on projects.','Run with your first actions when you can. If something goes wrong, you have actions left to put it right.',
+     'You don’t need every breaker before you start. You need the right one for the server you want.','Keep cards in your hand. They’re your health.',`${g?'{gamble} needs 5 credits':'{cash} needs 5 credits'}, so don’t drop below that while you’re holding one.`,
+     'You don’t have to stop everything. Go where it’s cheap, and make the Syndicate spend where it isn’t.'])]]],
+  ['Runs',[
+   ['A run from start to finish',olist([
+     'You choose a server. It takes 1 action, or a card that starts a run. You can run as often as you have actions, also on the same server.',
+     'You come to the outermost firewall. If it’s <b>asleep</b> and armed, and the Syndicate can pay, it wakes up. If not, you walk past it.',
+     'If it’s <b>active</b>, you face it. You can cut its lines with a breaker, or let them fire.','The lines you didn’t cut fire from top to bottom. If one ends the run, you’re out at once and the lines below it don’t happen.',
+     'Once you’re past, you choose: go on, or <b>jack out</b> and leave. Then comes the next firewall, and the same again.',
+     g&&'After the last firewall and your last chance to jack out, you reach the server itself. Armed upgrades there wake up now. {manegarm}'+(m?' or {void}':'')+' can still end the run here.',
+     `You’re in. The run is now <b>successful</b>, and cards that wait for that work now, such as ${g?'{penny}':'{mole}'}.`,'You look at the cards inside, one at a time. You steal, trash or leave each one.','The run ends and your turn goes on.'])
+     +ulist(['With no firewall in the way you go straight in. You can’t jack out before the first firewall, or while you’re facing one.'+(g?' {karuna} is the exception.':''),'Cutting a line works for this run only. The firewall stays there and stays active, and you face it again next time.','If you jack out or get stopped, the run wasn’t successful. You lose the action and what you spent, nothing more.'])],
+   ['Firewalls and what they do',ulist([`<b>Walls</b> are there to end the run. Cut by ${one('wall')}.`,`<b>Locks</b> mostly cost the Ghost something first. Cut by ${one('lock')}.`,`<b>Hunters</b> do harm: damage${g&&!m?'':', and trashed cards'}${g?'':', tags'}. Many don’t end the run at all. Cut by ${one('hunter')}.`,`${linkList(brks.filter(id=>C[id].brk==='any'))} cuts all three.`])
+     +'<div class="tb t3"><span class="hd">Firewall</span><span class="hd">Activate</span><span class="hd">Strength</span>'+['wall','lock','hunter'].map(t=>fws.filter(id=>C[id].t===t).map(id=>`<span>{${id}}<small>${FWT[t]}, ${E.plural(C[id].subs.length,'line')}</small></span><span>${C[id].rez}</span><span>${C[id].str}${id==='palisade'?`, or ${C[id].str+2}`:id==='pharos'?`, or ${C[id].str+5}`:''}</span>`).join('')).join('')+'</div>'+para('Tap one to see what its lines do and what it costs to cut them.')],
+   ['Breaking a firewall, with sums',olist(['Pick a breaker that works on this kind of firewall.','Its strength has to be at least as high as the firewall’s. Pay to raise it, as often as you need.','Pay for each line you want to cut.'])
+     +(g?eg(sumWords('cleaver','palisade',{str:C.palisade.str+2})+' That’s with {palisade} in front of a site.')+eg(sumWords('carmen','karuna')+' One step raises {carmen} by 3, so it ends up stronger than it needs to be. That’s fine.')+eg(sumWords('unity','diviner')+` With 3 breakers installed, each credit raises {unity} by 3, and the total is ${breakSum('unity','diviner',{n:3}).cost}.`)
+       :eg(sumWords('sledge','brick'))+eg(sumWords('sledge','rampart')+' Same breaker, bigger wall.')+eg(sumWords('skel','rampart')+' It works on everything, but you pay for that.'))
+     +ulist(['You use <b>one breaker</b> on a firewall, once. You can’t cut one line with one breaker and another with a second.','The strength you paid for is gone after this firewall. At the next one you start again.',
+       `You don’t have to cut every line. Often only the one that ends the run matters. Against {${g?'karuna':'toll'}} you can cut ${g?'the second line and take the damage from the first':'the second line and let the first take your credits'}.`,
+       g&&`Some ways of getting past come before the breaker: spending actions on {bran}${m?' or {ansel}':''}${b?', counters from {leech}':''}${m?', counters from {botulus}':''}. Do those first, because using a breaker finishes your turn at this firewall.`,
+       'The game shows you the price before you pay, and suggests a breaker. You can choose another.'])],
+   ['What you find inside',table([['<b>Research</b>','the top card of the deck'],['<b>The Boardroom</b>','1 random card from the hand'],['<b>The Archive</b>',g?'everything is turned face-up, and you steal the projects':'every card in it'],['<b>A site</b>',g?'the card in it, and its upgrades':'the card in it']])
+     +ulist([g&&'If there are upgrades in Research, the Boardroom or the Archive, you see those too, after the cards.',`Some cards show you more: ${linkList((g?['jailb','dock','conduit']:['probe','insider','dive','smash']).filter(has))}. You see them one at a time, and never the same one twice in a run.`])
+     +'<h3>What you do with it</h3>'+table([['A project','you steal it. You can’t leave it.'],[`An asset${g?' or upgrade':''}`,'pay its trash number to get rid of it, or leave it'],['A firewall or operation','nothing, but now you know it’s there']])
+     +ulist([`You can trash an asset${g?' or an upgrade':''} wherever you find it, even in their hand or in Research. Only in the Archive you can’t: it’s already gone.`,
+       'What you leave stays where it was. In Research that’s the top of the deck, so running there again right away shows you the same card. Wait until the Syndicate has drawn.',
+       'The Boardroom is random every time, so another run there may show you a new card.',g?'What you see in Research is for your eyes only. The Syndicate learns it only if you steal or trash it.':'The Syndicate sees what you find.'])]]],
+  ['Damage, tags and traps',[
+   ['Damage',para('For each point of damage the Ghost loses 1 card from their hand, at random. If there’s more damage than cards, they’re <b>flatlined</b> and the Syndicate wins.')
+     +eg('You have 3 cards and take 3 damage. You lose all three, but you’re still in the game. If it had been 4, you’d have lost.')
+     +ulist(['An empty hand is not the end. The next point of damage is.',`Damage comes from ${ways(['honey','snare','reaper','kill','urtica','diviner','karuna','tithe','orbital','clear','spike'])}.`,!g&&'{suit} takes 1 off the first damage each turn.','The lost cards go to your used cards. In this game they don’t come back.','If you’re low, draw before you run.'])],
+   ['Tags',para(g&&!b&&!m?'A tag means the Syndicate knows where the Ghost is. With only the starter decks no card gives one, so you won’t meet them until you switch on the booster packs or the rest of the set.':'A tag means the Syndicate knows where the Ghost is. The Ghost keeps it until they pay to lose it: 1 action and 2 credits for each tag, on their own turn.')
+     +(g&&!b&&!m?'':ulist(['As long as the Ghost has at least 1 tag, the Syndicate can trash their contacts, for 1 action and 2 credits each.',(!g||b)&&`Some cards need a tagged Ghost or get better: ${ways(['kill','orbital','retrib','plano'])}.`,`Tags come from ${ways(['snare','manhunt','funhouse','trail','amaze','orbital','ping','pharos','headline'])}.`,'One tag is as bad as three for most of this. Three just take longer to get rid of.','Losing your tags before your turn ends is nearly always worth it. If you have no contacts and a full hand, you can sometimes live with one.',!g&&'{laylow} takes away 2 at once.']))],
+   ['Traps',para(`{${trap}} looks like a project: face-down, in a site, and it can be advanced. When the Ghost opens it there, it deals damage at once.`)
+     +table([0,1,2,3,4].map(n=>[n?E.plural(n,'advance'):'No advances',dmgOf(n)?`${dmgOf(n)} damage`:'nothing happens']))
+     +para(`Found anywhere else, it does nothing. ${g?'If you survive, you can trash it for 2.':'If you survive, trashing it is free.'}`)],
+   viruses.length&&['Viruses',para(`Some of the Ghost’s programs collect counters and get stronger the longer they’re left alone: ${linkList(viruses)}.`)
+     +ulist([b&&`${linkList(viruses.filter(id=>!C[id].grow))} get counters from successful runs.`,m&&`${linkList(viruses.filter(id=>C[id].grow))} start with 1 counter and get 1 more at the start of each of the Ghost’s turns.`,'The Syndicate can clear every counter on every virus at once. That takes 3 actions, a whole turn. The programs stay and start collecting again.','For the Ghost, making the Syndicate spend that turn is already a win. For the Syndicate, it’s worth it when a virus is about to decide the game.'])],
+   g&&['Upgrades',para('Upgrades sit in a server next to whatever else is there. A server can have several.')+ulist(['In Research, the Boardroom or the Archive, a face-down card in the server is always an upgrade.','Armed upgrades wake up when the Ghost reaches the server, after the last firewall. By then it’s too late to jack out.'+(m?' {mala} waits until you score there.':''),'Once inside, the Ghost can trash each one for its number.',`These are in the game now: ${linkList(ups)}.`])],
+   ch&&['Characters',para('Each player has one, and its power works all game. Tap a name to read more.')+ulist([`The Syndicate can be ${linkList(Object.keys(SG.WHO).filter(i=>SG.WHO[i].s==='A')).replace(/ and ([^ ]+)$/,' or $1')}.`,`The Ghost can be ${linkList(Object.keys(SG.WHO).filter(i=>SG.WHO[i].s==='B')).replace(/ and ([^ ]+)$/,' or $1')}.`])]]],
+  ['Look it up',[
+   ['Who can see what',table([['The Syndicate’s hand and deck','only the Syndicate sees the hand; nobody sees the deck'],['Face-down cards on the table','the Syndicate; tap one to look'],['Advances, credits, hand sizes','everyone'],['Which cards are armed','only the Syndicate'],['The Archive',g?'face-up cards: everyone. Face-down ones: the Syndicate':'everyone'],['The Ghost’s rig and used cards','everyone'],['The Ghost’s hand','only the Ghost'],['What the Ghost finds in Research',g?'only the Ghost, unless they steal or trash it':'everyone'],['What the Ghost finds in the Boardroom','everyone']])],
+   ['Questions that come up',qa([
+     ['Does a firewall go away when I cut through it?','No. It stays, and it’s still active next time.'],['Can I use two breakers on one firewall?','No, one breaker, once. You can use another one on the next firewall.'],
+     ['Can the Syndicate do anything during a run?',`Only what they prepared. Armed cards wake up by themselves.${g?' A few cards then ask them to choose something.':''}`],['Why did the Ghost just walk past my firewall?','It was asleep. Either it was on hold, or you couldn’t pay for it when they arrived.'],
+     ['Do I have to steal a project?','Yes. A project you look at is yours.'+(m?' The one thing that stops it is the last line of {ansel}.':'')],['Can I leave a run halfway?','Yes, after each firewall you get past. Not while you’re facing one, and not once you’re inside.'],
+     ['A line takes 3 credits and I have 1. What happens?','You lose the 1. Nothing else.'],['Must I use all my actions?','No. Tap End turn twice to stop early. The rest are lost.'],
+     ['Do tags go away by themselves?','No. The Ghost has to pay for each one.'],['Can the Syndicate put a new card in a full site?','Yes. The project or asset that was there is trashed.'],['Can I get rid of my own firewall?','No. If you don’t want to pay for it, put it on hold.'],
+     ['Which numbers do I have to work out myself?','None. The game shows what each thing costs, and won’t let you do what you can’t pay for.'],['What if the Ghost runs out of cards to draw?','Nothing. Only the Syndicate loses that way.'],
+     g&&['When does the Syndicate lose from an empty Research?','Whenever they have to draw and can’t, also when it’s one of their own cards that makes them draw.'],['Can both sides win at the same time?','No. Points count the moment you get them, and the game stops right there.']])],
+   ['Words used in the game',table([['Action','what you spend to do things on your turn'],['Activate, wake up','pay for a face-down card so that it turns up and works'],['Advance','put 1 progress on a card, for 1 action and 1 credit'],['Archive','the Syndicate’s used and discarded cards'],['Armed','will wake up by itself when its moment comes'],['Boardroom','the Syndicate’s hand'],['Breaker','a program that cuts firewall lines'],g&&['Console','a piece of gear you can have only one of'],viruses.length&&['Counter','what a virus collects and spends'],['Cut','pay so that a line does nothing this time'],['Damage','lose that many random cards from your hand'],['Fire','what a line does when it isn’t cut'],['Flatlined','took more damage than there were cards. The Ghost loses'],['Install','put a card on the table'],['Jack out','leave a run by choice'],['Line','one thing a firewall does'],['Memory','room for programs. You have 4'],['On hold','won’t wake up until you arm it again'],['Research','the Syndicate’s deck'],['Rig','everything the Ghost has installed'],['Run','an attempt to break into a server'],['Server','a place the Ghost can run on'],['Site','a server the Syndicate opened, with one project or asset in it'],['Successful run','one that got inside, even if there was nothing there'],['Tag','the Syndicate knows where the Ghost is'],['Trash','throw a card away, to the Archive or the used cards']])]]],
+  ];
+}
+function guideHTML(set){
+  return `<h2 class="gh2" id="r-guide">The full guide</h2><p class="dimt">The same rules, one step at a time, with examples. Tap any <a class="cl demo" role="button" tabindex="0" data-act="cardref" data-u="${uOf(set?'hedge':'surge')}">card name</a> to read what it does.</p>`
+    +guideParts(set).map(([t,L])=>`<h3>${t}</h3>`+L.filter(Boolean).map(([s,x])=>`<details class="gd"><summary>${s}</summary>${LK(x)}</details>`).join('')).join('');
+}
+const jumpBar = () => `<nav class="rj" aria-label="Parts of the rules">${[['r-top','Short'],['r-guide','Guide'],['r-cards','Cards'],['r-look','More']].map(([i,t])=>`<button data-act="rjump" data-t="${i}">${t}</button>`).join('')}</nav>`;
+// on the home screen: which cards these rules are for
+const whichRules = set => ui.home||!V?`<p class="dimt">These rules are for ${set?'the System Gateway cards':'Blackwire’s own decks'}, the cards you’ve chosen under Cards on the home screen.</p>`:'';
 
 // ---------- saved games ----------
 function summarize(g,s){
@@ -7977,7 +8337,7 @@ function placeRing(){
 setInterval(placeRing,140);
 
 // ---------- everything you can tap ----------
-function openSheet(s){ ui.sheet=s; snd('open'); renderLayer(); }
+function openSheet(s){ if(s.back&&s.back===ui.sheet) s.back.pos=placeIn(); ui.sheet=s; snd('open'); renderLayer(); }
 function closeSheet(all){ const b=!all&&ui.sheet&&ui.sheet.back; if(ui.sheet) snd('close'); ui.sheet=b||null; renderLayer(); }
 function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } }
 function hostGame(via){
@@ -8005,7 +8365,7 @@ function joinCode(code,near){
   if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
 }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>openSheet({k:'card',u:+d.u,ref:1,back:ui.sheet}), srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
@@ -8098,6 +8458,7 @@ function rematch(swap,set){
   });
 }
 document.addEventListener('keydown',ev=>{
+  if((ev.key==='Enter'||ev.key===' ') && ev.target.classList && ev.target.classList.contains('cl')){ ev.preventDefault(); ev.target.click(); return; }
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); DO.joingo(); return; }
   if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat'){ closeSheet(); return; }
   if(ev.target.closest&&ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey) return;
@@ -8113,7 +8474,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui };
+window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
