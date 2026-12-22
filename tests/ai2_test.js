@@ -59,7 +59,7 @@ if(AI2_PART.part==='match'){
     const pd=S.pend[0], kind=(pd?pd.k:'main')+w+(S.run?'*':''), n=met[kind]=(met[kind]||0)+1; if(n>4&&r()>(pd&&pd.k!=='enc'&&pd.k!=='jack'&&pd.k!=='acc'?.3:.05)) return; checks++;
     for(const l of [1,2,3]){ const seed=Math.floor(r()*1e9), before=J(S), x=AI.choose(S,w,l,gen(seed)); ok(J(S)===before,'choose changed the state, level '+l+' '+at); ok(key(AI.choose(S,w,l,gen(seed)))===key(x),'same inputs, different answer, level '+l+' '+at);
       const T=scramble(S,w,r); if(!T) continue; hidden++; ok(J(E.legal(T).map(key))===J(E.legal(S).map(key)),'the list of moves itself gives something away: '+kind+' '+at); const y=AI.choose(T,w,l,gen(seed)); ok(key(y)===key(x),`hidden cards changed the choice, level ${l}, ${kind} ${at}: ${key(x)} then ${key(y)}`); }
-    const seed=Math.floor(r()*1e9), before=J(S), H=AI.advise(S,w,gen(seed)); tips++; given+=H.length>0; ok(J(S)===before,'advise changed the state'); ok(Array.isArray(H)&&H.length<=2,'advise gave '+J(H));
+    const seed=Math.floor(r()*1e9), before=J(S), H=AI.advise(S,w,gen(seed)); tips++; given+=H.length>0; ok(J(S)===before,'advise changed the state'); ok(Array.isArray(H)&&H.length<=2,'advise gave '+J(H)); ok(S.pend.length||H.length>=1&&H.every(h=>h.label&&h.why),'no suggestion on a free move '+kind+' '+at);
     const T=scramble(S,w,r); if(T) ok(J(AI.advise(T,w,gen(seed)))===J(H),'hidden cards changed the advice '+kind+' '+at);
     for(const s of H){ ok(E.legal(S).some(q=>key(q)===key(s.a)),'advice is not legal '+J(s)); ok(s.label&&s.label.length<=52&&!/undefined|NaN|null|!/.test(s.label),'label '+J(s.label)+' '+kind); ok(s.why&&/[.]$/.test(s.why)&&s.why.length<=200&&!/undefined|NaN|null|!|  |—/.test(s.why),'why '+J(s.why)+' '+kind); }
   };

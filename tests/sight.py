@@ -1,10 +1,11 @@
 """Who can see what, and what a finger hits.
-  python tests/sight.py [--only cards,hidden,aim,advance]
+  python tests/sight.py [--only cards,hidden,aim,advance,hints]
 cards:   the line under a card says what the other side sees; own face-down cards carry the crossed-out eye
 hidden:  "See their view" shows nothing that only one player knows, changes nothing, and goes back
 aim:     a site is easy to hit with firewalls in front of it, awake or not, from both seats
-advance: the button names the card it advances, or says that you pick one, and fits at 320 px"""
-import argparse, os, sys, json, threading
+advance: the button names the card it advances, or says that you pick one, and fits at 320 px
+hints:   with suggestions on, one shows on every free move of yours, however many you have followed"""
+import argparse, os, sys, json, threading, time
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import rules as R
@@ -78,8 +79,26 @@ def advance(b):
     for z in ('phone', 'mini', 'sideways'):
         for s in (None, 'bmc'):
             pg = start(b, s, z, 1); r = pg.evaluate(LAB); check(f'advance {z}, {name(s)}: the button says which card', bool(r) and ('Site 1' in r['t'] if r['n'] == 1 else 'pick a card' in r['t']) and not r['cut'], r); pg.context.close()
+def hints(b):
+    TIP = "() => { const X = __BW, t = document.querySelector('[data-act=tips]'); for (const q of ['gateok']) { const g = document.querySelector('[data-act=' + q + ']'); if (g) g.click(); } return {free: X.S.phase === 'play' && X.canAct() && !X.S.run && !X.S.pend.length && !X.playing && X.V === X.S && !X.ui.gate, tip: t && t.innerText.trim()}; }"
+    for s, how in ((None, 'local'), ('b', 'local'), ('bmc', 'local'), ('b', 'solo')):
+        pg = page(b, s, 'phone'); pg.evaluate("() => { const p = JSON.parse(localStorage.getItem('blackwire.prefs')); p.coach = true; p.seen = {primer: 1}; localStorage.setItem('blackwire.prefs', JSON.stringify(p)); }"); pg.evaluate("() => { window.__old = 1; location.reload(); }"); pg.wait_for_function('() => !window.__old && window.__BW && document.querySelector("[data-act=local]")')
+        if how == 'local': pg.click('[data-act=local]')
+        else: pg.click('[data-act=solosheet]'); pg.wait_for_selector('.sheet'); pg.locator('.sheet [data-act=solo]').first.click()
+        got = 0; none = []; end = time.time() + 50
+        while time.time() < end and got + len(none) < 18:
+            pg.wait_for_timeout(120); r = pg.evaluate(TIP)
+            if r['free']:
+                for _ in range(30):
+                    if r['tip'] or not r['free']: break
+                    pg.wait_for_timeout(120); r = pg.evaluate(TIP)
+                if r['tip']: got += 1; pg.evaluate("() => document.querySelector('[data-act=tips]').click()"); pg.wait_for_timeout(60); pg.evaluate("() => { const g = document.querySelector('[data-act=hintgo]'); if (g) g.click(); }"); continue
+                if r['free']: none.append(pg.evaluate("() => [__BW.S.turn, __BW.S.cur, __BW.S.clicks]"))
+            if pg.evaluate("() => __BW.S.phase !== 'play'"): break
+            pg.evaluate("() => { const X = __BW; if (X.canAct() && !X.playing && (X.S.run || X.S.pend.length || !document.querySelector('[data-act=tips]'))) { const L = X.E.legal(X.S); if (X.S.run || X.S.pend.length) X.act(L[0]); } }")
+        check(f'hints {name(s)}, {how}: one on every free move ({got} followed)', got >= 8 and not none and not pg.errs, (got, none, pg.errs)); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,advance'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,advance,hints'); o = ap.parse_args()
     srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
