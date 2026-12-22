@@ -487,6 +487,29 @@ function decode(c){
   }
   throw new Error('Unknown move code '+c);
 }
+// The cards one side can put a name to right now.
+function spotsOf(S){ const l=[]; for(const k of E.servers(S)){ l.push(...E.iceOf(S,k),...E.upsOf(S,k)); const st=E.site(S,k); if(st&&st.root) l.push(st.root); } return l; }
+function faces(S,w){
+  const s=new Set(), add=l=>(l||[]).forEach(u=>s.add(u)), fd=E.fd(S), spots=spotsOf(S), R=S.run, pd=S.pend[0];
+  add(S[w].hand); add(S.A.arch.filter(u=>w==='A'||!fd.includes(u))); add(S.B.heap); add(S.A.scored); add(S.B.scored); add(S.A.gone); add(S.B.rig.map(x=>x.u)); add(spots.filter(x=>w==='A'||x.rez).map(x=>x.u)); if(w==='B') add(S.kn);
+  if(R&&R.acc&&R.acc[R.ai]!=null&&(w==='B'||!S.A.deck.includes(R.acc[R.ai]))) s.add(R.acc[R.ai]);
+  if(pd&&pd.who===w) add(E.opts(S,pd).map(o=>o.u).filter(u=>u!=null&&!(w==='B'&&(S.A.hand.includes(u)||fd.includes(u)||spots.some(x=>x.u===u&&!x.rez)))));
+  return s;
+}
+// Did the move from S to N show anyone something they couldn't know before it? Then it can't be taken back: whoever did would know what's coming.
+// A card you show yourself, from your own hand or your own face-down cards, doesn't count. '' when nothing was shown, else what it was.
+// (Only the button asks this. A 'u' in the list of moves always counts, or saved games and the other device would fall out of step.)
+function shown(S,N){
+  if(N.A.deck.length<S.A.deck.length||N.B.deck.length<S.B.deck.length) return 'draw';
+  const by=N.by, R=N.run, Q=S.run; if(N.asked) return 'asked';
+  if(R&&R.acc&&!(Q&&Q.acc&&Q.ai===R.ai&&Q.acc.length===R.acc.length)) return 'card';
+  if(N.rng!==S.rng) return 'luck';
+  if(R&&N.pend[0]&&N.pend[0].k==='jack'){ const I=E.iceOf(N,R.k)[R.pos]; if(I&&!I.rez) return 'asleep'; }      // walked past one: so it was on hold, or they couldn't pay
+  if(by==='B'){ const down=spotsOf(S).filter(x=>!x.rez).map(x=>x.u); if(spotsOf(N).some(x=>x.rez&&down.includes(x.u))) return 'card'; }      // one woke up: even if they knew the card, now they know it was armed
+  if(R&&R.st==='in'&&!(Q&&Q.st==='in')&&E.upsOf(N,R.k).some(x=>!x.rez)) return 'asleep';          // at the door: an upgrade there didn't wake up either
+  for(const w of ['A','B']){ const was=faces(S,w), own=w===by?null:faces(S,by); for(const u of faces(N,w)) if(!was.has(u)&&!(own&&own.has(u)&&E.cardOf(u).s===by)) return 'card'; }
+  return '';
+}
 // A game is replayed as a short stack of states so 'u' (take back) can pop the last one.
 function fresh(G){ return E.newGame({gid:G.gid,set:G.set}); }
 function step(stack, code){
@@ -528,7 +551,7 @@ function parse(t){
   if(type==='R'){ if(!/^[0-9a-z]{5}$/.test(rest)) return null; return {type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}; }
   return null;
 }
-return {encode,decode,step,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv,UNDO_DEPTH};
+return {encode,decode,step,shown,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv,UNDO_DEPTH};
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/

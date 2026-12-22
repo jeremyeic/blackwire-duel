@@ -75,7 +75,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 #acts{display:flex;gap:6px;padding:6px 8px;background:var(--pan)}
 .ab{position:relative;flex:1;min-height:46px;border-radius:8px;background:rgba(242,236,226,.09);display:flex;align-items:center;justify-content:center;gap:6px;font:600 17px/1 var(--cond);text-align:center;transition:transform .12s,background .2s}
 .ab:active:not(:disabled){transform:scale(.96)}
-.ab:disabled{opacity:.42}
+.ab:disabled,.ab.no{opacity:.42}
 .ab small{display:block;font:500 13px/1.1 Barlow,sans-serif;opacity:.8;white-space:nowrap}
 .ab.run{background:var(--gh);color:#062029;touch-action:none}
 .ab.end.sure{background:var(--me);color:#17120a}
@@ -119,6 +119,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 .gate u{text-decoration:none}
 .gate b i{font-style:normal;color:var(--dim);display:block}
 .gate b i.on{color:var(--ok)}.gate b i.off{color:#ff9d8f}
+.root::before{content:"";position:absolute;inset:var(--hit,-14px -6px -4px)}
 .placing .gate,.placing .root{pointer-events:none}
 .root b{position:absolute;left:50%;top:100%;transform:translate(-50%,-70%);padding:2px 5px;border-radius:4px;background:rgba(10,10,12,.78);font:600 13px/1.05 var(--cond);color:var(--kc,var(--dim));text-align:center;max-width:100%}
 .prg{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);display:inline-flex;gap:2px;align-items:center;padding:3px 7px;border-radius:12px;background:var(--project);color:#1c1503;font:700 16px/1 var(--cond);white-space:nowrap}
@@ -254,6 +255,18 @@ details>*:last-child{margin-bottom:12px}
 .insp .more .box{margin-bottom:6px;background:rgba(40,37,41,.95)}
 .insp .bs{width:100%;max-width:400px;flex:none;flex-wrap:wrap}
 .insp .bs .btn{min-width:44%}
+.lrow{position:absolute;z-index:1;left:max(10px,var(--sl,0px));right:58px;top:max(6px,var(--st));display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.lrow{padding:3px 6px 3px 8px;border-radius:12px;background:rgba(14,13,16,.92)}
+.lrow button{flex:none;min-width:44px;height:44px;display:grid;place-items:center}
+.lrow .lsv{padding:0 10px 0 4px;font:600 17px/1 var(--cond);color:var(--text)}
+.lth i{display:block;width:34px;height:38px;border-radius:5px;background-size:cover;background-position:center;opacity:.6;box-shadow:0 0 0 1px rgba(242,236,226,.25)}.lth i.fw{height:28px}
+.lth.on i{opacity:1;box-shadow:0 0 0 2px var(--lamp)}
+.insp.rowed{padding-top:calc(max(6px,var(--st)) + 60px)}
+.eyes{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;color:var(--text);line-height:1.25}.eyes .ic{width:18px;height:18px;flex:none;color:var(--dim)}.eyes.off .ic{color:var(--lamp)}
+.eyes button{display:inline-block;min-height:32px;margin:-6px 0;padding:0 4px;font:600 15px/1 var(--cond);color:var(--lamp);text-decoration:underline;text-underline-offset:3px}
+.sees{list-style:none;margin:0 0 10px;padding:0}.sees li{display:flex;gap:9px;padding:4px 0;line-height:1.3}.sees .ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--dim)}.sees.off .ic{color:var(--lamp)}
+.gate b .ic,.root b .ic{width:12px;height:12px;margin:0 3px -1px 0;color:var(--lamp)}.upb .ic{flex:none}
+.logl .only{font-style:normal;color:var(--lamp);font-size:13px;white-space:nowrap}.logl .only .ic{width:13px;height:13px;vertical-align:-2px}.cap .ic{width:17px;height:17px;vertical-align:-3px}
 .insp .where{color:var(--dim);font-size:15px;text-align:center}
 
 /* ---------- the full guide, and the page about one card ---------- */
@@ -416,7 +429,9 @@ button.whoc:active{transform:scale(.985)}
  #panel .mini{position:absolute;right:6px;top:2px;margin:0;gap:0}#panel .mini button{font-size:0;gap:0;width:44px;padding:0;justify-content:center}#panel .mini .ic{width:20px;height:20px}#panel>.pt:first-child{padding-right:92px;min-height:34px;align-items:center}
  #panel .pp{font-size:15px;line-height:1.3;margin-bottom:6px}.opts{padding:2px 2px 5px}.optc{width:66px}.optc small{font-size:12px;padding-top:2px}#panel .optc .ttl{font-size:12px}.say2{min-height:0}.say2:not(:has(b)){display:none}#panel:has(.optc.on) .pp:not(.say2){display:none}
  #panel .btn{min-height:46px}.whoc{min-height:64px}.whoc .art-bg{width:64px}.whoc span{padding:6px 8px 7px 74px;font-size:14px}
- .insp{flex-direction:row}.insp .hold{flex:0 0 auto;height:100%;max-width:none}.insp .side2{max-width:360px}
+ .insp,.insp.rowed{display:grid;grid-template:minmax(0,1fr) auto auto auto minmax(0,1fr) / auto minmax(0,360px);justify-content:center;gap:8px 22px;padding:calc(var(--st) + 10px) max(56px,var(--sr)) calc(var(--sb) + 10px) max(56px,var(--sl))}
+ .insp .hold{grid-area:1/1/6/2;height:calc(100vh - var(--st) - var(--sb) - 20px);max-width:none}.insp .where{grid-area:2/2;text-align:left}.insp .eyes{justify-content:flex-start}.insp .more{grid-area:3/2;max-height:calc(100vh - 170px)}.insp .bs{grid-area:4/2}
+ .lrow{right:auto;top:max(6px,var(--st));bottom:8px;flex-direction:column;align-items:flex-start;overflow:hidden auto}.insp.rowed{padding-left:max(112px,calc(var(--sl) + 100px))}.insp .side2{max-width:360px}
 }
 /* short phones: the menu and the connection dot join the rival's line, so the city keeps its room */
 @media (max-height:740px) and (orientation:portrait) and (max-width:759px){

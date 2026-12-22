@@ -47,6 +47,7 @@ function rigHTML(){
     return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load||x.cred?`<em>${x.cred}</em>`:''}${vir(x.vir)}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
 }
 function actsHTML(){
+  if(ui.theirs) return '<button class="ab end sure" data-act="myview">Back to your view</button>';
   if(V.phase!=='play') return `<button class="ab end sure" data-act="showover">Scores</button>`;
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
   if(!live()){ const who=a==null?'':nm(a); return `${V===S&&isNet()?undoBtn():''}<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
@@ -54,14 +55,26 @@ function actsHTML(){
   const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
-  else { h+=b('advpick','','adv','Advance','',!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
+  else { h+=b('advpick',`aria-label="Advance${advTo(L)?', '+advTo(L):''}"`,'adv','Advance',advTo(L),!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
   const sure=ui.sure===V.v;
   return h+b('endturn','','',sure?'End it?':'End turn',sure?`${E.plural(V.clicks,'action')} left`:'',!m,sure?'end sure':'end');
 }
-const undoBtn = () => canUndo()?`<button class="ab" style="flex:0 0 46px" data-act="undo" aria-label="Take back the last move">${ic('undo')}</button>`:'';
-function canUndo(){
+// Under the Advance button: the one card it would advance, or that it asks first.
+function advTo(L){
+  const l=L.filter(a=>a.t==='adv'); if(l.length!==1) return l.length?'pick a card':'';
+  const a=l[0], n=E.srvName(V,a.s), r=a.p==null||a.p==='r'?(E.site(V,a.s)||{}).root:null, c=r&&sees('A')?cardOf(r.u):null;
+  return c&&c.k==='project'&&r.prog+1>=c.req&&!V.flags.nos?n+', scores':n;
+}
+const undoBtn = () => mayUndo()?`<button class="ab ${canUndo()?'':'no'}" style="flex:0 0 46px" data-act="${canUndo()?'undo':'undono'}" aria-label="${canUndo()?'Take back the last move':'The last move can’t be taken back'}">${ic('undo')}</button>`:'';
+const canUndo = () => mayUndo() && !undoWhy();
+// why the last move stays: something hidden has been seen since, or the computer has moved
+const UNDOWHY={draw:'A card has been drawn.',card:'A hidden card has been seen.',luck:'The game has rolled the dice: cards were picked at random.',asleep:'It showed that a card was asleep.',asked:'It put a question to the other side.',ai:'The computer has moved since.'};
+let undoMemo=[null,''];
+function undoWhy(){ const N=stack[stack.length-1]; if(undoMemo[0]!==N) undoMemo=[N,G.ai&&N.by!==opp(G.ai.seat)?'ai':P.shown(stack[stack.length-2],N)]; return undoMemo[1]; }
+// whose move it is to take back, leaving aside what it showed
+function mayUndo(){
   if(!S || S.phase==='over' || stack.length<2 || !G || G.lesson) return false;
-  if(G.ai) return canAct() && stack.some((s,i)=>i<stack.length-1&&E.actor(s)===opp(G.ai.seat));
+  if(G.ai) return canAct();
   if(isTable()) return canAct() && G.mineAt===G.moves.length-1;             // only a move made on it, while it's the last one
   if(shared()) return true;
   if(G.moved || watching() || !G.mySeat) return false;
@@ -77,6 +90,7 @@ function sayHTML(){
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
   if(isNet() && G.role==='host' && !G.joined && V.phase!=='over' && !ui.cap) h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby. On their device: Blackwire, then <b>Join nearby</b>.':`Code <span class="code">${G.gid}</span>. Waiting for the other phone to join.`,'link','How');
   if(h) return `<div class="bars">${h}</div>`;
+  if(ui.theirs) return `<div class="cap"><span>${ic('eye')} ${THEIRS[viewSeat()]}</span></div>`;
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
@@ -139,6 +153,27 @@ function accessHTML(R,me){
 const hushed = () => !!(V.set&&V.run&&V.run.acc&&V.A.deck.includes(V.run.acc[V.run.ai])&&!sees('B'));
 function showHTML(){ const R=V.run; if(hushed()&&!ui.moving) return '<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>'; return R&&R.acc&&!ui.moving&&V.pend[0]&&['acc','carn'].includes(V.pend[0].k)?bigCard(R.acc[R.ai],true):''; }
 
+// ----- who can see what
+// The other side's name, for a player with a view of their own. Not on the table, and not when one device shows both hands anyway.
+const rivalOf = () => !V||ui.home||isTable()||watching()||ui.theirs||shared()&&!prefs.hide ? '' : 'the '+SIDE[opp(viewSeat())];
+const mayTheirs = () => !!rivalOf()&&V===S&&V.phase==='play'&&!!V.turn&&!ui.gate&&!ui.place&&!G.lesson&&!inRun()&&!asking();
+const THEIRS={B:'<b>What the Ghost sees.</b> Your face-down cards show only their backs, and nothing says which are armed.',A:'<b>What the Syndicate sees.</b> Your rig, your credits and your used cards. Not your hand.'};
+const secret = o => !!rivalOf()&&!o.rez&&sees('A');                           // a card of yours that lies face-down for the other side
+// one line on a card: does the other side see it too?
+function eyesOn(u,z,o){
+  const r=rivalOf(); if(!r||z==='deck'||!z) return ''; const A=viewSeat()==='A', mine=uSideOf(u)===viewSeat(), The=r.replace('the','The'), c=cardOf(u), out=(open,t)=>`<span class="eyes ${open?'':'off'}">${ic(open?'eye':'eyeoff')}<span>${t}${!open&&mine&&mayTheirs()?' <button data-act="theirs">See their view</button>':''}</span></span>`;
+  if(z==='hand') return mine?out(0,`Only you see this card. ${The} sees that you hold ${V[viewSeat()].hand.length}.`):'';
+  if(['ice','root','up'].includes(z)&&!o.rez){ if(!A) return out(0,'Only the Syndicate knows what this is.'); const adv=o.prog?`, advanced ${o.prog===1?'once':o.prog+' times'}`:'', arm=c.k==='fw'||V.set&&c.k!=='project'&&!c.trap;
+    return V.set&&V.kn.includes(u)&&!V.kb.includes(u)?out(1,`The Ghost has already seen this card${arm?', but not whether it’s armed':''}.`):out(0,`The Ghost sees a face-down card here${adv}. Not which one${arm?', or whether it’s armed':''}.`); }
+  if(z==='arch'&&E.fd(V).includes(u)) return out(0,A?'The Ghost sees a face-down card, until a run on the Archive turns it up.':'Only the Syndicate knows what this is.');
+  return out(1,'You both see this card.');
+}
+// what lies open and what doesn't, for one side: [what the other side sees, what they don't]
+const OPENTO = {A:g=>[['how many credits you have','how many cards you hold, and how many are left in Research','every active card','that a face-down card is there, where it is, and how often it’s been advanced',g?'cards you’ve used, face-up in the Archive':'every card in the Archive','what you do: each action, and what it costs'],
+    ['which cards you hold','what a face-down card is',g?'which cards are armed and which are on hold':'which firewalls are armed and which are on hold',...(g?['cards you discarded at the end of a turn: they lie face-down in the Archive']:[])]],
+  B:g=>[['how many credits you have, and how many tags','how many cards you hold','everything you’ve installed','every card you’ve used or lost','what you do: each action, and what it costs'],['which cards you hold',...(g?['what you look at in Research, unless you steal or trash it']:[])]]};
+const openList = (w,g) => { const [a,b]=OPENTO[w](g), li=(l,i)=>`<ul class="sees ${i==='eye'?'':'off'}">${l.map(t=>`<li>${ic(i)}<span>${t}</span></li>`).join('')}</ul>`; return li(a,'eye')+li(b,'eyeoff'); };
+
 // ----- labels pinned to the 3D world
 let pinH='';
 function drawPins(){
@@ -153,22 +188,25 @@ function drawPins(){
     V.sites.forEach((s,i)=>{ const r=s.root||stand(V,s); h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(V.set?(cardOf(r.u).k==='project'||cardOf(r.u).trap?'hidden':r.arm?'armed':'on hold'):cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):tight?'1 card':'face-down'); });
     if(T&&T.N) h+=lane('N','n','New site','&nbsp;'); else if(plot(V)) h+=`<button class="lane plot ${T?'dimmed':''}" data-lane="N" data-act="${T?'unplace':'plot'}"><span class="lb">New site<small>&nbsp;</small></span></button>`;
     for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
-        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${E.strOf(V,I.u)}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}${riders(I.u).map(x=>vir(x.vir)).join('')}</b>${I.prog?`<span class="prg">${ic('adv')}${I.prog}</span>`:''}</button>`; }
+        h+=`<button class="gate ${s?'k-'+c.t:''}" data-ln="${lk(V,k)}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${secret(I)?ic('eyeoff'):''}${s?esc(c.n):'?'}${I.rez?` ${E.strOf(V,I.u)}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}${riders(I.u).map(x=>vir(x.vir)).join('')}</b>${I.prog?`<span class="prg">${ic('adv')}${I.prog}</span>`:''}</button>`; }
       if(V.set) h+=upPins(k);
       const st=E.site(V,k), sd=stand(V,st), r=st&&(st.root||sd), rp=sd?'u'+st.ups.indexOf(sd):'r'; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
-        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" ${cardAt(r,k,rp)} data-root="${pinAt(r,k,rp)}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:V.set&&!r.rez&&c.k!=='project'&&!c.trap?` <i class="${r.arm?'on':'off'}">${c.rez}</i>`:''}</b>`:''}</button>`; } }
+        h+=`<button class="root ${s?'k-'+kk(c):''}" data-ln="${lk(V,k)}" data-act="card" ${cardAt(r,k,rp)} data-root="${pinAt(r,k,rp)}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${secret(r)?ic('eyeoff'):''}${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:V.set&&!r.rez&&c.k!=='project'&&!c.trap?` <i class="${r.arm?'on':'off'}">${c.rez}</i>`:''}</b>`:''}</button>`; } }
   }
   if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
 }
 function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
+  const roots=[], first={};                                            // first: where each lane's innermost firewall begins
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
     if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
-    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
-    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
+    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
+    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
     else if(d.ups){ const L=A.lanes[d.ups]; if(!L){ n.style.display='none'; continue; } w=L.bw||L.w; h=n.children.length*30; x=L.nx-w/2; y=sr.bottom-48-h; n.classList.toggle('nar',w<74); }
     else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
+  // A site's own card is the smallest thing on its lane. Its whole building counts as the card, down to the first firewall and a little over it.
+  for(const [n,x,y,w,h] of roots){ const L=A.lanes[n.dataset.ln], f=first[n.dataset.ln]; if(!L) continue; const side=Math.max(4,(L.w-w)/2+3), up=clamp(y-L.top+12,14,90), low=f?f[0]+Math.min(9,f[1]*.24)-(y+h):16, v=`${R(-up)}px ${R(-side)}px ${R(-Math.max(-6,low))}px`; if(n.dataset.hit!==v){ n.dataset.hit=v; n.style.setProperty('--hit',v); } }
 }
 
 // ----- the hand: cards keep their element, so they glide
@@ -190,7 +228,7 @@ function syncHand(){
   if(isTable()){ if(handW!=='table'){ handW='table'; handEls.clear(); delete last.hand; } put('hand',tableStrip()); return; }
   const vs=viewSeat(), H=$('#hand'), show=sees(vs)&&!watching()||watching()&&sees(vs), mine=live()&&E.actor(V)===vs, disc=V.pend[0]&&V.pend[0].k==='disc';
   const key=G.gid+vs; if(handW!==key){ handW=key; delete last.hand; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
-  if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden">Hidden</div>'; } return; }
+  if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden"></div>'; } H.querySelector('.hidden').textContent=ui.theirs?'Their own hand. Only they can see it.':'Hidden'; return; }
   const hid=H.querySelector('.hidden'); if(hid) hid.remove();
   const us=V[vs].hand, L=mine&&!V.pend.length?E.legal(V):[], can=u=>disc||L.some(a=>a.u===u&&['install','op','event'].includes(a.t));
   H.classList.toggle('off',V.phase==='play'&&E.actor(V)!==vs);

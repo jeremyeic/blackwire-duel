@@ -114,7 +114,7 @@ const riders = u => V.B.rig.filter(x=>x.host===u);
 // The Ghost can't tell a face-down upgrade from any other face-down card: alone in a site, it's drawn as the card in it.
 const stand = (st,s) => { if(!s||s.root||!st.set||sees('A')) return null; return (s.ups||[]).find(x=>!x.rez)||null; };
 function upPins(k){ const ups=E.upsOf(V,k), syn=sees('A'), s=E.site(V,k), st=stand(V,s), l=ups.filter(x=>x!==st); if(!l.length) return '';
-  return `<div class="ups" data-ups="${lk(V,k)}">${l.map(x=>{ const c=cardOf(x.u), v=x.rez||syn; return `<button class="upb ${v?'k-upg':''}" data-act="card" ${cardAt(x,k,'u'+ups.indexOf(x))} aria-label="${v?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}${x.prog?`, ${E.plural(x.prog,'advance')}`:''}">${v?ic('upg'):''}<span>${v?esc(c.n.split(' ')[0]):'?'}</span>${!x.rez&&syn?` <i class="${x.arm?'on':'off'}">${c.rez}</i>`:''}${x.prog?`<em class="vir" style="color:var(--project)!important">${ic('adv')}${x.prog}</em>`:''}</button>`; }).join('')}</div>`; }
+  return `<div class="ups" data-ups="${lk(V,k)}">${l.map(x=>{ const c=cardOf(x.u), v=x.rez||syn; return `<button class="upb ${v?'k-upg':''}" data-act="card" ${cardAt(x,k,'u'+ups.indexOf(x))} aria-label="${v?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}${x.prog?`, ${E.plural(x.prog,'advance')}`:''}">${secret(x)?ic('eyeoff'):v?ic('upg'):''}<span>${v?esc(c.n.split(' ')[0]):'?'}</span>${!x.rez&&syn?` <i class="${x.arm?'on':'off'}">${c.rez}</i>`:''}${x.prog?`<em class="vir" style="color:var(--project)!important">${ic('adv')}${x.prog}</em>`:''}</button>`; }).join('')}</div>`; }
 
 // ---------- one card, up close ----------
 const USEW={regolith:()=>['Take 3 credits','1 action'],spin:()=>['Shuffle 2 cards back','it leaves the game'],penny:x=>[`Take ${cr(x.cred+1)}`,'1 action'],telework:x=>[`Take ${cr(Math.min(3,x.cred))}`,'1 action, once a turn'],smart:()=>['Put 3 credits on it','1 action'],ferment:x=>[`Trash it for ${cr(2*x.vir)}`,'1 action'],redteam:()=>['Run with it','1 action, then pick a server'],conduit:x=>['Run Research',`1 action, see ${E.plural(1+x.vir,'card')}`]};
@@ -146,7 +146,8 @@ function gInsp(u,at){
       b+=runBtn(l.k); }
     if(l.z==='rig'){ const x=l.x; if(c.load||x.cred) box(`${cr(x.cred)} on it.`); if(c.virus) box(`${E.plural(x.vir,'counter')}${x.host!=null?`, on the firewall at ${whereWords(x.host)}`:''}.`); if(c.brk&&SG.bStr(V,u)!==c.str) box(`Strength ${SG.bStr(V,u)} right now.`);
       b+=useBtn(c,x); if(x.vir&&L.some(a=>a.t==='purge')) b+=btn('askpurge','','Clear every virus','3 actions',true,'syn'); if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(a=>a.t==='trashc'&&a.u===u),'danger'); } }
-  return `<div class="insp" data-act="scrim" role="dialog" aria-modal="true"><button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where?`<div class="where">${where.replace(/^, /,'')}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
+  const row=inPlay?laneRow(l.k,u):'';
+  return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,l.z,o)?`<div class="where">${where.replace(/^, /,'')}${eyesOn(u,l.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
 // ---------- playing a card that needs a target ----------
 function gDrop(u,c,w){

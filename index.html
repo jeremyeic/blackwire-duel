@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261222-1250-87dcab72">
+<meta name="build" content="20261222-1256-5a69635c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -96,7 +96,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 #acts{display:flex;gap:6px;padding:6px 8px;background:var(--pan)}
 .ab{position:relative;flex:1;min-height:46px;border-radius:8px;background:rgba(242,236,226,.09);display:flex;align-items:center;justify-content:center;gap:6px;font:600 17px/1 var(--cond);text-align:center;transition:transform .12s,background .2s}
 .ab:active:not(:disabled){transform:scale(.96)}
-.ab:disabled{opacity:.42}
+.ab:disabled,.ab.no{opacity:.42}
 .ab small{display:block;font:500 13px/1.1 Barlow,sans-serif;opacity:.8;white-space:nowrap}
 .ab.run{background:var(--gh);color:#062029;touch-action:none}
 .ab.end.sure{background:var(--me);color:#17120a}
@@ -140,6 +140,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 .gate u{text-decoration:none}
 .gate b i{font-style:normal;color:var(--dim);display:block}
 .gate b i.on{color:var(--ok)}.gate b i.off{color:#ff9d8f}
+.root::before{content:"";position:absolute;inset:var(--hit,-14px -6px -4px)}
 .placing .gate,.placing .root{pointer-events:none}
 .root b{position:absolute;left:50%;top:100%;transform:translate(-50%,-70%);padding:2px 5px;border-radius:4px;background:rgba(10,10,12,.78);font:600 13px/1.05 var(--cond);color:var(--kc,var(--dim));text-align:center;max-width:100%}
 .prg{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);display:inline-flex;gap:2px;align-items:center;padding:3px 7px;border-radius:12px;background:var(--project);color:#1c1503;font:700 16px/1 var(--cond);white-space:nowrap}
@@ -275,6 +276,18 @@ details>*:last-child{margin-bottom:12px}
 .insp .more .box{margin-bottom:6px;background:rgba(40,37,41,.95)}
 .insp .bs{width:100%;max-width:400px;flex:none;flex-wrap:wrap}
 .insp .bs .btn{min-width:44%}
+.lrow{position:absolute;z-index:1;left:max(10px,var(--sl,0px));right:58px;top:max(6px,var(--st));display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.lrow{padding:3px 6px 3px 8px;border-radius:12px;background:rgba(14,13,16,.92)}
+.lrow button{flex:none;min-width:44px;height:44px;display:grid;place-items:center}
+.lrow .lsv{padding:0 10px 0 4px;font:600 17px/1 var(--cond);color:var(--text)}
+.lth i{display:block;width:34px;height:38px;border-radius:5px;background-size:cover;background-position:center;opacity:.6;box-shadow:0 0 0 1px rgba(242,236,226,.25)}.lth i.fw{height:28px}
+.lth.on i{opacity:1;box-shadow:0 0 0 2px var(--lamp)}
+.insp.rowed{padding-top:calc(max(6px,var(--st)) + 60px)}
+.eyes{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;color:var(--text);line-height:1.25}.eyes .ic{width:18px;height:18px;flex:none;color:var(--dim)}.eyes.off .ic{color:var(--lamp)}
+.eyes button{display:inline-block;min-height:32px;margin:-6px 0;padding:0 4px;font:600 15px/1 var(--cond);color:var(--lamp);text-decoration:underline;text-underline-offset:3px}
+.sees{list-style:none;margin:0 0 10px;padding:0}.sees li{display:flex;gap:9px;padding:4px 0;line-height:1.3}.sees .ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--dim)}.sees.off .ic{color:var(--lamp)}
+.gate b .ic,.root b .ic{width:12px;height:12px;margin:0 3px -1px 0;color:var(--lamp)}.upb .ic{flex:none}
+.logl .only{font-style:normal;color:var(--lamp);font-size:13px;white-space:nowrap}.logl .only .ic{width:13px;height:13px;vertical-align:-2px}.cap .ic{width:17px;height:17px;vertical-align:-3px}
 .insp .where{color:var(--dim);font-size:15px;text-align:center}
 
 /* ---------- the full guide, and the page about one card ---------- */
@@ -437,7 +450,9 @@ button.whoc:active{transform:scale(.985)}
  #panel .mini{position:absolute;right:6px;top:2px;margin:0;gap:0}#panel .mini button{font-size:0;gap:0;width:44px;padding:0;justify-content:center}#panel .mini .ic{width:20px;height:20px}#panel>.pt:first-child{padding-right:92px;min-height:34px;align-items:center}
  #panel .pp{font-size:15px;line-height:1.3;margin-bottom:6px}.opts{padding:2px 2px 5px}.optc{width:66px}.optc small{font-size:12px;padding-top:2px}#panel .optc .ttl{font-size:12px}.say2{min-height:0}.say2:not(:has(b)){display:none}#panel:has(.optc.on) .pp:not(.say2){display:none}
  #panel .btn{min-height:46px}.whoc{min-height:64px}.whoc .art-bg{width:64px}.whoc span{padding:6px 8px 7px 74px;font-size:14px}
- .insp{flex-direction:row}.insp .hold{flex:0 0 auto;height:100%;max-width:none}.insp .side2{max-width:360px}
+ .insp,.insp.rowed{display:grid;grid-template:minmax(0,1fr) auto auto auto minmax(0,1fr) / auto minmax(0,360px);justify-content:center;gap:8px 22px;padding:calc(var(--st) + 10px) max(56px,var(--sr)) calc(var(--sb) + 10px) max(56px,var(--sl))}
+ .insp .hold{grid-area:1/1/6/2;height:calc(100vh - var(--st) - var(--sb) - 20px);max-width:none}.insp .where{grid-area:2/2;text-align:left}.insp .eyes{justify-content:flex-start}.insp .more{grid-area:3/2;max-height:calc(100vh - 170px)}.insp .bs{grid-area:4/2}
+ .lrow{right:auto;top:max(6px,var(--st));bottom:8px;flex-direction:column;align-items:flex-start;overflow:hidden auto}.insp.rowed{padding-left:max(112px,calc(var(--sl) + 100px))}.insp .side2{max-width:360px}
 }
 /* short phones: the menu and the connection dot join the rival's line, so the city keeps its room */
 @media (max-height:740px) and (orientation:portrait) and (max-width:759px){
@@ -1318,11 +1333,14 @@ function resolve(S,pd,o){
   }
 }
 function favorHand(S,u){ drop(S.B.deck,u); S.B.hand.push(u); shuffle(S.B.deck,S); know(S,u); }
+// Questions whose answers lie open on the table. Any other question for the player who isn't moving says something about what they hold,
+// whether it comes up or is skipped: S.asked remembers that, so the move that led to it stays (P.shown). It isn't part of what the two devices compare.
+const OPENQ={who:1,mull:1,trail:1,tagpay:1,bal:1,ant:1};
 // carry on until somebody has to decide something
 function flow(S){ let g=0;
   while(S.phase==='play'){ if(g++>900) throw new Error('The rules got stuck');
     const pd=S.pend[0];
-    if(pd){ if(FIXED[pd.k]) return; const o=opts(S,pd); if(o.length>1) return; S.pend.shift(); resolve(S,pd,o[0]||NO); continue; }
+    if(pd){ if(FIXED[pd.k]) return; if(S.by&&pd.who!==S.by&&!OPENQ[pd.k]) S.asked=true; const o=opts(S,pd); if(o.length>1) return; S.pend.shift(); resolve(S,pd,o[0]||NO); continue; }
     if(memUsed(S)>memMax(S)){ ask(S,'mem','B'); continue; }
     if(S.flags.start){ firstDraw(S); continue; }
     if(S.run){ stage(S); continue; }
@@ -1385,7 +1403,7 @@ const key = a => [a.t,a.u,a.to,a.k,a.s,a.p,a.m,a.i,a.x].join();
 
 // ---------- one move
 function exec(S,a){
-  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; const R=S.run;
+  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; S.asked=false; const R=S.run;
   switch(a.t){
     case 'credit': S.clicks--; gain(S,w,1); S.q||log(S,w,'takes 1 credit.'); break;
     case 'draw': { S.clicks--; const n=w==='B'&&!S.flags.dr&&has(S,'plastic')?2:1; if(w==='B') S.flags.dr=true; const d=draw(S,w,n); S.q||S.winner||log(S,w,d>1?`draws ${d} cards (Verbal Plasticity).`:'draws a card.'); break; }
@@ -1537,6 +1555,29 @@ function decode(c){
   }
   throw new Error('Unknown move code '+c);
 }
+// The cards one side can put a name to right now.
+function spotsOf(S){ const l=[]; for(const k of E.servers(S)){ l.push(...E.iceOf(S,k),...E.upsOf(S,k)); const st=E.site(S,k); if(st&&st.root) l.push(st.root); } return l; }
+function faces(S,w){
+  const s=new Set(), add=l=>(l||[]).forEach(u=>s.add(u)), fd=E.fd(S), spots=spotsOf(S), R=S.run, pd=S.pend[0];
+  add(S[w].hand); add(S.A.arch.filter(u=>w==='A'||!fd.includes(u))); add(S.B.heap); add(S.A.scored); add(S.B.scored); add(S.A.gone); add(S.B.rig.map(x=>x.u)); add(spots.filter(x=>w==='A'||x.rez).map(x=>x.u)); if(w==='B') add(S.kn);
+  if(R&&R.acc&&R.acc[R.ai]!=null&&(w==='B'||!S.A.deck.includes(R.acc[R.ai]))) s.add(R.acc[R.ai]);
+  if(pd&&pd.who===w) add(E.opts(S,pd).map(o=>o.u).filter(u=>u!=null&&!(w==='B'&&(S.A.hand.includes(u)||fd.includes(u)||spots.some(x=>x.u===u&&!x.rez)))));
+  return s;
+}
+// Did the move from S to N show anyone something they couldn't know before it? Then it can't be taken back: whoever did would know what's coming.
+// A card you show yourself, from your own hand or your own face-down cards, doesn't count. '' when nothing was shown, else what it was.
+// (Only the button asks this. A 'u' in the list of moves always counts, or saved games and the other device would fall out of step.)
+function shown(S,N){
+  if(N.A.deck.length<S.A.deck.length||N.B.deck.length<S.B.deck.length) return 'draw';
+  const by=N.by, R=N.run, Q=S.run; if(N.asked) return 'asked';
+  if(R&&R.acc&&!(Q&&Q.acc&&Q.ai===R.ai&&Q.acc.length===R.acc.length)) return 'card';
+  if(N.rng!==S.rng) return 'luck';
+  if(R&&N.pend[0]&&N.pend[0].k==='jack'){ const I=E.iceOf(N,R.k)[R.pos]; if(I&&!I.rez) return 'asleep'; }      // walked past one: so it was on hold, or they couldn't pay
+  if(by==='B'){ const down=spotsOf(S).filter(x=>!x.rez).map(x=>x.u); if(spotsOf(N).some(x=>x.rez&&down.includes(x.u))) return 'card'; }      // one woke up: even if they knew the card, now they know it was armed
+  if(R&&R.st==='in'&&!(Q&&Q.st==='in')&&E.upsOf(N,R.k).some(x=>!x.rez)) return 'asleep';          // at the door: an upgrade there didn't wake up either
+  for(const w of ['A','B']){ const was=faces(S,w), own=w===by?null:faces(S,by); for(const u of faces(N,w)) if(!was.has(u)&&!(own&&own.has(u)&&E.cardOf(u).s===by)) return 'card'; }
+  return '';
+}
 // A game is replayed as a short stack of states so 'u' (take back) can pop the last one.
 function fresh(G){ return E.newGame({gid:G.gid,set:G.set}); }
 function step(stack, code){
@@ -1578,7 +1619,7 @@ function parse(t){
   if(type==='R'){ if(!/^[0-9a-z]{5}$/.test(rest)) return null; return {type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}; }
   return null;
 }
-return {encode,decode,step,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv,UNDO_DEPTH};
+return {encode,decode,step,shown,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv,UNDO_DEPTH};
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/
@@ -6613,6 +6654,7 @@ const SYM = {
  run:o2('M2.5 12H14M10 7.5L14.5 12 10 16.5',2.4)+'<path d="M17 4h4v16h-4" fill="none" stroke="currentColor" stroke-width="2.4"/>',
  ghost:'<path d="M12 2C7.6 2 5 6 5 11v4.6L3.4 21.4 12 19l8.6 2.4L19 15.600V11c0-5-2.600-9-7-9z" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/><path d="M7.800 11.400h8.400l-.9 2.300H8.700z" fill="currentColor"/>',
  syn:'<path d="M12 2l9 5v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.900"/><path d="M8 9h8M8 12h8M8 15h4.500" stroke="currentColor" stroke-width="1.900"/>',
+ eyeoff:'<path d="M4.500 7.800C2.900 9.700 2 12 2 12s3.600 6 10 6c1.700 0 3.200-.4 4.500-1M9.500 6.300C10.300 6.100 11.100 6 12 6c6.400 0 10 6 10 6s-.8 1.600-2.500 3.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 3l16 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>',
  eye:'<path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  again:o2('M18.500 8.500A7.500 7.500 0 1 0 19.500 13M14.500 8.500h5v-5',2.300),
  sound:'<path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z" fill="currentColor"/>'+o2('M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11'),
@@ -6688,11 +6730,11 @@ const watching = () => !!(isNet() && !G.table && G.oneSeat && G.oneSeat!==G.mySe
 const solo = () => !!(G && (G.ai || G.lesson));
 const shared = () => !!(G && (G.role==='local'&&!solo() || G.oneSeat&&G.oneSeat===G.mySeat));       // both sides played on this device
 function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(G.table) return 'B'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
-const viewSeat = () => seatOf(V);
+const viewSeat = () => ui.theirs ? opp(seatOf(V)) : seatOf(V);        // ui.theirs: looking at the board the way the other side sees it
 function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(G.moved) return false; if(G.table) return !!G.hostSeat; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
-const live = () => V===S && canAct() && !ui.gate;                     // the screen is up to date and it's this player's choice
+const live = () => V===S && canAct() && !ui.gate && !ui.theirs;                     // the screen is up to date and it's this player's choice
 const main = () => live() && !S.pend.length && S.phase==='play';
-const sees = side => isTable() ? false : shared() && !prefs.hide ? true : side===viewSeat();
+const sees = side => isTable() || ui.theirs ? false : shared() && !prefs.hide ? true : side===viewSeat();
 const nm = w => esc((V||S).names[w]);
 const leg = () => !live() ? [] : isTable() ? E.legal(S).filter(tableMay) : E.legal(S);
 // What the player to move may do on the table device: the moves that need nothing only one player knows. Everything from
@@ -6805,6 +6847,7 @@ function rigHTML(){
     return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load||x.cred?`<em>${x.cred}</em>`:''}${vir(x.vir)}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
 }
 function actsHTML(){
+  if(ui.theirs) return '<button class="ab end sure" data-act="myview">Back to your view</button>';
   if(V.phase!=='play') return `<button class="ab end sure" data-act="showover">Scores</button>`;
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
   if(!live()){ const who=a==null?'':nm(a); return `${V===S&&isNet()?undoBtn():''}<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
@@ -6812,14 +6855,26 @@ function actsHTML(){
   const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
-  else { h+=b('advpick','','adv','Advance','',!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
+  else { h+=b('advpick',`aria-label="Advance${advTo(L)?', '+advTo(L):''}"`,'adv','Advance',advTo(L),!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
   const sure=ui.sure===V.v;
   return h+b('endturn','','',sure?'End it?':'End turn',sure?`${E.plural(V.clicks,'action')} left`:'',!m,sure?'end sure':'end');
 }
-const undoBtn = () => canUndo()?`<button class="ab" style="flex:0 0 46px" data-act="undo" aria-label="Take back the last move">${ic('undo')}</button>`:'';
-function canUndo(){
+// Under the Advance button: the one card it would advance, or that it asks first.
+function advTo(L){
+  const l=L.filter(a=>a.t==='adv'); if(l.length!==1) return l.length?'pick a card':'';
+  const a=l[0], n=E.srvName(V,a.s), r=a.p==null||a.p==='r'?(E.site(V,a.s)||{}).root:null, c=r&&sees('A')?cardOf(r.u):null;
+  return c&&c.k==='project'&&r.prog+1>=c.req&&!V.flags.nos?n+', scores':n;
+}
+const undoBtn = () => mayUndo()?`<button class="ab ${canUndo()?'':'no'}" style="flex:0 0 46px" data-act="${canUndo()?'undo':'undono'}" aria-label="${canUndo()?'Take back the last move':'The last move can’t be taken back'}">${ic('undo')}</button>`:'';
+const canUndo = () => mayUndo() && !undoWhy();
+// why the last move stays: something hidden has been seen since, or the computer has moved
+const UNDOWHY={draw:'A card has been drawn.',card:'A hidden card has been seen.',luck:'The game has rolled the dice: cards were picked at random.',asleep:'It showed that a card was asleep.',asked:'It put a question to the other side.',ai:'The computer has moved since.'};
+let undoMemo=[null,''];
+function undoWhy(){ const N=stack[stack.length-1]; if(undoMemo[0]!==N) undoMemo=[N,G.ai&&N.by!==opp(G.ai.seat)?'ai':P.shown(stack[stack.length-2],N)]; return undoMemo[1]; }
+// whose move it is to take back, leaving aside what it showed
+function mayUndo(){
   if(!S || S.phase==='over' || stack.length<2 || !G || G.lesson) return false;
-  if(G.ai) return canAct() && stack.some((s,i)=>i<stack.length-1&&E.actor(s)===opp(G.ai.seat));
+  if(G.ai) return canAct();
   if(isTable()) return canAct() && G.mineAt===G.moves.length-1;             // only a move made on it, while it's the last one
   if(shared()) return true;
   if(G.moved || watching() || !G.mySeat) return false;
@@ -6835,6 +6890,7 @@ function sayHTML(){
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
   if(isNet() && G.role==='host' && !G.joined && V.phase!=='over' && !ui.cap) h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby. On their device: Blackwire, then <b>Join nearby</b>.':`Code <span class="code">${G.gid}</span>. Waiting for the other phone to join.`,'link','How');
   if(h) return `<div class="bars">${h}</div>`;
+  if(ui.theirs) return `<div class="cap"><span>${ic('eye')} ${THEIRS[viewSeat()]}</span></div>`;
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
@@ -6897,6 +6953,27 @@ function accessHTML(R,me){
 const hushed = () => !!(V.set&&V.run&&V.run.acc&&V.A.deck.includes(V.run.acc[V.run.ai])&&!sees('B'));
 function showHTML(){ const R=V.run; if(hushed()&&!ui.moving) return '<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>'; return R&&R.acc&&!ui.moving&&V.pend[0]&&['acc','carn'].includes(V.pend[0].k)?bigCard(R.acc[R.ai],true):''; }
 
+// ----- who can see what
+// The other side's name, for a player with a view of their own. Not on the table, and not when one device shows both hands anyway.
+const rivalOf = () => !V||ui.home||isTable()||watching()||ui.theirs||shared()&&!prefs.hide ? '' : 'the '+SIDE[opp(viewSeat())];
+const mayTheirs = () => !!rivalOf()&&V===S&&V.phase==='play'&&!!V.turn&&!ui.gate&&!ui.place&&!G.lesson&&!inRun()&&!asking();
+const THEIRS={B:'<b>What the Ghost sees.</b> Your face-down cards show only their backs, and nothing says which are armed.',A:'<b>What the Syndicate sees.</b> Your rig, your credits and your used cards. Not your hand.'};
+const secret = o => !!rivalOf()&&!o.rez&&sees('A');                           // a card of yours that lies face-down for the other side
+// one line on a card: does the other side see it too?
+function eyesOn(u,z,o){
+  const r=rivalOf(); if(!r||z==='deck'||!z) return ''; const A=viewSeat()==='A', mine=uSideOf(u)===viewSeat(), The=r.replace('the','The'), c=cardOf(u), out=(open,t)=>`<span class="eyes ${open?'':'off'}">${ic(open?'eye':'eyeoff')}<span>${t}${!open&&mine&&mayTheirs()?' <button data-act="theirs">See their view</button>':''}</span></span>`;
+  if(z==='hand') return mine?out(0,`Only you see this card. ${The} sees that you hold ${V[viewSeat()].hand.length}.`):'';
+  if(['ice','root','up'].includes(z)&&!o.rez){ if(!A) return out(0,'Only the Syndicate knows what this is.'); const adv=o.prog?`, advanced ${o.prog===1?'once':o.prog+' times'}`:'', arm=c.k==='fw'||V.set&&c.k!=='project'&&!c.trap;
+    return V.set&&V.kn.includes(u)&&!V.kb.includes(u)?out(1,`The Ghost has already seen this card${arm?', but not whether it’s armed':''}.`):out(0,`The Ghost sees a face-down card here${adv}. Not which one${arm?', or whether it’s armed':''}.`); }
+  if(z==='arch'&&E.fd(V).includes(u)) return out(0,A?'The Ghost sees a face-down card, until a run on the Archive turns it up.':'Only the Syndicate knows what this is.');
+  return out(1,'You both see this card.');
+}
+// what lies open and what doesn't, for one side: [what the other side sees, what they don't]
+const OPENTO = {A:g=>[['how many credits you have','how many cards you hold, and how many are left in Research','every active card','that a face-down card is there, where it is, and how often it’s been advanced',g?'cards you’ve used, face-up in the Archive':'every card in the Archive','what you do: each action, and what it costs'],
+    ['which cards you hold','what a face-down card is',g?'which cards are armed and which are on hold':'which firewalls are armed and which are on hold',...(g?['cards you discarded at the end of a turn: they lie face-down in the Archive']:[])]],
+  B:g=>[['how many credits you have, and how many tags','how many cards you hold','everything you’ve installed','every card you’ve used or lost','what you do: each action, and what it costs'],['which cards you hold',...(g?['what you look at in Research, unless you steal or trash it']:[])]]};
+const openList = (w,g) => { const [a,b]=OPENTO[w](g), li=(l,i)=>`<ul class="sees ${i==='eye'?'':'off'}">${l.map(t=>`<li>${ic(i)}<span>${t}</span></li>`).join('')}</ul>`; return li(a,'eye')+li(b,'eyeoff'); };
+
 // ----- labels pinned to the 3D world
 let pinH='';
 function drawPins(){
@@ -6911,22 +6988,25 @@ function drawPins(){
     V.sites.forEach((s,i)=>{ const r=s.root||stand(V,s); h+=lane('s'+s.no,i,'Site '+s.no,!r?'empty':r.rez?'active':syn?(V.set?(cardOf(r.u).k==='project'||cardOf(r.u).trap?'hidden':r.arm?'armed':'on hold'):cardOf(r.u).k==='asset'&&!cardOf(r.u).adv?'dormant':'hidden'):tight?'1 card':'face-down'); });
     if(T&&T.N) h+=lane('N','n','New site','&nbsp;'); else if(plot(V)) h+=`<button class="lane plot ${T?'dimmed':''}" data-lane="N" data-act="${T?'unplace':'plot'}"><span class="lb">New site<small>&nbsp;</small></span></button>`;
     for(const k of E.servers(V)){ const row=E.iceOf(V,k); for(let p=0;p<row.length;p++){ const I=row[p]; const c=cardOf(I.u), s=I.rez||syn;
-        h+=`<button class="gate ${s?'k-'+c.t:''}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${s?esc(c.n):'?'}${I.rez?` ${E.strOf(V,I.u)}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}${riders(I.u).map(x=>vir(x.vir)).join('')}</b>${I.prog?`<span class="prg">${ic('adv')}${I.prog}</span>`:''}</button>`; }
+        h+=`<button class="gate ${s?'k-'+c.t:''}" data-ln="${lk(V,k)}" data-act="card" ${cardAt(I,k,p)} data-gate="${pinAt(I,k,p)}" aria-label="${s?esc(c.n):'Face-down firewall'} on ${E.srvName(V,k)}"><b>${secret(I)?ic('eyeoff'):''}${s?esc(c.n):'?'}${I.rez?` ${E.strOf(V,I.u)}`:syn?`<i class="${I.arm?'on':'off'}"><u>${I.arm?'armed':'hold'} </u>${c.rez}</i>`:''}${riders(I.u).map(x=>vir(x.vir)).join('')}</b>${I.prog?`<span class="prg">${ic('adv')}${I.prog}</span>`:''}</button>`; }
       if(V.set) h+=upPins(k);
       const st=E.site(V,k), sd=stand(V,st), r=st&&(st.root||sd), rp=sd?'u'+st.ups.indexOf(sd):'r'; if(r){ const c=cardOf(r.u), s=r.rez||syn, max=syn&&c.k==='project'?'/'+c.req:'';
-        h+=`<button class="root ${s?'k-'+kk(c):''}" data-act="card" ${cardAt(r,k,rp)} data-root="${pinAt(r,k,rp)}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:V.set&&!r.rez&&c.k!=='project'&&!c.trap?` <i class="${r.arm?'on':'off'}">${c.rez}</i>`:''}</b>`:''}</button>`; } }
+        h+=`<button class="root ${s?'k-'+kk(c):''}" data-ln="${lk(V,k)}" data-act="card" ${cardAt(r,k,rp)} data-root="${pinAt(r,k,rp)}" aria-label="${s?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}">${r.prog||max?`<span class="prg ${syn&&main()&&c.k==='project'&&c.req-r.prog<=Math.min(V.clicks,V.A.cred)?'hot':''}">${ic('adv')}${r.prog}${max}</span>`:''}${s?`<b>${secret(r)?ic('eyeoff'):''}${esc(c.n)}${r.rez&&c.load?` ${r.cred}`:V.set&&!r.rez&&c.k!=='project'&&!c.trap?` <i class="${r.arm?'on':'off'}">${c.rez}</i>`:''}</b>`:''}</button>`; } }
   }
   if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
 }
 function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
+  const roots=[], first={};                                            // first: where each lane's innermost firewall begins
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
     if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
-    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; }
-    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; }
+    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
+    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
     else if(d.ups){ const L=A.lanes[d.ups]; if(!L){ n.style.display='none'; continue; } w=L.bw||L.w; h=n.children.length*30; x=L.nx-w/2; y=sr.bottom-48-h; n.classList.toggle('nar',w<74); }
     else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
+  // A site's own card is the smallest thing on its lane. Its whole building counts as the card, down to the first firewall and a little over it.
+  for(const [n,x,y,w,h] of roots){ const L=A.lanes[n.dataset.ln], f=first[n.dataset.ln]; if(!L) continue; const side=Math.max(4,(L.w-w)/2+3), up=clamp(y-L.top+12,14,90), low=f?f[0]+Math.min(9,f[1]*.24)-(y+h):16, v=`${R(-up)}px ${R(-side)}px ${R(-Math.max(-6,low))}px`; if(n.dataset.hit!==v){ n.dataset.hit=v; n.style.setProperty('--hit',v); } }
 }
 
 // ----- the hand: cards keep their element, so they glide
@@ -6948,7 +7028,7 @@ function syncHand(){
   if(isTable()){ if(handW!=='table'){ handW='table'; handEls.clear(); delete last.hand; } put('hand',tableStrip()); return; }
   const vs=viewSeat(), H=$('#hand'), show=sees(vs)&&!watching()||watching()&&sees(vs), mine=live()&&E.actor(V)===vs, disc=V.pend[0]&&V.pend[0].k==='disc';
   const key=G.gid+vs; if(handW!==key){ handW=key; delete last.hand; handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML=''; ui.focus=null; }
-  if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden">Hidden</div>'; } return; }
+  if(!show){ if(!H.querySelector('.hidden')){ handEls.forEach(e=>e.remove()); handEls.clear(); H.innerHTML='<div class="hidden"></div>'; } H.querySelector('.hidden').textContent=ui.theirs?'Their own hand. Only they can see it.':'Hidden'; return; }
   const hid=H.querySelector('.hidden'); if(hid) hid.remove();
   const us=V[vs].hand, L=mine&&!V.pend.length?E.legal(V):[], can=u=>disc||L.some(a=>a.u===u&&['install','op','event'].includes(a.t));
   H.classList.toggle('off',V.phase==='play'&&E.actor(V)!==vs);
@@ -7133,10 +7213,10 @@ function setState(N,local,from){
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
   if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
-  ui.sure=-1; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
+  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
+function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
   const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
@@ -7147,10 +7227,7 @@ function act(a){
   if(a.t==='undo'){ if(!canUndo()) return false; } else if(!canAct()) return false;
   if(isTable() && !tableMay(a)){ snd('error'); toast('Not on this device','That move needs a card only one player may see. Play it on that player’s own device.'); return false; }
   flush(); if(G.lesson && !lessonAllows(a)) return false;
-  if(a.t==='undo'){
-    if(G.ai){ const me=opp(G.ai.seat); do{ stack=P.step(stack,'u'); G.moves.push('u'); }while(stack.length>1 && E.actor(stack[stack.length-1])!==me); applied=G.moves.length; setState(decorate(stack[stack.length-1]),true); return true; }
-    return commit('u',true);
-  }
+  if(a.t==='undo') return commit('u',true);
   let code; try{ code=P.encode(a); }catch(e){ return false; }
   return commit(code,true);
 }
@@ -7228,7 +7305,7 @@ const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</butt
 function sheetHTML(s){
   if(s.k==='card') return s.ref?aboutCard(s):inspHTML(s.u,s.at);
   const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
-    undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
+    undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
 }
@@ -7238,7 +7315,7 @@ function lastMoveLabel(){
   const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
-const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}</span></div>`).join('')}`;
+const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
 // ----- one card, up close
@@ -7253,6 +7330,11 @@ const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="
 function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run on ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
 function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
 // at: a face-down card on the table, by its place. Cards opened from the rules have their own page: aboutCard in guide.js.
+// Everything else in the same server, on top of a card opened from the board: a tap that landed on its neighbour is one tap from right.
+function laneRow(k,u){
+  if(k==null||inRun()) return ''; const st=E.site(V,k), ice=E.iceOf(V,k)||[], ups=E.upsOf(V,k), l=[...(st&&st.root?[[st.root,'r']]:[]),...ups.map((x,i)=>[x,'u'+i]),...ice.map((x,i)=>[x,String(i)])]; if(l.length<2) return '';
+  return `<div class="lrow"><button class="lsv" data-act="srv" data-k="${k}">${E.srvName(V,k)}</button>${l.map(([o,p])=>{ const see=o.rez||sees('A'), c=cardOf(o.u), fw=/^\d/.test(p); return `<button class="lth ${o.u===u?'on':''}" data-act="card" ${cardAt(o,k,p)} aria-label="${see?esc(c.n):fw?'Face-down firewall':'Face-down card'}${o.u===u?', open now':''}"><i class="${see?'a-'+c.id:'a-backA'} ${fw?'fw':''}"></i></button>`; }).join('')}</div>`;
+}
 function inspHTML(u,at){
   if(V.set) return gInsp(u,at);
   if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
@@ -7285,7 +7367,8 @@ function inspHTML(u,at){
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
-  return `<div class="insp" data-act="scrim" role="dialog" aria-modal="true"><button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where?`<div class="where">${where}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
+  const row=inPlay?laneRow(loc.k,u):'';
+  return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,loc.z,o)?`<div class="where">${where}${eyesOn(u,loc.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
 // ----- places and players
 function srvSheet(k){
@@ -7295,7 +7378,7 @@ function srvSheet(k){
     :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}${V.set?(E.fd(V).length?`, ${E.fd(V).length} of them face-down`:''):', face-up'}. A run here ${V.set?'turns them all up and ':''}lets the Ghost steal any project in it.`
     :st?`${st.root?(E.upsOf(V,k).length?E.plural(1+E.upsOf(V,k).length,'card')+' are':'One card is')+' installed here'+(st.root.prog?`, ${E.upsOf(V,k).length?'one of them ':''}advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':E.upsOf(V,k).length?`${E.plural(E.upsOf(V,k).length,'card')} installed here.`:'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
   const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
-  const inside=V.set&&E.upsOf(V,k).length?`<h3>In the server</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
+  const inside=st&&st.root||E.upsOf(V,k).length?`<h3>In the ${st?'site':'server'}</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
   return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${inside}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(archCard).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
 }
 const archCard = u => E.fd(V).includes(u)&&!sees('A') ? '<div class="card a-backA" style="background-size:cover;--kc:var(--syn)" role="img" aria-label="Face-down card"></div>' : smallCard(u,E.fd(V).includes(u)?{cls:'facedown'}:{});
@@ -7304,6 +7387,7 @@ function stripSheet(w){
   let h=`<h2>${nm(w)}, the ${SIDE[w]}</h2>`;
   h+=w==='A'?li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in Research.`,`${p.pts} of ${E.winAt(V)} points.`,'3 actions a turn, and a free card at the start of each.',...(V.set?[`Can hold ${E.handMax(V,'A')} cards at the end of a turn.`]:[])])
     :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of ${E.winAt(V)} points.`,'4 actions a turn. No free card.',`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and ${V.set?'some cards hit harder':'Kill Switch can be played'}. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
+  const r=rivalOf(); if(r&&w===viewSeat()) h+=`<h3>What ${r} sees of you</h3>${openList(w,!!V.set)}${mayTheirs()?'<div class="stack"><button class="btn" data-act="theirs">See their view</button></div>':''}`;
   if(V.set&&p.id) h+=whoCard(p.id);
   if(p.scored.length) h+=`<h3>${w==='A'?'Scored':'Stolen'}</h3><div class="piles">${p.scored.map(u=>smallCard(u)).join('')}</div>`;
   if(w==='B'&&p.heap.length) h+=`<h3>Used and lost cards</h3><div class="piles">${p.heap.slice().reverse().map(u=>smallCard(u)).join('')}</div>`;
@@ -7321,6 +7405,7 @@ function menuHTML(){
   if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${NEAR.on?'':', sound and alerts'}</button>`;
     l+=watching()?'<button class="btn" data-act="takeover">Take over and play both sides here</button>':G.oneSeat?'<button class="btn main" data-act="twophones">Back to two phones</button>':'<button class="btn" data-act="onephone">Switch to one phone<small>play both sides here, the other one watches</small></button>'; l+='</div>'; }
   else if(!G.ai) l='<div class="stack"><button class="btn" data-act="upgrade">Play on two phones</button><button class="btn" data-act="players">Names</button></div>';
+  if(mayTheirs()) l+=`<div class="stack"><button class="btn" data-act="theirs">See what ${rivalOf()} sees</button></div>`;
   return `<h2>Blackwire</h2>${l}<div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="askrematch">New game</button></div><div class="stack"><button class="btn main" data-act="home">Home</button></div>`;
 }
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;
@@ -7578,7 +7663,7 @@ const riders = u => V.B.rig.filter(x=>x.host===u);
 // The Ghost can't tell a face-down upgrade from any other face-down card: alone in a site, it's drawn as the card in it.
 const stand = (st,s) => { if(!s||s.root||!st.set||sees('A')) return null; return (s.ups||[]).find(x=>!x.rez)||null; };
 function upPins(k){ const ups=E.upsOf(V,k), syn=sees('A'), s=E.site(V,k), st=stand(V,s), l=ups.filter(x=>x!==st); if(!l.length) return '';
-  return `<div class="ups" data-ups="${lk(V,k)}">${l.map(x=>{ const c=cardOf(x.u), v=x.rez||syn; return `<button class="upb ${v?'k-upg':''}" data-act="card" ${cardAt(x,k,'u'+ups.indexOf(x))} aria-label="${v?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}${x.prog?`, ${E.plural(x.prog,'advance')}`:''}">${v?ic('upg'):''}<span>${v?esc(c.n.split(' ')[0]):'?'}</span>${!x.rez&&syn?` <i class="${x.arm?'on':'off'}">${c.rez}</i>`:''}${x.prog?`<em class="vir" style="color:var(--project)!important">${ic('adv')}${x.prog}</em>`:''}</button>`; }).join('')}</div>`; }
+  return `<div class="ups" data-ups="${lk(V,k)}">${l.map(x=>{ const c=cardOf(x.u), v=x.rez||syn; return `<button class="upb ${v?'k-upg':''}" data-act="card" ${cardAt(x,k,'u'+ups.indexOf(x))} aria-label="${v?esc(c.n):'Face-down card'} in ${E.srvName(V,k)}${x.prog?`, ${E.plural(x.prog,'advance')}`:''}">${secret(x)?ic('eyeoff'):v?ic('upg'):''}<span>${v?esc(c.n.split(' ')[0]):'?'}</span>${!x.rez&&syn?` <i class="${x.arm?'on':'off'}">${c.rez}</i>`:''}${x.prog?`<em class="vir" style="color:var(--project)!important">${ic('adv')}${x.prog}</em>`:''}</button>`; }).join('')}</div>`; }
 
 // ---------- one card, up close ----------
 const USEW={regolith:()=>['Take 3 credits','1 action'],spin:()=>['Shuffle 2 cards back','it leaves the game'],penny:x=>[`Take ${cr(x.cred+1)}`,'1 action'],telework:x=>[`Take ${cr(Math.min(3,x.cred))}`,'1 action, once a turn'],smart:()=>['Put 3 credits on it','1 action'],ferment:x=>[`Trash it for ${cr(2*x.vir)}`,'1 action'],redteam:()=>['Run with it','1 action, then pick a server'],conduit:x=>['Run Research',`1 action, see ${E.plural(1+x.vir,'card')}`]};
@@ -7610,7 +7695,8 @@ function gInsp(u,at){
       b+=runBtn(l.k); }
     if(l.z==='rig'){ const x=l.x; if(c.load||x.cred) box(`${cr(x.cred)} on it.`); if(c.virus) box(`${E.plural(x.vir,'counter')}${x.host!=null?`, on the firewall at ${whereWords(x.host)}`:''}.`); if(c.brk&&SG.bStr(V,u)!==c.str) box(`Strength ${SG.bStr(V,u)} right now.`);
       b+=useBtn(c,x); if(x.vir&&L.some(a=>a.t==='purge')) b+=btn('askpurge','','Clear every virus','3 actions',true,'syn'); if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(a=>a.t==='trashc'&&a.u===u),'danger'); } }
-  return `<div class="insp" data-act="scrim" role="dialog" aria-modal="true"><button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where?`<div class="where">${where.replace(/^, /,'')}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
+  const row=inPlay?laneRow(l.k,u):'';
+  return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,l.z,o)?`<div class="where">${where.replace(/^, /,'')}${eyesOn(u,l.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
 // ---------- playing a card that needs a target ----------
 function gDrop(u,c,w){
@@ -7937,6 +8023,9 @@ function guideParts(set){
      +`<h3>A firewall</h3>${figure(g?'karuna':'cipher',[`Credits to activate it: <b>${C[g?'karuna':'cipher'].rez}</b>`,`Its strength: <b>${C[g?'karuna':'cipher'].str}</b>. A breaker has to match it.`,'Its kind: Wall, Lock or Hunter. That decides which breaker works.'])}`+para('Below that are its <b>lines</b>: what it does to the Ghost, from top to bottom.')
      +`<h3>A breaker</h3>${figure(g?'cleaver':'sledge',[`Credits to install it: <b>${C[g?'cleaver':'sledge'].cost}</b>`,`Its strength to begin with: <b>${C[g?'cleaver':'sledge'].str}</b>. You can pay to raise it.`,'What kind of card it is, and how much memory it takes'])}`
      +para('Operations, events, gear and contacts only have a cost. Tap any card, here or in a game, to read what it does.')],
+   ['Who sees what',para('Half of this game is knowing what the other side doesn’t know.')+`<h3>The Ghost, looking at the Syndicate</h3>${openList('A',g).replace(/\byou’ve\b/g,'they’ve').replace(/\byou\b/g,'they')}<h3>The Syndicate, looking at the Ghost</h3>${openList('B',g).replace(/\byou’ve\b/g,'they’ve').replace(/\byou\b/g,'they')}`
+     +ulist(['An open eye means both of you can see it. A crossed-out eye means only one of you can. On the board it marks your own cards that lie face-down for the Ghost.','Tap any card in a game: under it you read what the other side sees of it. <b>See their view</b> shows you the whole board the way they see it.',
+       'Nobody knows the order of the cards in a deck.',g?'The Ghost can remember a card they’ve looked at and left. What happened, in the menu, keeps a list.':'A card the Ghost opened and left goes face-down again, but both of you know what it was. What happened, in the menu, keeps a list.'])],
    ['Before the first turn',ulist(['Each side starts with 5 credits and 5 cards.',ch&&'First you each choose a character, the Syndicate before the Ghost. Its power lasts the whole game.',
      g?'You may swap your opening hand for 5 new cards, once, and then you keep what you get. The Ghost decides first.':'You keep the hand you’re dealt.','The Syndicate has the first turn.'])
      +(g?para('<b>As the Syndicate</b>, a good hand has a firewall or two and a way to make money. Swap it if it’s mostly projects: you couldn’t protect them.')+para('<b>As the Ghost</b>, you want money first. Swap a hand that has no way to make any.'):'')]]],
@@ -8036,6 +8125,8 @@ function guideParts(set){
   ['Look it up',[
    ['Who can see what',table([['The Syndicate’s hand and deck','only the Syndicate sees the hand; nobody sees the deck'],['Face-down cards on the table','the Syndicate; tap one to look'],['Advances, credits, hand sizes','everyone'],['Which cards are armed','only the Syndicate'],['The Archive',g?'face-up cards: everyone. Face-down ones: the Syndicate':'everyone'],['The Ghost’s rig and used cards','everyone'],['The Ghost’s hand','only the Ghost'],['What the Ghost finds in Research',g?'only the Ghost, unless they steal or trash it':'everyone'],['What the Ghost finds in the Boardroom','everyone']])],
    ['Questions that come up',qa([
+    ['Can I take a move back?','Yes, with the arrow next to your actions, as long as nothing hidden came out. Once a card has been drawn or looked at, a card has woken up or stayed asleep, or damage was dealt, the move stays. Against the computer, a move also stays once the computer has made its own.'],
+    ['What does Advance do?','It puts 1 advance on a card, for 1 action and 1 credit. Under the word you see which card gets it. With more than one to choose from, the game asks you first.'],
      ['Does a firewall go away when I cut through it?','No. It stays, and it’s still active next time.'],['Can I use two breakers on one firewall?','No, one breaker, once. You can use another one on the next firewall.'],
      ['Can the Syndicate do anything during a run?',`Only what they prepared. Armed cards wake up by themselves.${g?' A few cards then ask them to choose something.':''}`],['Why did the Ghost just walk past my firewall?','It was asleep. Either it was on hold, or you couldn’t pay for it when they arrived.'+(g?'':' Or they played {blitz}, which skips the first active firewall.')],
      ['Do I have to steal a project?','Yes. A project you look at is yours.'+(m?' The one thing that stops it is the last line of {ansel}.':'')],['Can I leave a run halfway?','Yes, after each firewall you get past. Not while you’re facing one, and not once you’re inside.'],
@@ -8088,7 +8179,7 @@ function openGame(gid, opts={}){
   if(looking(G) && G.net.internet && !LOOK[G.gid]) startLook(G);
   if(isNet() && (G.mySeat || G.table)){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
 }
-function enter(opts={}){          // put G on the table, wherever it had got to
+function enter(opts={}){ ui.theirs=false;          // put G on the table, wherever it had got to
   tok++; Q.length=0; playing=false; stack=safeReplay(G); S=decorate(stack[stack.length-1]); applied=G.moves.length;
   Object.assign(ui,{home:false,over:false,overSeen:S.phase==='over'?S.v:null,gate:null,recap:null,sheet:null,place:null,moving:null,peek:false,brk:null,focus:null,cap:'',at:'',sure:-1,lastActor:E.actor(S)||S.cur,tbase:S,invite:null});
   if(shared() && G.role==='local' && prefs.gate && prefs.hide && S.phase==='play') ui.gate=E.actor(S);
@@ -8365,7 +8456,7 @@ function joinCode(code,near){
   if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
 }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet&&ui.sheet.k!=='card'?ui.sheet:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet?ui.sheet.k!=='card'?ui.sheet:ui.sheet.back:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
   do:d=>{ closeSheet(true); act({t:d.a}); },
@@ -8379,6 +8470,8 @@ const DO={
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
   bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(ui.cutBy&&ui.cutBy.v===V.v){ const u=ui.cutBy.u; ui.cutBy=null; act(u==null?{t:'cut',i:+d.i}:{t:'cut',i:+d.i,u}); return; } if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
   peek:()=>{ if(playing) return; ui.peek=true; snd('open'); render(); placeWorld(); }, unpeek:()=>{ ui.peek=false; snd('close'); render(); placeWorld(); }, skip:()=>flush(),
+  theirs:()=>{ if(!mayTheirs()) return; ui.theirs=true; ui.focus=null; closeSheet(true); syncWorld(V,true); render(); snd('open'); }, myview:()=>{ ui.theirs=false; closeSheet(true); syncWorld(V,true); render(); },
+  undono:()=>{ snd('error'); toast('That move stays',UNDOWHY[undoWhy()]||''); },
   undo:()=>{ if(isNet()&&!shared()) openSheet({k:'undo',live:1}); else act({t:'undo'}); }, undook:()=>{ closeSheet(true); act({t:'undo'}); },
   tips:()=>openSheet({k:'tips',live:1}), coachoff:()=>{ prefs.coach=false; savePrefs(); ui.sheet=null; render(); toast('Suggestions off','Turn them back on in Settings.'); },
   hintgo:d=>{ const h=hints[+d.i]; ui.sheet=null; if(h&&h.a) act(h.a); else render(); },

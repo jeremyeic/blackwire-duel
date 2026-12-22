@@ -53,6 +53,7 @@ const SYM = {
  run:o2('M2.5 12H14M10 7.5L14.5 12 10 16.5',2.4)+'<path d="M17 4h4v16h-4" fill="none" stroke="currentColor" stroke-width="2.4"/>',
  ghost:'<path d="M12 2C7.6 2 5 6 5 11v4.6L3.4 21.4 12 19l8.6 2.4L19 15.600V11c0-5-2.600-9-7-9z" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/><path d="M7.800 11.400h8.400l-.9 2.300H8.700z" fill="currentColor"/>',
  syn:'<path d="M12 2l9 5v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.900"/><path d="M8 9h8M8 12h8M8 15h4.500" stroke="currentColor" stroke-width="1.900"/>',
+ eyeoff:'<path d="M4.500 7.800C2.900 9.700 2 12 2 12s3.600 6 10 6c1.700 0 3.200-.4 4.500-1M9.500 6.300C10.300 6.100 11.100 6 12 6c6.400 0 10 6 10 6s-.8 1.600-2.500 3.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 3l16 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>',
  eye:'<path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  again:o2('M18.500 8.500A7.500 7.500 0 1 0 19.500 13M14.500 8.500h5v-5',2.300),
  sound:'<path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z" fill="currentColor"/>'+o2('M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11'),
@@ -128,11 +129,11 @@ const watching = () => !!(isNet() && !G.table && G.oneSeat && G.oneSeat!==G.mySe
 const solo = () => !!(G && (G.ai || G.lesson));
 const shared = () => !!(G && (G.role==='local'&&!solo() || G.oneSeat&&G.oneSeat===G.mySeat));       // both sides played on this device
 function seatOf(st){ if(!st||!G) return 'A'; if(G.ai) return opp(G.ai.seat); if(G.lesson) return G.lesson.seat; if(G.table) return 'B'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(watching()) return G.mySeat; return E.actor(st) || ui.lastActor || G.mySeat || 'A'; }
-const viewSeat = () => seatOf(V);
+const viewSeat = () => ui.theirs ? opp(seatOf(V)) : seatOf(V);        // ui.theirs: looking at the board the way the other side sees it
 function canAct(){ const a=S?E.actor(S):null; if(!a||!G) return false; if(G.ai) return a!==G.ai.seat; if(G.lesson) return a===G.lesson.seat; if(G.role==='local') return true; if(G.moved) return false; if(G.table) return !!G.hostSeat; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
-const live = () => V===S && canAct() && !ui.gate;                     // the screen is up to date and it's this player's choice
+const live = () => V===S && canAct() && !ui.gate && !ui.theirs;                     // the screen is up to date and it's this player's choice
 const main = () => live() && !S.pend.length && S.phase==='play';
-const sees = side => isTable() ? false : shared() && !prefs.hide ? true : side===viewSeat();
+const sees = side => isTable() || ui.theirs ? false : shared() && !prefs.hide ? true : side===viewSeat();
 const nm = w => esc((V||S).names[w]);
 const leg = () => !live() ? [] : isTable() ? E.legal(S).filter(tableMay) : E.legal(S);
 // What the player to move may do on the table device: the moves that need nothing only one player knows. Everything from

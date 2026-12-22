@@ -444,11 +444,14 @@ function resolve(S,pd,o){
   }
 }
 function favorHand(S,u){ drop(S.B.deck,u); S.B.hand.push(u); shuffle(S.B.deck,S); know(S,u); }
+// Questions whose answers lie open on the table. Any other question for the player who isn't moving says something about what they hold,
+// whether it comes up or is skipped: S.asked remembers that, so the move that led to it stays (P.shown). It isn't part of what the two devices compare.
+const OPENQ={who:1,mull:1,trail:1,tagpay:1,bal:1,ant:1};
 // carry on until somebody has to decide something
 function flow(S){ let g=0;
   while(S.phase==='play'){ if(g++>900) throw new Error('The rules got stuck');
     const pd=S.pend[0];
-    if(pd){ if(FIXED[pd.k]) return; const o=opts(S,pd); if(o.length>1) return; S.pend.shift(); resolve(S,pd,o[0]||NO); continue; }
+    if(pd){ if(FIXED[pd.k]) return; if(S.by&&pd.who!==S.by&&!OPENQ[pd.k]) S.asked=true; const o=opts(S,pd); if(o.length>1) return; S.pend.shift(); resolve(S,pd,o[0]||NO); continue; }
     if(memUsed(S)>memMax(S)){ ask(S,'mem','B'); continue; }
     if(S.flags.start){ firstDraw(S); continue; }
     if(S.run){ stage(S); continue; }
@@ -511,7 +514,7 @@ const key = a => [a.t,a.u,a.to,a.k,a.s,a.p,a.m,a.i,a.x].join();
 
 // ---------- one move
 function exec(S,a){
-  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; const R=S.run;
+  const w=actor(S), pd=S.pend[0], c=a.u!=null?cardOf(a.u):null; S.v++; S.by=w; S.asked=false; const R=S.run;
   switch(a.t){
     case 'credit': S.clicks--; gain(S,w,1); S.q||log(S,w,'takes 1 credit.'); break;
     case 'draw': { S.clicks--; const n=w==='B'&&!S.flags.dr&&has(S,'plastic')?2:1; if(w==='B') S.flags.dr=true; const d=draw(S,w,n); S.q||S.winner||log(S,w,d>1?`draws ${d} cards (Verbal Plasticity).`:'draws a card.'); break; }

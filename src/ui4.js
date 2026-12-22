@@ -67,7 +67,7 @@ const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</butt
 function sheetHTML(s){
   if(s.k==='card') return s.ref?aboutCard(s):inspHTML(s.u,s.at);
   const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
-    undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away. Draws and damage come out the same if you repeat the move.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
+    undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
 }
@@ -77,7 +77,7 @@ function lastMoveLabel(){
   const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
-const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}</span></div>`).join('')}`;
+const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
 // ----- one card, up close
@@ -92,6 +92,11 @@ const btn=(act,x,t,s,ok=true,cls='main')=>`<button class="btn ${cls}" data-act="
 function runBtn(k){ if(!(main()&&V.cur==='B')) return ''; return btn('dorun',`data-k="${k}"`,`Run on ${E.srvName(V,k)}`,'1 action, '+pathWords(k),true,'gh'); }
 function pathWords(k){ const p=pathInfo(k); return !p.n?'no firewall':p.blocked?isTable()?'a firewall nothing in the rig breaks':'a firewall you can’t break':p.unknown?`${E.plural(p.unknown,'unknown firewall')}${p.known?` and ${cr(p.known)}`:''}`:`${cr(p.known)} to get in`; }
 // at: a face-down card on the table, by its place. Cards opened from the rules have their own page: aboutCard in guide.js.
+// Everything else in the same server, on top of a card opened from the board: a tap that landed on its neighbour is one tap from right.
+function laneRow(k,u){
+  if(k==null||inRun()) return ''; const st=E.site(V,k), ice=E.iceOf(V,k)||[], ups=E.upsOf(V,k), l=[...(st&&st.root?[[st.root,'r']]:[]),...ups.map((x,i)=>[x,'u'+i]),...ice.map((x,i)=>[x,String(i)])]; if(l.length<2) return '';
+  return `<div class="lrow"><button class="lsv" data-act="srv" data-k="${k}">${E.srvName(V,k)}</button>${l.map(([o,p])=>{ const see=o.rez||sees('A'), c=cardOf(o.u), fw=/^\d/.test(p); return `<button class="lth ${o.u===u?'on':''}" data-act="card" ${cardAt(o,k,p)} aria-label="${see?esc(c.n):fw?'Face-down firewall':'Face-down card'}${o.u===u?', open now':''}"><i class="${see?'a-'+c.id:'a-backA'} ${fw?'fw':''}"></i></button>`; }).join('')}</div>`;
+}
 function inspHTML(u,at){
   if(V.set) return gInsp(u,at);
   if(at){ const x=atSpot(at); if(!x) return ''; u=x.o.u; }
@@ -124,7 +129,8 @@ function inspHTML(u,at){
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
-  return `<div class="insp" data-act="scrim" role="dialog" aria-modal="true"><button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where?`<div class="where">${where}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
+  const row=inPlay?laneRow(loc.k,u):'';
+  return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,loc.z,o)?`<div class="where">${where}${eyesOn(u,loc.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
 // ----- places and players
 function srvSheet(k){
@@ -134,7 +140,7 @@ function srvSheet(k){
     :k==='X'?`The Syndicate’s discard pile, ${E.plural(V.A.arch.length,'card')}${V.set?(E.fd(V).length?`, ${E.fd(V).length} of them face-down`:''):', face-up'}. A run here ${V.set?'turns them all up and ':''}lets the Ghost steal any project in it.`
     :st?`${st.root?(E.upsOf(V,k).length?E.plural(1+E.upsOf(V,k).length,'card')+' are':'One card is')+' installed here'+(st.root.prog?`, ${E.upsOf(V,k).length?'one of them ':''}advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':E.upsOf(V,k).length?`${E.plural(E.upsOf(V,k).length,'card')} installed here.`:'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
   const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
-  const inside=V.set&&E.upsOf(V,k).length?`<h3>In the server</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
+  const inside=st&&st.root||E.upsOf(V,k).length?`<h3>In the ${st?'site':'server'}</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
   return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${inside}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(archCard).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
 }
 const archCard = u => E.fd(V).includes(u)&&!sees('A') ? '<div class="card a-backA" style="background-size:cover;--kc:var(--syn)" role="img" aria-label="Face-down card"></div>' : smallCard(u,E.fd(V).includes(u)?{cls:'facedown'}:{});
@@ -143,6 +149,7 @@ function stripSheet(w){
   let h=`<h2>${nm(w)}, the ${SIDE[w]}</h2>`;
   h+=w==='A'?li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in Research.`,`${p.pts} of ${E.winAt(V)} points.`,'3 actions a turn, and a free card at the start of each.',...(V.set?[`Can hold ${E.handMax(V,'A')} cards at the end of a turn.`]:[])])
     :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of ${E.winAt(V)} points.`,'4 actions a turn. No free card.',`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and ${V.set?'some cards hit harder':'Kill Switch can be played'}. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
+  const r=rivalOf(); if(r&&w===viewSeat()) h+=`<h3>What ${r} sees of you</h3>${openList(w,!!V.set)}${mayTheirs()?'<div class="stack"><button class="btn" data-act="theirs">See their view</button></div>':''}`;
   if(V.set&&p.id) h+=whoCard(p.id);
   if(p.scored.length) h+=`<h3>${w==='A'?'Scored':'Stolen'}</h3><div class="piles">${p.scored.map(u=>smallCard(u)).join('')}</div>`;
   if(w==='B'&&p.heap.length) h+=`<h3>Used and lost cards</h3><div class="piles">${p.heap.slice().reverse().map(u=>smallCard(u)).join('')}</div>`;
@@ -160,6 +167,7 @@ function menuHTML(){
   if(net){ l=`<p class="dimt">Code <span class="code">${G.gid}</span>. You are ${nm(G.mySeat||'A')}, the ${SIDE[G.mySeat||'A']}.</p><div class="stack"><button class="btn" data-act="link">Connection${NEAR.on?'':', sound and alerts'}</button>`;
     l+=watching()?'<button class="btn" data-act="takeover">Take over and play both sides here</button>':G.oneSeat?'<button class="btn main" data-act="twophones">Back to two phones</button>':'<button class="btn" data-act="onephone">Switch to one phone<small>play both sides here, the other one watches</small></button>'; l+='</div>'; }
   else if(!G.ai) l='<div class="stack"><button class="btn" data-act="upgrade">Play on two phones</button><button class="btn" data-act="players">Names</button></div>';
+  if(mayTheirs()) l+=`<div class="stack"><button class="btn" data-act="theirs">See what ${rivalOf()} sees</button></div>`;
   return `<h2>Blackwire</h2>${l}<div class="stack two"><button class="btn" data-act="log">What happened</button><button class="btn" data-act="rules">Rules and cards</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="askrematch">New game</button></div><div class="stack"><button class="btn main" data-act="home">Home</button></div>`;
 }
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;

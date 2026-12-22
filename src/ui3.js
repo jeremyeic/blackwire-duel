@@ -169,10 +169,10 @@ function setState(N,local,from){
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
   if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
-  ui.sure=-1; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
+  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
+function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
   const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
@@ -183,10 +183,7 @@ function act(a){
   if(a.t==='undo'){ if(!canUndo()) return false; } else if(!canAct()) return false;
   if(isTable() && !tableMay(a)){ snd('error'); toast('Not on this device','That move needs a card only one player may see. Play it on that player’s own device.'); return false; }
   flush(); if(G.lesson && !lessonAllows(a)) return false;
-  if(a.t==='undo'){
-    if(G.ai){ const me=opp(G.ai.seat); do{ stack=P.step(stack,'u'); G.moves.push('u'); }while(stack.length>1 && E.actor(stack[stack.length-1])!==me); applied=G.moves.length; setState(decorate(stack[stack.length-1]),true); return true; }
-    return commit('u',true);
-  }
+  if(a.t==='undo') return commit('u',true);
   let code; try{ code=P.encode(a); }catch(e){ return false; }
   return commit(code,true);
 }
