@@ -1,8 +1,9 @@
 """Who can see what, and what a finger hits.
-  python tests/sight.py [--only cards,hidden,aim,advance,hints]
+  python tests/sight.py [--only cards,hidden,aim,full,advance,hints]
 cards:   the line under a card says what the other side sees; own face-down cards carry the crossed-out eye
 hidden:  "See their view" shows nothing that only one player knows, changes nothing, and goes back
 aim:     a site is easy to hit with firewalls in front of it, awake or not, from both seats
+full:    a table with five full sites: names keep to their lane, every upgrade and firewall opens what was touched
 advance: the button names the card it advances, or says that you pick one, and fits at 320 px
 hints:   with suggestions on, one shows on every free move of yours, however many you have followed"""
 import argparse, os, sys, json, threading, time
@@ -20,7 +21,7 @@ PLAY = """async ([n,who]) => { const X=__BW,E=X.E; const wait=ms=>new Promise(r=
  return null; }"""
 # where nine touches around the site's card and its building land
 PROBE = """()=>{ const A=__BW.WORLD.anchors(), out={}; const at=(x,y)=>{const e=document.elementFromPoint(x,y), p=e&&e.closest('#pins > *'); return !p?'-':p.classList[0]+(p.dataset.lane?':'+p.dataset.lane:'')}; const root=document.querySelector('#pins .root'), r=root.getBoundingClientRect(), L=A.lanes.s1; const cx=r.left+r.width/2, cy=r.top+r.height/2;
- const ring=(x,y)=>[[0,0],[12,0],[-12,0],[0,12],[0,-12],[20,0],[-20,0],[0,20],[0,-20]].map(([a,b])=>at(x+a,y+b)); out.card=ring(cx,cy); out.roof=ring(L.x,L.top+14); out.gates=[...document.querySelectorAll('#pins .gate')].map(e=>{const b=e.getBoundingClientRect(),p=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!p&&p.closest('#pins > *')===e}); out.boxes=[...document.querySelectorAll('#pins .gate,#pins .root,#pins .upb')].map(e=>{const b=e.getBoundingClientRect();return [e.classList[0],b.left,b.top,b.width,b.height].map(v=>typeof v==='number'?Math.round(v):v)}); return out; }"""
+ const ring=(x,y)=>[[0,0],[12,0],[-12,0],[0,12],[0,-12],[20,0],[-20,0],[0,20],[0,-20]].map(([a,b])=>at(x+a,y+b)); out.card=ring(cx,cy); out.roof=ring(L.x,L.top+14); out.gates=[...document.querySelectorAll('#pins .gate')].map(e=>{const own=(x,y)=>{const p=document.elementFromPoint(x,y);return !!p&&!!p.closest('#pins')&&(__BW.nameAt(x,y)||p.closest('#pins > *'))===e}, b=e.getBoundingClientRect(), n=e.querySelector('b').getBoundingClientRect(); let k=0; for(let i=1;i<8;i++) for(let j=1;j<8;j++) k+=own(b.left+b.width*i/8,b.top+b.height*j/8); return own(n.left+n.width/2,n.top+n.height/2)&&k>=14}); out.boxes=[...document.querySelectorAll('#pins .gate,#pins .root,#pins .upb')].map(e=>{const b=e.getBoundingClientRect();return [e.classList[0],b.left,b.top,b.width,b.height].map(v=>typeof v==='number'?Math.round(v):v)}); return out; }"""
 WAKE = """()=>{const X=__BW,E=X.E,top=X.stack[X.stack.length-1]; for(const S of [top,X.S]) for(const k of E.servers(S)) for(const I of E.iceOf(S,k)) I.rez=true; const S=X.S,L=E.legal(S); X.act(L.find(a=>a.t==='credit')||L[0]); X.flush(); }"""
 GATE = "() => { const g = document.querySelector('[data-act=gateok]'); if (g) g.click(); }"
 RANDOM = """n => { const X = __BW; let s = X.S.turn * 7919 + n; const rnd = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
@@ -47,7 +48,7 @@ def cards(b):
         ghost(pg); pg.locator('#pins .root').first.click(); pg.wait_for_selector('.insp'); t = line(pg); check(w + 'the Ghost reads that only the Syndicate knows', t.strip() == 'Only the Syndicate knows what this is.', t); shut(pg)
         n = pg.evaluate("() => document.querySelectorAll('#pins .gate b .ic, #pins .root b .ic').length"); check(w + 'no marks in the Ghost’s view', n == 0, n); check(w + 'no errors', not pg.errs, pg.errs); pg.context.close()
 def hidden(b):
-    for z, s, file in (('phone', None, 'table_hidden.js'), ('mini', 'bmc', 'gateway_hidden.js'), ('sideways', 'bmc', 'gateway_hidden.js'), ('mini', None, 'table_hidden.js')):
+    for z, s, file in (('phone', None, 'table_hidden.js'), ('mini', 'bmc', 'gateway_hidden.js'), ('sideways', 'bmc', 'gateway_hidden.js'), ('mini', None, 'table_hidden.js'), ('phone', 'e1', 'gateway_hidden.js'), ('sideways', 'e1', 'gateway_hidden.js')):
         w = f'hidden {z}, {name(s)}: '; pg = start(b, s, z); seats = {'A': 0, 'B': 0}; leaks = []; back = []
         for i in range(26):
             pg.evaluate(RANDOM, 3 + i % 4); pg.wait_for_timeout(60); pg.evaluate(GATE); pg.wait_for_timeout(120)
@@ -72,8 +73,38 @@ def aim(b):
             for awake in (False, True):
                 if awake: pg.evaluate(WAKE); pg.wait_for_timeout(500); pg.evaluate(GATE); pg.wait_for_timeout(600)
                 elif seat == 'B': ghost(pg)
-                q = pg.evaluate(PROBE); hit = [x.split(':')[0] for x in q['card'] + q['roof']]; check(f'aim {z}, {name(s)}, seat {seat}, firewalls {"awake" if awake else "face-down"}: the site takes every touch, each firewall its own middle', all(x == 'root' for x in hit) and len(q['gates']) == 3 and all(q['gates']), q)
+                q = pg.evaluate(PROBE); hit = [x.split(':')[0] for x in q['card'] + q['roof']]; check(f'aim {z}, {name(s)}, seat {seat}, firewalls {"awake" if awake else "face-down"}: the site takes every touch, each firewall its own name and a fair part of itself, also behind a taller one', all(x == 'root' for x in hit) and len(q['gates']) == 3 and all(q['gates']), q)
+            # and with real touches: the name of each firewall opens that firewall
+            for i in range(3):
+                q = pg.evaluate("i => { const e = document.querySelectorAll('#pins .gate')[i], b = e.querySelector('b').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * .8, e.getAttribute('aria-label').split(' on Site')[0]]; }", i)
+                pg.touchscreen.tap(q[0], q[1]); pg.wait_for_selector('.insp', timeout=4000); t = pg.inner_text('.insp'); check(f'aim {z}, {name(s)}, seat {seat}: touching the name “{q[2]}” opens it', q[2] in t, t[:120]); shut(pg)
             pg.context.close()
+# a full table: five sites, each with firewalls, a card and, while they last, an upgrade; the longest names first
+FILL = """ns=>{ const X=__BW,E=X.E,top=X.stack[X.stack.length-1], S0=X.S, used=new Set([...S0.A.hand,...S0.B.hand,...S0.B.deck,...S0.B.rig.map(x=>x.u),...S0.sites.flatMap(s=>[...s.ice,...s.ups,...(s.root?[s.root]:[])].map(x=>x.u))]);
+ const all=[...new Set([...S0.A.deck,...S0.A.arch])].filter(u=>!used.has(u)), seen={}, L=k=>all.filter(u=>E.cardOf(u).k===k).sort((a,b)=>E.cardOf(b).n.length-E.cardOf(a).n.length);
+ const fw=L('fw'), pr=[...L('project'),...L('asset')], up=L('upg'), o=(u,x)=>Object.assign({u,rez:true,arm:true,prog:0,cred:0,vir:0,t:0},x);
+ const pick=[]; for(let i=0;i<ns;i++) pick.push({no:i+1,ice:[],ups:[],root:null}); let f=0; for(let j=0;j<3;j++) for(const s of pick) if(f<fw.length) s.ice.push(o(fw[f++])); pick.forEach((s,i)=>{ if(pr[i]!=null) s.root=o(pr[i],{rez:E.cardOf(pr[i]).k!=='project',prog:1}); if(up[i]!=null) s.ups.push(o(up[i])); });
+ const gone=new Set([...fw.slice(0,f),...pr.slice(0,ns),...up.slice(0,ns)]);
+ for(const S of [top,X.S]){ S.sites=JSON.parse(JSON.stringify(pick)); if(S.no!=null) S.no=Math.max(S.no,ns+1); S.A.deck=S.A.deck.filter(u=>!gone.has(u)); S.A.arch=S.A.arch.filter(u=>!gone.has(u)); }
+ const M=E.legal(X.S); X.act(M.find(a=>a.t==='credit')||M[0]); X.flush(); return [f,up.length,X.S.sites.length]; }"""
+LOOK = """()=>{ const B=e=>e.getBoundingClientRect(), nm=e=>e.getAttribute('aria-label'), own=(e,x,y)=>{const p=document.elementFromPoint(x,y);return !!p&&!!p.closest('#pins')&&(__BW.nameAt(x,y)||p.closest('#pins > *'))===e};
+ const pins=[...document.querySelectorAll('#pins>.gate,#pins>.root')].filter(e=>e.querySelector('b')), names=pins.map(e=>({e,r:B(e.querySelector('b')),ln:e.dataset.ln})), cross=[]; for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++){ const a=names[i],b=names[j], w=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left), h=Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top); if(w>2&&h>2) cross.push([nm(a.e),nm(b.e),Math.round(w),Math.round(h),a.ln===b.ln?'same':'other']); }
+ const ups=[...document.querySelectorAll('#pins .upb')].map(e=>{ const b=B(e), pts=[], under=[]; for(let i=1;i<8;i++) for(let j=1;j<6;j++){ const x=b.left+b.width*i/8,y=b.top+b.height*j/6; if(document.elementFromPoint(x,y)?.closest('.upb')===e){ pts.push([x,y]); if(__BW.nameAt(x,y)) under.push([x,y]); } } return {n:nm(e),c:[b.left+b.width/2,b.top+b.height/2],pts:pts.length,under}; });
+ const gates=pins.filter(e=>e.matches('.gate')).map(e=>{ const b=B(e),r=B(e.querySelector('b')); let k=0; for(let i=1;i<8;i++) for(let j=1;j<8;j++) k+=own(e,b.left+b.width*i/8,b.top+b.height*j/8); let nn=0; for(let i=1;i<6;i++) for(let j=1;j<4;j++) nn+=own(e,r.left+r.width*i/6,r.top+r.height*j/4); return {n:nm(e),k,name:nn}; });
+ return {names:names.length,cross,off:names.filter(n=>n.r.left<0||n.r.right>innerWidth).map(n=>[nm(n.e),Math.round(n.r.left),Math.round(n.r.right)]),ups,gates}; }"""
+FIRST = "() => { const X = __BW; for (let i = 0; i < 40 && (X.S.pend.length || !X.S.turn || X.S.cur !== 'A'); i++) { X.flush(); const g = document.querySelector('[data-act=gateok]'); if (g) g.click(); const L = X.E.legal(X.S); X.act(L.find(a => a.t === 'end') || L[0]); X.flush(); } }"
+def full(b):
+    for z, s in (('mini', 'bmc'), ('mini', 'e1'), ('phone', 'bmc'), ('phone', 'e1'), ('sideways', 'bmc')):
+        pg = start(b, s, z); pg.evaluate(FIRST); n = pg.evaluate(FILL, 5); pg.wait_for_timeout(300); pg.evaluate(GATE); pg.wait_for_timeout(2400); q = pg.evaluate(LOOK); w = f'full {z}, {name(s)}: '; wrong = []; tried = 0
+        check(w + 'five sites with firewalls and upgrades', n[2] == 5 and n[0] >= 8 and len(q['ups']) >= 2, n); check(w + 'no name over a name in the next lane, none off the screen', not [c for c in q['cross'] if c[4] == 'other'] and not q['off'], (q['cross'][:4], q['off'][:4])); check(w + 'every firewall and its name can be touched', all(g['k'] >= 14 and g['name'] >= 12 for g in q['gates']), q['gates'])
+        for u in q['ups']:
+            for x, y in [u['c']] + u['under'][:2] + u['under'][-1:]:
+                pg.touchscreen.tap(x, y); tried += 1
+                try: pg.wait_for_selector('.insp', timeout=3000); t = pg.inner_text('.insp')
+                except Exception: t = '(nothing opened)'
+                if u['n'].split(' in ')[0] not in t: wrong.append((u['n'], t[:60]))
+                shut(pg)
+        check(w + f'touching an upgrade opens it, also with a name beneath ({tried} touches)', not wrong and not pg.errs, (wrong[:4], pg.errs)); pg.context.close()
 def advance(b):
     LAB = "() => { const e = [...document.querySelectorAll('#acts .ab')].find(x => /^Advance/.test(x.innerText.trim())); return e && {t: e.innerText.replace(/\\s+/g, ' ').trim(), say: e.getAttribute('aria-label'), cut: [e, ...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline'), n: __BW.E.legal(__BW.S).filter(a => a.t === 'adv').length}; }"
     for z in ('phone', 'mini', 'sideways'):
@@ -81,7 +112,7 @@ def advance(b):
             pg = start(b, s, z, 1); r = pg.evaluate(LAB); check(f'advance {z}, {name(s)}: the button says which card', bool(r) and ('Site 1' in r['t'] if r['n'] == 1 else 'pick a card' in r['t']) and not r['cut'], r); pg.context.close()
 def hints(b):
     TIP = "() => { const X = __BW, t = document.querySelector('[data-act=tips]'); for (const q of ['gateok']) { const g = document.querySelector('[data-act=' + q + ']'); if (g) g.click(); } return {free: X.S.phase === 'play' && X.canAct() && !X.S.run && !X.S.pend.length && !X.playing && X.V === X.S && !X.ui.gate, tip: t && t.innerText.trim()}; }"
-    for s, how in ((None, 'local'), ('b', 'local'), ('bmc', 'local'), ('b', 'solo')):
+    for s, how in ((None, 'local'), ('b', 'local'), ('bmc', 'local'), ('b', 'solo'), ('e1', 'local'), ('e1', 'solo')):
         pg = page(b, s, 'phone'); pg.evaluate("() => { const p = JSON.parse(localStorage.getItem('blackwire.prefs')); p.coach = true; p.seen = {primer: 1}; localStorage.setItem('blackwire.prefs', JSON.stringify(p)); }"); pg.evaluate("() => { window.__old = 1; location.reload(); }"); pg.wait_for_function('() => !window.__old && window.__BW && document.querySelector("[data-act=local]")')
         if how == 'local': pg.click('[data-act=local]')
         else: pg.click('[data-act=solosheet]'); pg.wait_for_selector('.sheet'); pg.locator('.sheet [data-act=solo]').first.click()
@@ -98,7 +129,7 @@ def hints(b):
             pg.evaluate("() => { const X = __BW; if (X.canAct() && !X.playing && (X.S.run || X.S.pend.length || !document.querySelector('[data-act=tips]'))) { const L = X.E.legal(X.S); if (X.S.run || X.S.pend.length) X.act(L[0]); } }")
         check(f'hints {name(s)}, {how}: one on every free move ({got} followed)', got >= 8 and not none and not pg.errs, (got, none, pg.errs)); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,advance,hints'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,full,advance,hints'); o = ap.parse_args()
     srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')

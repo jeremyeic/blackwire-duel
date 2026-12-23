@@ -11,7 +11,9 @@ SEED = int(os.environ.get('SEED', 1)); STEPS = int(os.environ.get('STEPS', 140))
 used = {}                                                    # kinds of moves made through the page
 
 def prefs(ph, **kw):
+    if kw.get('exp') == 'e1': kw.update(el=True, exp='b')
     ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc'}, p)))", kw); ph.page.goto(URL)
+def setof(exp): return 'e1' if exp == 'e1' else 's' + exp
 def leaks(ph, who, deep=False): return ph.ev('([who, deep]) => { %s }' % HID, [who, deep])
 
 def gmove(p, a):
@@ -41,6 +43,8 @@ def gmove(p, a):
         u = p.evaluate("([k,q]) => { const E=__BW.E, S=__BW.S; return q==='r'?E.site(S,k).root.u:q[0]==='u'?E.upsOf(S,k)[+q.slice(1)].u:E.iceOf(S,k)[+q].u; }", [k, q])
         spot(u, f'{lanekey(k)}:{q}'); p.click('.insp [data-act=%s]' % {'adv': 'doadv', 'rez': 'dorez', 'arm': 'doarm'}[t])
         if t == 'arm' and p.query_selector('.insp'): p.click('.insp [data-act=close]')
+    elif t == 'op' and p.evaluate('u => __BW.S.A.arch.includes(u)', a['u']):      # Petty Cash, from the Archive
+        ui.tap_lane(p, 'X'); p.locator(f'#layer [data-u="{a["u"]}"]').first.click(); p.click('.insp [data-act=playarch]')
     elif t == 'op' or t == 'install' and a.get('p') is not None or t == 'install' and a.get('to') is None:
         ui.still(p, card); p.locator(card).first.click(position={'x': 12, 'y': 40}); p.click('.insp [data-act=playcard]')
         if p.evaluate("() => !!(__BW.ui.sheet && __BW.ui.sheet.k === 'one')"): one(a)
@@ -63,11 +67,16 @@ def do(ph, a, label):
     except Exception as e: ph.shot('fail-' + label); check(label + ': by taps: ' + json.dumps(a), False, str(e)[:500]); return False
     return check(label + ': move registered', True) if False else (wait_moves(ph, n + 1, 6) or check(label + ': move registered ' + json.dumps(a), False, ph.ev('() => JSON.stringify(window.__BW.S.pend)')))
 
+TAPS = ('bmc', '', 'c', 'bm')
+def t_tapse(browser):
+    global TAPS; was = TAPS; TAPS = ('e1', 'e1', 'e1')
+    try: t_taps(browser)
+    finally: TAPS = was
 def t_taps(browser):
     """Whole games on one device, by taps only, with the pass-the-phone screens on."""
-    for g, exp in enumerate(('bmc', '', 'c', 'bm')):
+    for g, exp in enumerate(TAPS):
         ph = Phone(new_ctx(browser), 'taps ' + exp); prefs(ph, exp=exp); rng = random.Random(SEED * 100 + g); ph.click('[data-act=local]'); time.sleep(.3); n = 0; found = []; gates = 0
-        check(f'taps [{exp}]: the switches decide the cards', ph.ev('() => window.__BW.S.set') == 's' + exp, ph.ev('() => window.__BW.S.set'))
+        check(f'taps [{exp}]: the switches decide the cards', ph.ev('() => window.__BW.S.set') == setof(exp), ph.ev('() => window.__BW.S.set'))
         while n < 420 and ph.ev('() => window.__BW.S.phase') != 'over':
             ui.idle(ph.page, 0)
             if ph.ev('() => !!window.__BW.ui.gate'):
@@ -151,6 +160,27 @@ def t_two(browser):
     else: check('two: the rematch offers the cards', False)
     no_errors('two', A, B, T); [p.ctx.close() for p in (A, B, T)]
 
+def t_twoe(browser):
+    """Elevation on two devices and a table: each picks a deck on their own device, the guest's own switches don't matter, a rematch goes back to other cards."""
+    A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); T = Phone(new_ctx(browser), 'T'); rng = random.Random(SEED + 60); prefs(A, exp='e1'); prefs(B, gw=False, exp=''); prefs(T, gw=False)
+    code = host(A, 'Ana'); join(B, 'Ben', code); A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000); B.page.wait_for_function('() => window.__BW.G.known !== false', timeout=10000); bar(B)
+    check('twoe: the guest plays with the host’s cards', B.ev('() => window.__BW.S.set') == 'e1' and in_step((A, B)), (B.ev('() => window.__BW.S.set'), A.hash(), B.hash())); check('twoe: the guest’s own switches stay as they were', B.ev("() => JSON.parse(localStorage.getItem('blackwire.prefs')).el") is None)
+    check('twoe: the host picks first, the guest waits', A.page.locator('.whoc.deck').count() == 6 and B.page.locator('.whoc.deck').count() == 0, (A.page.locator('.whoc.deck').count(), B.page.locator('.whoc.deck').count())); A.shot('deck-host'); B.shot('deck-guest')
+    ui.idle(A.page); A.page.locator('.whoc.deck').nth(1).click(); wait_moves(B, 1, 10); ui.idle(B.page, 200); B.page.wait_for_selector('.whoc.deck', timeout=8000); check('twoe: the guest reads the host’s deck and picks one', B.page.locator('.whoc.deck').count() == 5 and B.ev('() => window.__BW.P && window.__BW.E.SG.deckById("A", window.__BW.S.A.dk).n') in B.page.locator('#panel').inner_text(), B.page.locator('#panel').inner_text()[:200]); B.page.locator('.whoc.deck').nth(2).click(); wait_moves(A, 2, 10); time.sleep(.3); check('twoe: both decks are dealt alike', in_step((A, B)))
+    found = []; ps = {'A': A, 'B': B}; ok = play(ps, rng, 40, 'twoe', None, found); check('twoe: 40 moves in step', ok)
+    h = A.hash(); A.page.reload(); A.page.wait_for_function('() => window.__BW && window.__BW.G && window.__BW.S', timeout=15000); time.sleep(.6); check('twoe: a reopened game keeps its cards', A.hash() == h and A.ev('() => window.__BW.S.set') == 'e1')
+    if A.ev('() => window.__BW.S.phase') == 'over': return check('twoe: the game lasts long enough to test (try another SEED)', False)
+    T.page.set_viewport_size({'width': 820, 'height': 1180}); T.click('[data-act=astable]'); T.page.fill('#jcode', code); T.click('[data-act=joingo]'); T.page.wait_for_function('n => window.__BW.G && window.__BW.G.moves.length >= n && window.__BW.G.known !== false', arg=A.moves(), timeout=20000); time.sleep(.4)
+    check('twoe: the table catches up with the right cards', in_step((A, B, T)), [p.hash() for p in (A, B, T)]); ok = play(ps, rng, STEPS, 'twoe+table', T, found); check('twoe: moves from the table and the players', ok, ok); check('twoe: no screen shows what it must not', not found, found[:8]); T.shot('table-e1')
+    bar(A)
+    if A.ev('() => window.__BW.S.phase') == 'over': ui.idle(A.page, 700); A.click('.over [data-act=closeover]'); time.sleep(.4)      # the last screen's own button starts the same game again at once
+    A.click('[data-act=menu]'); A.click('[data-act=askrematch]'); time.sleep(.3)
+    if check('twoe: the rematch offers the cards', A.page.locator('.sheet [data-act=cardset][data-k="1"]').count() == 1):
+        A.click('.sheet [data-act=cardset][data-k="1"]'); A.click('.sheet [data-act=confirmok]')
+        for p in (B, T): p.page.wait_for_selector('[data-act=invjoin]', timeout=15000); p.click('[data-act=invjoin]')
+        B.page.wait_for_function('() => window.__BW.S && /^s/.test(window.__BW.S.set || "") && window.__BW.G.known !== false', timeout=15000); time.sleep(.5); check('twoe: a rematch with other cards reaches everyone', in_step((A, B, T)), [p.ev('() => window.__BW.S.set') for p in (A, B, T)])
+    no_errors('twoe', A, B, T); [p.ctx.close() for p in (A, B, T)]
+
 def t_mix(browser):
     """A classic host and a guest whose switches are on: the game stays classic. And an alert link carries the cards."""
     e2e.RELAY.alerts.clear(); A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); prefs(A, gw=False); prefs(B, exp='b'); code = host(A, 'Ana'); join(B, 'Ben', code); B.page.wait_for_function('() => window.__BW.G.known !== false', timeout=10000); A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
@@ -176,7 +206,7 @@ def t_old(browser):
         p.page.goto('about:blank'); p.page.goto(URL.rstrip('/') + '/icon-192.png'); p.ev("() => { const g = JSON.parse(localStorage.getItem('blackwire.games')); for (const x of Object.values(g)) { delete x.known; delete x.set; } localStorage.setItem('blackwire.games', JSON.stringify(g)); const q = JSON.parse(localStorage.getItem('blackwire.prefs')); delete q.gw; delete q.exp; localStorage.setItem('blackwire.prefs', JSON.stringify(q)); }")
         time.sleep(.6); p.errors.clear(); p.page.goto(URL); p.page.wait_for_function('() => window.__BW && window.__BW.S', timeout=15000)
     time.sleep(.5); check('old: both reopen the game with Blackwire’s own decks', A.ev('() => window.__BW.S.set') is None and in_step((A, B))); ok = play({'A': A, 'B': B}, rng, 12, 'old'); check('old: and go on playing in step', ok); no_errors('old', A, B); [p.ctx.close() for p in (A, B)]
-    N = Phone(new_ctx(browser), 'new'); N.page.goto(URL); N.ev("() => localStorage.setItem('blackwire.prefs', JSON.stringify({fast: true, gfx: 1}))"); N.page.goto(URL); check('old: the home screen says what is new', 'System Gateway' in N.page.locator('[data-act=cards]').inner_text()); N.click('[data-act=local]'); check('old: System Gateway with its boosters is the default', N.ev('() => window.__BW.S.set') == 'sb', N.ev('() => window.__BW.S.set')); N.ctx.close()
+    N = Phone(new_ctx(browser), 'new'); N.page.goto(URL); N.ev("() => localStorage.setItem('blackwire.prefs', JSON.stringify({fast: true, gfx: 1}))"); N.page.goto(URL); check('old: the home screen says what is new', 'Elevation' in N.page.locator('[data-act=cards]').inner_text()); N.click('[data-act=local]'); check('old: System Gateway with its boosters is the default', N.ev('() => window.__BW.S.set') == 'sb', N.ev('() => window.__BW.S.set')); N.ctx.close()
     for say, saved, want in (('a choice for Blackwire’s own decks', {'gw': False}, None), ('a choice for the starter decks alone', {'gw': True}, 's'), ('a choice of everything', {'gw': True, 'exp': 'bmc'}, 'sbmc')):
         N = Phone(new_ctx(browser), 'new'); N.page.goto(URL); N.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast: true, gfx: 1}, p)))", saved); N.page.goto(URL); N.click('[data-act=local]'); check('old: ' + say + ' stays', N.ev('() => window.__BW.S.set') == want, N.ev('() => window.__BW.S.set')); N.ctx.close()
 
@@ -195,13 +225,22 @@ def old_version(browser):
         ph = Phone(new_ctx(browser), name); ph.page.goto(OLDURL); ph.ev("() => localStorage.setItem('blackwire.prefs', JSON.stringify({fast: true, gfx: 1, coach: false}))"); ph.page.goto(OLDURL); return ph
     return old, srv
 
+NEWSET = 'bm'
+def t_mixede(browser):
+    global NEWSET; NEWSET = 'e1'
+    try: t_mixed(browser)
+    finally: NEWSET = 'bm'
+def t_latee(browser):
+    global NEWSET; NEWSET = 'e1'
+    try: t_late(browser)
+    finally: NEWSET = 'bm'
 def t_mixed(browser):
     """The version before this one (OLD=ref, default the live one when this was written) beside this one. With Blackwire's own decks the two play
     together, whoever hosts. A System Gateway game it can't play: it must keep waiting for the invite, never deal another deck or say the devices disagree."""
     old, srv = old_version(browser)
     text = lambda p: p.page.locator('body').inner_text()
     for kind in ('player', 'table'):
-        A = Phone(new_ctx(browser), 'A'); prefs(A, exp='bm'); O = old('old ' + kind); code = host(A, 'Ana', 'B')      # the host is the Ghost, who moves first: moves are waiting when the old copy looks
+        A = Phone(new_ctx(browser), 'A'); prefs(A, exp=NEWSET); O = old('old ' + kind); code = host(A, 'Ana', 'B')      # the host is the Ghost, who moves first: moves are waiting when the old copy looks
         a = choose(A, random.Random(3)); do(A, a, 'mixed') if a else None
         if kind == 'table': O.click('[data-act=astable]'); O.page.fill('#jcode', code); O.click('[data-act=joingo]')
         else: join(O, 'Ben', code, False)
@@ -215,7 +254,7 @@ def t_mixed(browser):
 
 def t_late(browser):
     """An old copy looks at a System Gateway game that is well under way and goes on: it gets every move and must still only wait."""
-    old, srv = old_version(browser); A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); prefs(A, exp='bm'); prefs(B, gw=False); rng = random.Random(6); code = host(A, 'Ana'); join(B, 'Ben', code); A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
+    old, srv = old_version(browser); A = Phone(new_ctx(browser), 'A'); B = Phone(new_ctx(browser), 'B'); prefs(A, exp=NEWSET); prefs(B, gw=False); rng = random.Random(6); code = host(A, 'Ana'); join(B, 'Ben', code); A.page.wait_for_function('() => window.__BW.G.joined', timeout=10000)
     check('late: 16 moves first', play({'A': A, 'B': B}, rng, 16, 'late')); O = {}
     for kind in ('player', 'table'):
         O[kind] = old('old ' + kind); O[kind].click('[data-act=astable]') if kind == 'table' else None
@@ -231,7 +270,7 @@ def t_solo(browser, seat, exp, level):
     """Against the computer, by taps."""
     ph = Phone(new_ctx(browser), 'solo ' + seat); prefs(ph, exp=exp); rng = random.Random(SEED); ph.click(f'[data-act=hseat][data-s="{seat}"]'); ph.click('[data-act=solosheet]'); ph.click(f'[data-act=solo][data-l="{level}"]')
     ph.page.wait_for_function('() => window.__BW.G && window.__BW.G.ai && window.__BW.S', timeout=8000); me = ph.ev('() => window.__BW.E.opp(window.__BW.G.ai.seat)'); n = 0; found = []; t0 = time.time(); label = f'solo as {me} [{exp}], level {level}'
-    check(label + ': the side and the cards are the ones chosen', me == seat and ph.ev('() => window.__BW.S.set') == 's' + exp)
+    check(label + ': the side and the cards are the ones chosen', me == seat and ph.ev('() => window.__BW.S.set') == setof(exp))
     while time.time() - t0 < 300 and ph.ev('() => window.__BW.S.phase') != 'over':
         dismiss(ph); a = choose(ph, rng) if not ph.ev('() => window.__BW.playing') else None
         if a is None: time.sleep(.05); continue
@@ -241,7 +280,8 @@ def t_solo(browser, seat, exp, level):
         n += 1
     check(f'{label}: finishes ({n} moves by taps)', ph.ev('() => window.__BW.S.phase') == 'over', ph.ev('() => JSON.stringify([window.__BW.S.turn, window.__BW.S.cur, window.__BW.S.pend])')); check(label + ': nothing of the computer’s hand on screen', not found, found[:6]); no_errors(label, ph); ph.ctx.close()
 
-TESTS = [('taps', t_taps), ('two', t_two), ('mix', t_mix), ('old', t_old), ('mixed', t_mixed), ('late', t_late), ('soloA', lambda b: t_solo(b, 'A', 'bmc', 3)), ('soloB', lambda b: t_solo(b, 'B', 'bmc', 3)), ('solo1', lambda b: t_solo(b, 'B', '', 1))]
+TESTS = [('taps', t_taps), ('two', t_two), ('mix', t_mix), ('old', t_old), ('mixed', t_mixed), ('late', t_late), ('soloA', lambda b: t_solo(b, 'A', 'bmc', 3)), ('soloB', lambda b: t_solo(b, 'B', 'bmc', 3)), ('solo1', lambda b: t_solo(b, 'B', '', 1)),
+         ('tapse', t_tapse), ('twoe', t_twoe), ('mixede', t_mixede), ('latee', t_latee), ('soloAe', lambda b: t_solo(b, 'A', 'e1', 3)), ('soloBe', lambda b: t_solo(b, 'B', 'e1', 3))]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', headless=True, args=e2e.GPU)

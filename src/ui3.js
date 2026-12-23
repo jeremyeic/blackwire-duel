@@ -128,7 +128,7 @@ const banner = (t,s,col) => { document.querySelectorAll('.ban').forEach(n=>n.rem
 const edge = col => fxEl('edge','',1300,col);
 function floatAt(sel,text,col,delay=0){ if(RM) return; const go2=()=>{ const el=typeof sel==='string'?$(sel):sel; if(!el||ui.home) return; const r=el.getBoundingClientRect(); if(!r.width) return; const n=fxEl('flo',esc(text),1250); n.style.cssText=`left:${clamp(r.left+r.width/2,60,innerWidth-60)}px;top:${r.top+r.height/2}px;color:${col}`; bump(el); }; delay?setTimeout(go2,delay):go2(); }
 function bump(el){ if(!el||RM) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-function flyCard(u,i){ if(RM) return; const c=cardOf(u), n=document.createElement('div'); n.className='fly card k-'+kk(c); n.innerHTML=`<span class="art-bg a-${c.id}"></span><span class="cn">${esc(c.n)}</span>`; $('#fx').appendChild(n); const x=innerWidth/2-42+(i-1)*70, y=innerHeight-200;
+function flyCard(u,i){ if(RM) return; const c=cardOf(u), n=document.createElement('div'); n.className='fly card k-'+kk(c); n.innerHTML=`<span class="art-bg a-${c.id}"></span><span class="cn"${longName(c)}>${esc(c.n)}</span>`; $('#fx').appendChild(n); const x=innerWidth/2-42+(i-1)*70, y=innerHeight-200;
   n.animate([{transform:`translate(${x}px,${y}px)`,opacity:1},{transform:`translate(${x+(i-1)*30}px,${y-90}px) rotate(${(i-1)*14}deg)`,opacity:1,filter:'grayscale(1) brightness(1.4)',offset:.45},{transform:`translate(${x+(i-1)*60}px,${y+160}px) rotate(${(i-1)*50}deg)`,opacity:0,filter:'grayscale(1)'}],{duration:1100,easing:'ease-in'}).onfinish=()=>n.remove(); }
 
 // ---------- notes that pop up once, or for a moment ----------

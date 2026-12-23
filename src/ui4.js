@@ -8,7 +8,7 @@ function homeHTML(){
   <div class="col">
    ${live1?hb('gopen','again',live1.table?`Table: ${other(live1)}`:live1.role==='local'&&!live1.ai?`Continue ${other(live1)}`:`Continue against ${other(live1)}`,esc((live1.sum||'').replace(/ to play.*/,' to play')),'main',`data-g="${live1.gid}"`):learned?'':hb('lesson','bulb','Learn to play','Two short lessons, one for each side','main','data-n="1"')}
    <div class="sides" role="group" aria-label="Play as">${side('A','surge','Guard the servers')}${side('B','cash','Break in')}</div>
-   ${hb('cards','cards','Cards',setNow()||prefs.seen.cards?setWords(setNow()):'New: System Gateway and its expansions')}
+   ${hb('cards','cards','Cards',setWords(setNow())+(prefs.seen.elev?'':'. New: Elevation'))}
    ${hb('solosheet','chip','Play the computer','Three levels')}
    <div class="pair">${hb('hostnet','globe','Host online')}${hb('joinnet','join','Join online')}</div>
    ${ui.joinBox&&!ui.asTable?`<div class="pan"><label for="jcode" style="margin-top:0">Game code. Also works for one of your own games from another phone.</label>${codeRow}</div>`:''}
@@ -50,6 +50,7 @@ function gateHTML(){
 }
 function waitJoinHTML(){
   const L=LOOK[G.gid], near=NEAR.has(G.gid), box=(t,p,x='')=>`<div class="scrim mid"><div class="sheet"><h2>${t}</h2><p>${p}</p>${x}<div class="stack"><button class="btn" data-act="joincancel">Cancel</button></div></div></div>`;
+  if(G.newer) return box('Update needed',NEWER);
   if(L && !L.none) return box(`Looking up game ${G.gid}…`,near?'Reading the game from the devices nearby.':'Reading the game from the relay.');
   const st=`<p class="dimt" id="netst">${near?NEAR.line():G.net.internet?'Internet: '+NET.status:''}</p><div class="stack"><button class="btn" data-act="link">Connection settings</button></div>`;
   if(isTable()) return box(`Looking for game ${G.gid}…`,'Keep it open on the players’ devices, and check the code matches theirs.',st);
@@ -148,8 +149,9 @@ function stripSheet(w){
   const p=V[w], li=a=>`<ul class="lines">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   let h=`<h2>${nm(w)}, the ${SIDE[w]}</h2>`;
   h+=w==='A'?li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in Research.`,`${p.pts} of ${E.winAt(V)} points.`,'3 actions a turn, and a free card at the start of each.',...(V.set?[`Can hold ${E.handMax(V,'A')} cards at the end of a turn.`]:[])])
-    :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of ${E.winAt(V)} points.`,'4 actions a turn. No free card.',`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and ${V.set?'some cards hit harder':'Kill Switch can be played'}. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
+    :li([`${cr(p.cred)}, ${E.plural(p.hand.length,'card')} in hand, ${p.deck.length} in the deck.`,`${p.pts} of ${E.winAt(V)} points.`,'4 actions a turn. No free card.',...(SG.isE(V.set)||V.set&&E.handMax(V,'B')!==5?[`Can hold ${Math.max(0,E.handMax(V,'B'))} cards at the end of a turn.${p.core?` Lasting damage took away ${p.core}.`:''}`]:[]),`${E.plural(p.tags,'tag')}. While tagged, contacts can be trashed and ${V.set?'some cards hit harder':'Kill Switch can be played'}. Losing one costs 1 action and 2 credits.`,'Damage throws away cards at random. More damage than cards, and the Ghost is out.']);
   const r=rivalOf(); if(r&&w===viewSeat()) h+=`<h3>What ${r} sees of you</h3>${openList(w,!!V.set)}${mayTheirs()?'<div class="stack"><button class="btn" data-act="theirs">See their view</button></div>':''}`;
+  if(deckNow(w)) h+=`<h3>Deck: ${esc(deckNow(w).n)}</h3><p class="dimt">${esc(deckNow(w).how)} ${deckNow(w).us.length} cards.</p>`;
   if(V.set&&p.id) h+=whoCard(p.id);
   if(p.scored.length) h+=`<h3>${w==='A'?'Scored':'Stolen'}</h3><div class="piles">${p.scored.map(u=>smallCard(u)).join('')}</div>`;
   if(w==='B'&&p.heap.length) h+=`<h3>Used and lost cards</h3><div class="piles">${p.heap.slice().reverse().map(u=>smallCard(u)).join('')}</div>`;

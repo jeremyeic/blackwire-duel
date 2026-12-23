@@ -44,7 +44,7 @@ function whoHTML(w,me){
 function rigHTML(){
   const hunt=main()&&V.cur==='A'&&V.B.tags>0;
   return `<div class="rig" id="rig"><button class="mem" data-act="statinfo" aria-label="Memory: ${E.memUsed(V)} of ${E.memMax(V)} used">${ic('mem')}${E.memUsed(V)}/${E.memMax(V)}</button>${V.B.rig.map(x=>{ const c=cardOf(x.u);
-    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load||x.cred?`<em>${x.cred}</em>`:''}${vir(x.vir)}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
+    return `<button class="rc ${hunt&&c.k==='contact'?'hit':''}" data-act="card" data-u="${x.u}" data-rig="${x.u}"><span class="th a-${c.id}"></span>${esc(c.n)}${c.load||c.refill||x.cred?`<em>${x.cred}</em>`:''}${x.pow?`<em>${x.pow}</em>`:''}${vir(x.vir)}</button>`; }).join('')||`<span class="none">${viewSeat()==='B'&&!isTable()?'Your rig is empty. Drag a program up here.':'The Ghost has nothing installed.'}</span>`}</div>`;
 }
 function actsHTML(){
   if(ui.theirs) return '<button class="ab end sure" data-act="myview">Back to your view</button>';
@@ -199,9 +199,9 @@ function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
   const roots=[], first={};                                            // first: where each lane's innermost firewall begins
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
-    if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
-    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
-    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
+    if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; n.classList.toggle('nar',bw<48); lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
+    else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; n.classList.toggle('nar',w<48); n.classList.toggle('tin',w<32); if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
+    else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); n.classList.toggle('nar',w<38); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
     else if(d.ups){ const L=A.lanes[d.ups]; if(!L){ n.style.display='none'; continue; } w=L.bw||L.w; h=n.children.length*30; x=L.nx-w/2; y=sr.bottom-48-h; n.classList.toggle('nar',w<74); }
     else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }

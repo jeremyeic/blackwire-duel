@@ -532,7 +532,8 @@ function replay(G, upto){
 // ---- messages (each <= 16 chars)
 // The invite says which cards the game uses. Copies from before there was a choice would deal their own deck whatever it says,
 // so with other cards the host's side is written C or D: those copies don't know that, and keep waiting instead of playing a different game.
-const msgN = (G) => 'N'+G.gid+E.SG.setCode(G.set)+(G.set?{A:'C',B:'D'}[G.hostSeat]:G.hostSeat)+cleanName(G.names[G.hostSeat]);
+// Ready-made decks do the same with E and F, to keep out the copies that only know the first two kinds of game.
+const msgN = (G) => 'N'+G.gid+E.SG.setCode(G.set)+(E.SG.isE(G.set)?{A:'E',B:'F'}[G.hostSeat]:G.set?{A:'C',B:'D'}[G.hostSeat]:G.hostSeat)+cleanName(G.names[G.hostSeat]);
 const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat;
@@ -543,7 +544,7 @@ function parse(t){
   t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
   const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
   const rest=t.slice(6);
-  if(type==='N'){ if(rest.length<2||!/[ABCD]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:{C:'A',D:'B'}[rest[1]]||rest[1],name:cleanName(rest.slice(2))||'Host'}; }
+  if(type==='N'){ if(rest.length<2||!/[A-F]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:{C:'A',D:'B',E:'A',F:'B'}[rest[1]]||rest[1],name:cleanName(rest.slice(2))||'Host'}; }
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
   if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
@@ -1350,6 +1351,8 @@ const SYNC = (() => {
 /*@@INCLUDE art.js@@*/
 /*@@INCLUDE art2a.js@@*/
 /*@@INCLUDE art2b.js@@*/
+/*@@INCLUDE art3a.js@@*/
+/*@@INCLUDE art3b.js@@*/
 /*@@INCLUDE sfx.js@@*/
 /*@@INCLUDE ai.js@@*/
 /*@@INCLUDE ai2.js@@*/

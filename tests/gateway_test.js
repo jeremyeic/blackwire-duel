@@ -13,30 +13,33 @@ const note=(name,fn)=>{ soft=true; scene(name,fn); soft=false; };
 const sorted=a=>a.slice().sort(), same=(got,want,what)=>is(sorted(got),sorted(want),what);
 
 // ---- laying out a table. Cards are named by id ('hedge', a second copy 'hedge#1'); '?ping' lies face-down and armed, '-ping' face-down on hold.
-const BASE=(()=>{ let S=E.newGame({gid:'cards',set:'sbm'}); S=E.apply(S,{t:'pick',i:0}); return E.apply(S,{t:'pick',i:0}); })();
+// (tests/elevation_test.js runs with this first part and TESTSET 'e1': the same table, laid with the ready-made decks' card numbers, 3 of every card)
+const SET=typeof TESTSET==='string'?TESTSET:'sbm', ELEV=SG.isE(SET), POOLOF=s=>ELEV?UIDS.map((_,u)=>u).slice(-3*Object.keys(CARD).length).filter(u=>E.uSide(u)===s):SG.deckOf(SET,s);
+const BASE=(()=>{ let S=E.newGame({gid:'cards',set:SET}); for(let i=ELEV?4:2;i--;) S=E.apply(S,{t:'pick',i:0}); return S; })();
 class Table {
   constructor(o){
-    const S=this.S=E.clone(BASE), free={A:SG.deckOf('sbm','A'),B:SG.deckOf('sbm','B')}, got=this.got={}, a=o.A||{}, b=o.B||{};
+    const S=this.S=E.clone(BASE), free={A:POOLOF('A').slice(),B:POOLOF('B').slice()}, got=this.got={}, a=o.A||{}, b=o.B||{};
     const take=x=>{ const [id,n]=x.split('#'), f=free[CARD[id].s], i=f.findIndex(u=>UIDS[u]===id); if(i<0) throw new Error('no copy left of '+id); const u=f.splice(i,1)[0], g=got[id]=got[id]||[]; let k=+(n||0); while(g[k]!=null) k++; g[k]=u; return u; };
     const face=x=>{ const s=typeof x==='string'?{id:x}:Object.assign({},x); if('?-'.includes(s.id[0])){ s.arm=s.id[0]==='?'; s.id=s.id.slice(1); s.rez=false; } const id=s.id.split('#')[0]; if(s.rez==null) s.rez=CARD[id].k!=='project'; if(s.arm==null) s.arm=true; return s; };
     const pile=l=>l.map(x=>typeof x==='number'?{fill:x}:take(x.replace('?','')));
-    const ice=l=>(l||[]).map(x=>{ const s=face(x); return {u:take(s.id),rez:s.rez,arm:s.arm,prog:s.prog||0,t:s.t||0}; }), ups=l=>(l||[]).map(x=>{ const s=face(x); return {u:take(s.id),rez:s.rez,arm:s.arm,prog:s.prog||0,t:s.t||0}; });
+    const ice=l=>(l||[]).map(x=>{ const s=face(x); return {u:take(s.id),rez:s.rez,arm:s.arm,prog:s.prog||0,t:s.t||0}; }), ups=l=>(l||[]).map(x=>{ const s=face(x), o={u:take(s.id),rez:s.rez,arm:s.arm,prog:s.prog||0,t:s.t||0}; if(s.rez&&CARD[UIDS[o.u]].region) o.cred=s.cred!=null?s.cred:2; return o; });
     S.srv={R:ice(o.R),H:ice(o.H),X:ice(o.X)}; S.ups={R:ups((o.ups||{}).R),H:ups((o.ups||{}).H),X:ups((o.ups||{}).X)};
     S.sites=(o.sites||[]).map((s,i)=>{ const r=s.root?face(s.root):null; return {no:i+1,ice:ice(s.ice),ups:ups(s.ups),root:r?{u:take(r.id),rez:r.rez,arm:r.arm,prog:r.prog||0,cred:r.cred!=null?r.cred:r.rez?CARD[r.id.split('#')[0]].load||0:0,t:r.t||0}:null}; }); S.siteNo=S.sites.length;
     const z={ah:pile(a.hand||[]),ad:pile(a.deck||[8]),aa:pile(a.arch||[]),as:pile(a.scored||[]),bh:pile(b.hand||[]),bd:pile(b.deck||[8]),bp:pile(b.heap||[]),bs:pile(b.scored||[])};
-    const rig=(b.rig||[]).map(x=>{ const s=typeof x==='string'?{id:x}:x, u=take(s.id); return {u,cred:s.cred!=null?s.cred:CARD[s.id.split('#')[0]].load||0,vir:s.vir||0,t:s.t||0,host:s.host?this.u(s.host):null}; });
+    const rig=[]; for(const x of b.rig||[]){ const s=typeof x==='string'?{id:x}:x, u=take(s.id), c=CARD[UIDS[u]], o={u,cred:s.cred!=null?s.cred:c.load||c.refill||0,vir:s.vir||0,t:s.t||0,host:s.host?this.u(s.host):null}; if(c.pow) o.pow=s.pow!=null?s.pow:c.pow; rig.push(o); }
     const fill=(l,s)=>l.flatMap(x=>x.fill==null?[x]:free[s].filter(u=>CARD[UIDS[u]].k!=='project').slice(0,x.fill).map(u=>free[s].splice(free[s].indexOf(u),1)[0]));
     for(const k in z) z[k]=fill(z[k],k[0]==='a'||k==='bs'?'A':'B');
     const pts=l=>l.reduce((n,u)=>n+CARD[UIDS[u]].pts,0);
     S.A={cred:a.cred!=null?a.cred:10,hand:z.ah,deck:z.ad,arch:z.aa,fd:z.aa.filter((u,i)=>(a.arch[i]+'')[0]==='?'),scored:z.as,pts:pts(z.as),id:a.id||null,gone:free.A};
-    S.B={cred:b.cred!=null?b.cred:10,hand:z.bh,deck:z.bd,heap:z.bp.concat(free.B),scored:z.bs,pts:pts(z.bs),tags:b.tags||0,rig,id:b.id||null};
+    S.B={cred:b.cred!=null?b.cred:10,hand:z.bh,deck:z.bd,heap:ELEV?z.bp:z.bp.concat(free.B),scored:z.bs,pts:pts(z.bs),tags:b.tags||0,rig,id:b.id||null};
     S.cur=o.cur||'A'; S.clicks=o.clicks!=null?o.clicks:S.cur==='A'?3:4; S.turn=S.cur==='A'?5:6; S.log=[]; S.kn=[]; S.kb=[]; S.run=null; S.pend=[];
     S.flags=Object.assign({start:false,ok:false,lastOk:false,hq:false,dz:false,dr:false,ran:'',loup:false,carn:false,zah:false,nbn:false,sc:0,nos:false},o.flags);
-    this.total=[...SG.deckOf('sbm','A'),...SG.deckOf('sbm','B')].length; this.sound();
+    this.park=ELEV?free.B:[]; if(ELEV){ S.A.dk='night'; S.B.dk='sleight'; S.A.ctr={}; for(const [id,n] of Object.entries(a.ctr||{})) S.A.ctr[this.u(id)]=n; S.B.core=b.core||0; S.flags=Object.assign({did:false,fin:0,rip:false},S.flags); }      // (spare Ghost cards stay out of the used cards: Scrounge looks there)
+    this.total=POOLOF('A').length+POOLOF('B').length; this.sound();
   }
   u(id){ if(typeof id==='number') return id; const [n,i]=id.split('#'); const l=this.got[n]; if(!l) throw new Error(n+' isn’t on this table'); return l[+(i||0)]; }
   get A(){ return this.S.A; } get B(){ return this.S.B; } get run(){ return this.S.run; } get pend(){ return this.S.pend[0]||{}; } get won(){ const w=this.S.winner; return w?w.who+' '+w.how:null; }
-  sound(){ const S=this.S, l=[...S.A.hand,...S.A.deck,...S.A.arch,...S.A.scored,...S.A.gone,...S.B.scored,...S.B.hand,...S.B.deck,...S.B.heap,...S.B.rig.map(x=>x.u)]; for(const k of E.servers(S)){ E.iceOf(S,k).forEach(I=>l.push(I.u)); E.upsOf(S,k).forEach(I=>l.push(I.u)); const s=E.site(S,k); if(s&&s.root) l.push(s.root.u); }
+  sound(){ const S=this.S, l=[...this.park,...S.A.hand,...S.A.deck,...S.A.arch,...S.A.scored,...S.A.gone,...S.B.scored,...S.B.hand,...S.B.deck,...S.B.heap,...S.B.rig.map(x=>x.u)]; for(const k of E.servers(S)){ E.iceOf(S,k).forEach(I=>l.push(I.u)); E.upsOf(S,k).forEach(I=>l.push(I.u)); const s=E.site(S,k); if(s&&s.root) l.push(s.root.u); }
     if(l.length!==this.total||new Set(l).size!==this.total) throw new Error('a card is lost or doubled ('+l.length+' of '+this.total+')'); if(S.A.cred<0||S.B.cred<0||S.clicks<0) throw new Error('something is below zero'); if(!S.A.fd.every(u=>S.A.arch.includes(u))) throw new Error('the face-down list names a card outside the Archive'); }
   move(a){ const b=Object.assign({},a); if(b.u!=null) b.u=this.u(b.u); if(b.x!=null) b.x=this.u(b.x); return b; }
   can(a){ const w=SG.key(this.move(a)); return E.legal(this.S).some(x=>SG.key(x)===w); }
@@ -66,6 +69,7 @@ const turnA=o=>T(Object.assign({},o,{cur:'B',clicks:1})).end(), turnB=o=>T(Objec
 
 // (l.t is what everybody reads; l.x is a fuller wording that only side l.xs may read)
 const hides=(t,ids,what)=>{ const l=ids.filter(id=>t.S.log.some(x=>x.t.includes(CARD[id].n)||x.x&&x.xs!=='A'&&x.x.includes(CARD[id].n))); is(l,[],what+': cards the log gives away'); };
+// ==== the scenes start here (tests/elevation_test.js takes everything above this line) ====
 // ---------- the printed numbers of every card
 const FACTS={
   wildcat:{n:'Wildcat Strike',s:'B',k:'event',cost:2},
@@ -136,17 +140,38 @@ const FACTS={
   tithe:{n:'Tithe',s:'A',k:'fw',rez:1,str:1,t:'hunter',subs:2,bio:0},
   white:{n:'Whitespace',s:'A',k:'fw',rez:2,str:0,t:'lock',subs:2,bio:0},
   hedge:{n:'Hedge Fund',s:'A',k:'op',cost:5},
+  ingatan:{n:'Project Ingatan',s:'A',k:'project',req:3,pts:2,div:1,e:1},
+  bank:{n:'Off the Books',s:'A',k:'project',req:3,pts:2,div:1,e:1},
+  humres:{n:'Humanoid Resources',s:'A',k:'asset',rez:1,trash:1,use:3,e:1},
+  idio:{n:'Idiosyncresis',s:'A',k:'asset',rez:1,trash:2,adv:1,e:1},
+  mercia:{n:'Mercia B4LL4RD',s:'A',k:'upg',rez:2,trash:2,uniq:1,e:1},
+  mahkota:{n:'Mahkota Langit Grid',s:'A',k:'upg',rez:2,trash:2,region:1,e:1},
+  bumi:{n:'Bumi 1.0',s:'A',k:'fw',rez:3,str:3,t:'hunter',subs:2,bio:1,e:1},
+  scatter:{n:'Scatter Field',s:'A',k:'fw',rez:3,str:0,t:'lock',subs:2,bio:0,e:1},
+  kess:{n:'Kessleroid',s:'A',k:'fw',rez:2,str:1,t:'wall',subs:2,bio:0,e:1},
+  fly:{n:'Flyswatter',s:'A',k:'fw',rez:2,str:0,t:'lock',subs:1,bio:0,e:1},
+  syail:{n:'Syailendra',s:'A',k:'fw',rez:4,str:5,t:'lock',subs:3,bio:0,adv:1,e:1},
+  kpi:{n:'Key Performance Indicators',s:'A',k:'op',cost:1,e:1},
+  petty:{n:'Petty Cash',s:'A',k:'op',cost:3,e:1},
+  princ:{n:'Principia',s:'B',k:'prog',cost:4,mem:1,str:2,brk:'wall',bc:1,bn:1,boost:[2,2],e:1},
+  chroma:{n:'Chromatophores',s:'B',k:'prog',cost:1,mem:1,troj:1,e:1},
+  azimat:{n:'Azimat',s:'B',k:'prog',cost:1,mem:2,refill:2,e:1},
+  drone:{n:'Devadatta Drone',s:'B',k:'prog',cost:1,mem:1,pow:2,e:1},
+  dragon:{n:'GAMEDRAGON Pro',s:'B',k:'gear',cost:2,uniq:1,e:1},
+  hustle:{n:'Side Hustle',s:'B',k:'contact',cost:2,e:1},
+  ritual:{n:'Ritual',s:'B',k:'event',cost:0,e:1},
+  scrounge:{n:'Scrounge',s:'B',k:'event',cost:1,clk:2,e:1},
 };
 for(const id of Object.keys(CARD)) if(!FACTS[id]) scene(id,()=>bad('there is no such card in the set'));
-for(const [id,f] of Object.entries(FACTS)) scene(f.n+' (numbers)',()=>{ const c=CARD[id]; if(!c) return bad('the card is missing'); for(const k in f) is(k==='subs'?c.subs.length:k==='bn'?c.bn||1:k==='s'||k==='n'||k==='k'||k==='t'||k==='brk'?c[k]:k==='boost'?c.boost:+(c[k]||0),f[k],{req:'advances needed',pts:'points',rez:'cost to activate',trash:'trash cost',mem:'memory it takes',mu:'memory it gives',str:'strength',bc:'cost to cut',bn:'lines per payment',boost:'cost and size of a strength boost',load:'credits loaded',uniq:'one of a kind',bio:'can be cut with an action'}[k]||k);
-  for(const k of ['uniq','console','virus','troj','mu','adv','load']) if(f[k]==null) yes(!c[k],'has '+k+' though the card doesn’t'); });
+for(const [id,f] of Object.entries(FACTS)) scene(f.n+' (numbers)',()=>{ const c=CARD[id]; if(!c) return bad('the card is missing'); for(const k in f) is(k==='subs'?c.subs.length:k==='bn'?c.bn||1:k==='s'||k==='n'||k==='k'||k==='t'||k==='brk'?c[k]:k==='boost'?c.boost:+(c[k]||0),f[k],{req:'advances needed',pts:'points',rez:'cost to activate',trash:'trash cost',mem:'memory it takes',mu:'memory it gives',str:'strength',bc:'cost to cut',bn:'lines per payment',boost:'cost and size of a strength boost',load:'credits loaded',uniq:'one of a kind',bio:'can be cut with an action',div:'credits extra advances',region:'one a server',refill:'credits each turn',pow:'counters it comes with',clk:'actions it takes',use:'actions to use it',e:'belongs to the second set'}[k]||k);
+  for(const k of ['uniq','console','virus','troj','mu','adv','load','div','region','refill','pow','clk','e']) if(f[k]==null) yes(!c[k],'has '+k+' though the card doesn’t'); });
 scene('Deck lists',()=>{ const n=(s,l)=>Object.fromEntries(SG.LISTS[s][l]), L=(s,l)=>SG.LISTS[s][l].reduce((t,x)=>t+x[1],0); is([L('A','s'),L('B','s'),L('A','b'),L('B','b')],[34,30,10,10],'sizes of the starter decks and boosters');
   is(n('A','s'),{offworld:3,sam:2,hub:2,nico:2,urtica:2,regolith:2,bran:2,diviner:2,karuna:2,palisade:3,tithe:2,white:2,seamless:2,subsidy:2,hedge:3,manegarm:1},'Syndicate starter'); is(n('A','b'),{orbital:2,funhouse:2,trail:2,plano:2,retrib:1,amaze:1},'Syndicate booster');
   is(n('B','s'),{tread:2,comm:2,vrcat:2,overclock:2,jailb:3,gamble:3,dock:1,penny:1,cleaver:2,carmen:2,unity:2,mayfly:2,redteam:1,telework:2,smart:2,plastic:1},'Ghost starter'); is(n('B','b'),{wildcat:2,favor:2,dzmz:2,leech:2,conduit:2},'Ghost booster');
-  same(Object.keys(CARD),['A','B'].flatMap(s=>['s','b','m'].flatMap(g=>SG.LISTS[s][g].map(x=>x[0]))),'every card is in a list once'); for(const id of ['luminal','serum','headline','law']) is((SG.LISTS.A.m.find(x=>x[0]===id)||[])[1],1,id+' is limited to 1 a deck'); });
+  same(Object.keys(CARD).filter(id=>!FACTS[id].e),['A','B'].flatMap(s=>['s','b','m'].flatMap(g=>SG.LISTS[s][g].map(x=>x[0]))),'every card of the first set is in a list once'); const M=['A','B'].flatMap(s=>SG.DECKS[s].flatMap(d=>d.list.map(x=>x[0]))); same(Object.keys(CARD).filter(id=>FACTS[id].e),[...new Set(M)].filter(id=>FACTS[id].e),'every card of the second set is in a ready-made deck, and in no list above'); for(const id of ['luminal','serum','headline','law']) is((SG.LISTS.A.m.find(x=>x[0]===id)||[])[1],1,id+' is limited to 1 a deck'); });
 
 // ---------- Syndicate: projects
-for(const id of Object.keys(FACTS).filter(i=>FACTS[i].k==='project')) scene(FACTS[id].n+' (scoring)',()=>{ const {req,pts}=FACTS[id];
+for(const id of Object.keys(FACTS).filter(i=>FACTS[i].k==='project'&&!FACTS[i].e)) scene(FACTS[id].n+' (scoring)',()=>{ const {req,pts}=FACTS[id];
   let t=T({sites:[{root:{id,prog:req-2}}]}).adv(); is(t.A.scored.length,0,'with '+(req-1)+' advances it isn’t scored'); t.adv(); is([t.A.pts,t.ids(t.A.scored)],[pts,[id]],'with '+req+' advances it scores');
   t=stealing(id); is([t.B.pts,t.ids(t.B.scored)],[pts,[id]],'stolen, it’s worth the same'); });
 scene('Offworld Office',()=>{ is(scoring('offworld',{A:{cred:1}}).A.cred,7,'credits after paying 1 to advance and gaining 7'); const t=stealing('offworld'); is([t.A.cred,t.B.cred],[10,10],'no credits when stolen'); });
@@ -332,11 +357,19 @@ const SAYS={
   carmen:[/2 less/,/successful run this turn/],mayfly:[/use it/,/trashed when the run ends/],marjanah:[/1 less/,/successful run this turn/],echelon:[/1 stronger for each breaker/,/itself included/],leech:[/successful run on Research, the Boardroom or the Archive/,/1 weaker/],conduit:[/successful run on Research/,/1 action: run Research/,/1 more card for each counter/],botulus:[/on a firewall/,/when installed and at the start/,/cut 1 line of that firewall/],tranq:[/on a firewall/,/when installed and at the start/,/3 or more/,/sleep/],ferment:[/when installed and at the start/,/1 action: trash it for 2 credits per counter/],
   penny:[/\+1 memory/,/successful run puts 1 credit/,/1 action: add 1 more, then take them all/,/second console replaces the first/],carniv:[/\+1 memory/,/Once a turn/,/2 cards from your hand/,/second console replaces the first/],panto:[/\+1 memory/,/scored or stolen/,/gain 1 credit/,/may install a card/,/second console replaces the first/],dock:[/first look into the Boardroom each turn/,/1 more card/],dzmz:[/\+1 memory/,/first program you install each turn costs 1 less/],t400:[/\+1 memory/,/1 more card/],
   redteam:[/load 12/,/1 action: run Research, the Boardroom or the Archive if you haven’t yet this turn/,/succeeds, take 3/],telework:[/load 9/,/Once a turn, 1 action: take 3/],smart:[/1 action: put 3 credits/,/start of each of your turns, take 1/],plastic:[/first time you use an action to draw each turn, draw 2/],cookbook:[/Each virus you install gets an extra counter/],
-  gamble:[/9 credits/],comm:[/5 credits/,/lose 1 action, if you have one left/],vrcat:[/Draw 4/,/lose 1 action, if you have one left/],tread:[/any server/,/3 more/],overclock:[/any server/,/5 extra credits/],jailb:[/Research or the Boardroom/,/succeeds, draw a card and see 1 more/],wildcat:[/Syndicate chooses/,/6 credits/,/4 cards/],favor:[/breaker/,/show it/,/hand/,/may install it/,/successful run this turn/]};
+  gamble:[/9 credits/],comm:[/5 credits/,/lose 1 action, if you have one left/],vrcat:[/Draw 4/,/lose 1 action, if you have one left/],tread:[/any server/,/3 more/],overclock:[/any server/,/5 extra credits/],jailb:[/Research or the Boardroom/,/succeeds, draw a card and see 1 more/],wildcat:[/Syndicate chooses/,/6 credits/,/4 cards/],favor:[/breaker/,/show it/,/hand/,/may install it/,/successful run this turn/],
+  ingatan:[/choose when to score/,/1 counter for each advance beyond 3/,/end of each of your turns/,/may spend a counter/,/install a card from the Archive for free/],bank:[/choose when to score/,/1 counter for each advance beyond 3/,/end of each of your turns/,/may spend a counter/,/any card in Research/,/show it/,/install it for free, or take it/],
+  humres:[/3 actions/,/and the card itself/,/4 credits/,/3 cards/,/up to 2 installs/,/from your hand/,/1 operation/],idio:[/can be advanced/,/start of a Syndicate turn/,/can be trashed/,/each advance/,/3 credits/,/loses 2/],
+  mercia:[/last action/,/may install a firewall from your hand/,/1 credit less/,/moves to the server/],mahkota:[/2 credits each turn/,/only for waking the asset and the firewalls of this server/,/asset here costs 2 more to trash/,/One region per server/],
+  bumi:[/during a run on its server/,/may trash a program sitting on a firewall/,/1 action/,/1 line/],scatter:[/4 stronger/,/only firewall/],kess:[/can never trash/],fly:[/during a run on its server/,/every virus counter/],syail:[/can be advanced/,/3 or more/,/may put 1 advance/,/each time the Ghost meets it/],
+  kpi:[/2 of these/,/draw a card, then shuffle one from your hand into Research/,/install a firewall for free/,/1 advance/,/2 credits/],petty:[/only as the first action of a turn/,/5 credits/,/from the Archive/,/gives the action back/,/leaves the game/],
+  princ:[/1 less for each other breaker/],chroma:[/on a firewall/,/wall, a lock and a hunter/],azimat:[/2 credits each turn/,/only for trashing/],drone:[/2 counters/,/into Research/,/may spend 1 to see 1 more card/],dragon:[/installed and at the start of each of your turns/,/on a breaker/,/not Mayfly/,/1 stronger/,/lasts the whole run/],
+  hustle:[/1 credit when installed and each time a run begins/,/6 credits/,/trash it/,/draw a card/],ritual:[/actions you still have/,/that’s how many cards you draw/],scrounge:[/2 actions/,/program from your used cards/,/normal price/,/may put another one at the bottom of your deck/]};
 for(const id of Object.keys(CARD)) scene(CARD[id].n+' (description)',()=>{ const c=CARD[id]; if(!SAYS[id]) return yes(!c.d&&(c.brk||c.k==='fw'),'has words this test knows nothing about'); for(const r of SAYS[id]) yes(r.test(c.d||''),'“'+c.d+'” should say '+r); });
-const SUBSAY={bran:[/may install a firewall.*free/i,/^end the run/i,/^end the run/i],palisade:[/^end the run/i],ping:[/^end the run/i],pharos:[/1 tag/,/^end the run/i,/^end the run/i],diviner:[/1 damage.*odd.*end the run/i],white:[/loses 3 credits/i,/end the run.*6 credits or less/i],funhouse:[/1 tag unless they pay 4 credits/i],karuna:[/2 damage.*may jack out/i,/^Deal 2 damage$/],tithe:[/^Deal 1 damage$/,/Syndicate gains 1 credit$/],ansel:[/^Trash 1 of the Ghost’s installed cards$/,/may install a card from their hand or the Archive/i,/Nothing can be stolen or trashed for the rest of this run/],ballista:[/^Trash 1 of the Ghost’s programs, or end the run$/]};
+const SUBSAY={bran:[/may install a firewall.*free/i,/^end the run/i,/^end the run/i],palisade:[/^end the run/i],ping:[/^end the run/i],pharos:[/1 tag/,/^end the run/i,/^end the run/i],diviner:[/1 damage.*odd.*end the run/i],white:[/loses 3 credits/i,/end the run.*6 credits or less/i],funhouse:[/1 tag unless they pay 4 credits/i],karuna:[/2 damage.*may jack out/i,/^Deal 2 damage$/],tithe:[/^Deal 1 damage$/,/Syndicate gains 1 credit$/],ansel:[/^Trash 1 of the Ghost’s installed cards$/,/may install a card from their hand or the Archive/i,/Nothing can be stolen or trashed for the rest of this run/],ballista:[/^Trash 1 of the Ghost’s programs, or end the run$/],
+  bumi:[/^Trash 1 of the Ghost’s programs$/,/^Deal 1 lasting damage.*loses a card.*1 less from now on/],scatter:[/may install a card from their hand$/,/^end the run/i],kess:[/^end the run/i,/^end the run/i],fly:[/^end the run/i],syail:[/may put 1 advance on a card$/,/loses 2 credits/i,/^Deal 1 damage$/]};
 for(const id of Object.keys(CARD).filter(i=>CARD[i].k==='fw')) scene(CARD[id].n+' (lines)',()=>{ is(CARD[id].subs.length,SUBSAY[id].length,'lines'); CARD[id].subs.forEach((s,i)=>yes(SUBSAY[id][i].test(E.SUBTXT(s)),'line '+(i+1)+' reads “'+E.SUBTXT(s)+'”, which should say '+SUBSAY[id][i])); });
-const WHOSAY={hb:['A',/hold 1 more card/,/When you score, you may take 1 card back from the Archive/],jin:['A',/end of your turn/,/1 credit/,/face-down card in the Archive/],nbn:['A',/first time the Ghost is tagged each turn/,/2 credits or draw 2 cards/],wey:['A',/advance a card that has no advances yet/,/2 credits/],loup:['B',/first time each turn you trash a card you’re looking at/,/1 credit and draw a card/],zah:['B',/Once a turn/,/Research or the Boardroom/,/1 credit for each card/],tao:['B',/scored or stolen/,/may swap 2 firewalls/]};
+const WHOSAY={hb:['A',/hold 1 more card/,/When you score, you may take 1 card back from the Archive/],jin:['A',/end of your turn/,/1 credit/,/face-down card in the Archive/],nbn:['A',/first time the Ghost is tagged each turn/,/2 credits or draw 2 cards/],wey:['A',/advance a card that has no advances yet/,/2 credits/],loup:['B',/first time each turn you trash a card you’re looking at/,/1 credit and draw a card/],zah:['B',/Once a turn/,/Research or the Boardroom/,/1 credit for each card/],tao:['B',/scored or stolen/,/may swap 2 firewalls/],magd:['B',/hand limit makes you throw cards away/,/one program or piece of gear from those/,/into your rig/,/You still pay for it/]};
 scene('Characters (description)',()=>{ is(Object.keys(SG.WHO),Object.keys(WHOSAY),'who they are'); for(const [id,[s,...l]] of Object.entries(WHOSAY)){ is(SG.WHO[id].s,s,id+' side'); for(const r of l) yes(r.test(SG.WHO[id].d),id+': “'+SG.WHO[id].d+'” should say '+r); } });
 
 // ---------- a few more that are easy to get wrong

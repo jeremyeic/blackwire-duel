@@ -116,7 +116,8 @@ def join_online(ph, name, code):
 def play_two(A, B, rng, steps, undo_at=(), label='online'):
     """Play moves on whichever phone holds the acting seat, checking both stay in step."""
     phones = {'A': A, 'B': B}; mism = 0; due = sorted(undo_at); took = 0      # undo_at: from this move on, at the first take-back that is allowed
-    for i in range(steps):
+    for i in range(steps + (25 if undo_at else 0)):      # a few more if no take-back was allowed yet: that depends on the cards
+        if i >= steps and took: break
         over = A.ev('() => window.__BW.S.phase') == 'over'
         if over: break
         seat = A.ev('() => { const S=window.__BW.S, a=window.__BW.E.actor(S), G=window.__BW.G; return G.oneSeat ? G.oneSeat : a; }')

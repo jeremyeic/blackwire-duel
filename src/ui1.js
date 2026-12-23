@@ -104,6 +104,8 @@ function cardText(c){
   if(c.k==='asset' && !c.adv) L.push(`The Ghost can pay ${c.trash} to trash it.`);
   return L;
 }
+// A long single word (Transubstantiation) gets smaller letters, so it fits across a card.
+const longName = c => { const n=Math.max(...c.n.split(' ').map(w=>w.length)); return n>12?` style="font-size:${n>15?11:13}px"`:''; };
 const costOf = c => c.k==='fw'||c.k==='asset'||c.k==='upg'?c.rez:c.k==='project'?c.req:c.cost;
 const kindName = c => c.k==='fw'?FWT[c.t]+' firewall':KIND[c.k];
 function costLine(c){
@@ -114,7 +116,7 @@ function costLine(c){
 }
 function smallCard(u,o={}){
   const c=cardOf(u);
-  return `<button class="card k-${kk(c)} ${o.cls||''}" data-act="${o.act||'card'}" data-u="${u}" aria-label="${esc(c.n)}, ${kindName(c)}, ${costLine(c)}"><span class="art-bg a-${c.id}"></span><span class="cc">${costOf(c)}</span>${ic(kk(c),'ck')}<span class="cn">${esc(c.n)}</span></button>`;
+  return `<button class="card k-${kk(c)} ${o.cls||''}" data-act="${o.act||'card'}" data-u="${u}" aria-label="${esc(c.n)}, ${kindName(c)}, ${costLine(c)}"><span class="art-bg a-${c.id}"></span><span class="cc">${costOf(c)}</span>${ic(kk(c),'ck')}<span class="cn"${longName(c)}>${esc(c.n)}</span></button>`;
 }
 function bigCard(u,sm){
   const c=cardOf(u), corner=c.k==='fw'?ic('str')+c.str:c.k==='project'?ic('pts')+c.pts:c.brk?ic('str')+c.str:c.k==='asset'||c.k==='upg'?ic('trash')+c.trash:'';

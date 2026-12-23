@@ -13,8 +13,9 @@ function makeGame(o){ const gid=o.gid||P.newGid();
   return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
     net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[],set:null,known:(o.role||'local')!=='join'},o,{gid}); }
 // Which cards a game uses comes with the host's invite. Until that is here, moves are kept back: they'd mean nothing.
+const NEWER='This game uses cards this copy of Blackwire doesn’t have yet. Close Blackwire and open it again to update it.';
 function learnSet(g,ch){
-  if(g.known) return false; g.set=E.SG.setFrom(ch); g.known=true; SYNC.reset(g); return true;
+  if(g.known) return false; const set=E.SG.setFrom(ch); if(set===undefined){ g.newer=true; return false; } delete g.newer; g.set=set; g.known=true; SYNC.reset(g); return true;
 }
 function unhold(g){ const l=g.held; if(!l||!g.known) return; delete g.held; l.forEach(h=>onText(...h)); }
 function safeReplay(g){
@@ -366,19 +367,22 @@ const DO={
       if(G.net.internet) NET.connect(G.gid); sendAll(fullSync()); saveStore(); ui.sheet=null; ui.gate=null; lastModel=''; render(); placeWorld();
       toast('Hosting',`Code <span class="code">${G.gid}</span>. ${via==='nearby'?'On the other device, open Blackwire and tap <b>Join nearby</b>.':`The other phone joins ${via==='sound'?'by sound':'with this code'}.`} It catches up on every move.`,7000); };
     if(via==='sound'||via==='both') soundStartOrWarn().then(ok=>{ if(ok) go2(); }); else go2(); },
-  invjoin:()=>{ const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)}; if(!games[m.gid]){
+  invjoin:()=>{ const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); if(E.SG.setFrom(m.opts)===undefined){ toast('Update needed',NEWER,7000); return; } const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)}; if(!games[m.gid]){
       if(isTable()) games[m.gid]=makeGame({gid:m.gid,role:'join',net,set:E.SG.setFrom(m.opts),known:true,table:true,sentJnet:true,sentJsnd:true,hostSeat:m.hostSeat,names:{[m.hostSeat]:m.name,[opp(m.hostSeat)]:'Guest'}});
       else { const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); } }
     openGame(m.gid); },
   invno:()=>{ if(G && ui.invite){ G.inv=(G.inv||[]).concat(ui.invite.gid); saveStore(); } ui.invite=null; renderLayer(); }, confirmok:()=>{ const f=ui.pending; ui.pending=null; closeSheet(true); if(f) f(); },
-  askrematch:()=>{ prefs.gw=!!G.set; if(G.set) prefs.exp=G.set.slice(1); savePrefs(); ui.pending=()=>rematch(true,setNow()); openSheet({k:'again',text:G.ai?'Same level, other side. This game stays in your list.':isNet()?`Same players, sides swapped. The other ${NEAR.has(G.gid)?'device':'phone'} gets an invite.`:'Same players, sides swapped. This game stays in your list.'}); },
+  askrematch:()=>{ prefs.el=SG.isE(G.set); if(!prefs.el) prefs.gw=!!G.set; if(G.set&&!prefs.el) prefs.exp=G.set.slice(1); savePrefs(); ui.pending=()=>rematch(true,setNow()); openSheet({k:'again',text:G.ai?'Same level, other side. This game stays in your list.':isNet()?`Same players, sides swapped. The other ${NEAR.has(G.gid)?'device':'phone'} gets an invite.`:'Same players, sides swapped. This game stays in your list.'}); },
   rematch:d=>rematch(!!d.swap), showover:()=>{ ui.overSeen=null; ui.over=true; renderLayer(); }, closeover:()=>{ ui.overSeen=S.v; ui.over=false; renderLayer(); },
 };
+// A card's name hangs below it, over the firewall in front. Whoever touches the name means that card, unless an upgrade lies on top.
+const nameAt = (x,y) => { const b=document.elementsFromPoint(x,y).find(e=>e.tagName==='B'&&e.parentElement.matches('#pins>.gate,#pins>.root')); return b?b.parentElement:null; };
 document.addEventListener('click',ev=>{
   if(noClick){ noClick=false; ev.preventDefault(); return; }
   let t=ev.target.closest('[data-act]'); if(!t) return;
   // Lanes lean, so their boxes overlap: the city knows which one was touched. While choosing a lane, everything standing on it counts too.
   if(ev.detail && (t.dataset.lane || (ui.place && t.closest('#pins')))){ const k=WORLD.laneAt(ev.clientX,ev.clientY), l=k&&document.querySelector(`#pins .lane[data-lane="${k}"]`); if(l) t=l; }
+  else if(ev.detail && t.matches('#pins>.gate,#pins>.root')) t=nameAt(ev.clientX,ev.clientY)||t;
   const a=t.dataset.act;
   if(a==='scrim'){ if((ev.target===t||ev.target.classList.contains('hold')) && !(ui.sheet && ui.sheet.k==='seat')) closeSheet(); return; }
   if(DO[a]) DO[a](t.dataset);
@@ -420,11 +424,11 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
+window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
-  const c=q.get('c'), kn=/^[1a-h]$/.test(c||'')?{set:E.SG.setFrom(c),known:true}:{};
+  const c=q.get('c'), kn=/^[1a-i]$/.test(c||'')?{set:E.SG.setFrom(c),known:true}:{};
   if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
     if(!games[g]) games[g]=makeGame({...kn,gid:g,role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true});
     else { games[g].net.internet=true; if(!games[g].mySeat && !games[g].table) Object.assign(games[g],games[g].known?{}:kn,{role:s===h?'host':'join',hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},joined:true,sentJnet:true}); }

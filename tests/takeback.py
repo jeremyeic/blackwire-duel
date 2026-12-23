@@ -34,9 +34,10 @@ def fuzz(b, label, sets, secs):
     check(f'takeback {label}: {r["mixed"]} replays with the hidden cards mixed up, and nothing looked different', not r['bad'] and r['mixed'] > 2000, json.dumps(r['bad'][:5], ensure_ascii=False)); pg.context.close()
 def own(b, secs): fuzz(b, "Blackwire's own decks", [None], secs)
 def gw(b, secs): fuzz(b, 'Gateway decks', ['s', 'sb', 'sm', 'sc', 'sbmc'], secs)
+def elev(b, secs): fuzz(b, 'Elevation decks', ['e1'], secs)
 def screen(b, secs):
     """the button: there while the move may be taken back, greyed out with a reason once it may not, on one device and against the computer"""
-    for s in (None, 'bmc'):
+    for s in (None, 'bmc', 'e1'):
         for how in ('local', 'solo'):
             pg = R.page(b, s); seen = {'back': 0, 'stay': 0}; name = f'{R.name(s)}, {how}'
             if how == 'local': pg.click('[data-act=local]')
@@ -51,7 +52,7 @@ def screen(b, secs):
               return out; }""", how == 'solo')
             check(f'takeback on screen, {name}: {r["back"]} taken back, {r["stay"]} stayed, {r["ai"]} after the computer', not r['bad'] and not pg.errs and r['back'] > 3 and r['stay'] > 3 and (how == 'local' or r['ai'] > 0), (r, pg.errs)); print('  ', list(r['toasts'])); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='own,gw,screen'); ap.add_argument('--secs', type=float, default=20); ap.add_argument('--seed', type=int, default=20261222); o = ap.parse_args(); SEED = o.seed
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='own,gw,elev,screen'); ap.add_argument('--secs', type=float, default=20); ap.add_argument('--seed', type=int, default=20261222); o = ap.parse_args(); SEED = o.seed
     srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
