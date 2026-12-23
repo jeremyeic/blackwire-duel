@@ -131,7 +131,7 @@ function encounterHTML(R,me){
     if(best) while(m && E.breakCost(V,best.bu,I.u,popc(m))>have) m&=m-1;               // can't afford it all: start with what you can
     ui.brk={fu:I.u,v:V.v,u:best?best.bu:null,m:best?m:0}; }
   const b=ui.brk, n=popc(b.m), cost=b.u!=null&&n?E.breakCost(V,b.u,I.u,n):0, left=f.subs.filter((s,i)=>!((b.m|done)&(1<<i)));
-  const T=isTable(), next=!left.length?(T?`${nm('B')} slips past untouched.`:'You slip past untouched.'):`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>SUBTXT(s)).map(t=>t[0].toLowerCase()+t.slice(1)).join(', ')}</span>.`;
+  const T=isTable(), next=!left.length?(T?`${nm('B')} slips past untouched.`:'You slip past untouched.'):`${n?'The rest fires':'It fires'}: <span class="bad">${left.map(s=>deepOn()?subShort(s):SUBTXT(s)).map(t=>t[0].toLowerCase()+t.slice(1)).join(', ')}</span>.`;
   let h=head; const by=ui.cutBy&&ui.cutBy.v===V.v?ui.cutBy:(ui.cutBy=null);
   if(by) h+=`<p class="pp"><b>Tap the line you want to cut.</b></p>`;
   else if(!all) h+=`<p class="pp">Every line is cut. ${next}</p>`;
