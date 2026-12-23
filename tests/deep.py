@@ -97,6 +97,13 @@ def taps(b):
                 pg.evaluate("() => __BW.flush()"); pg.wait_for_timeout(500)
                 if pg.evaluate("() => __BW.S.clicks < 2"): pg.context.close(); pg = to(b, s, z, want)
             check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
+    for s in ('bmc', 'e1'):                                    # clearing viruses takes a whole turn, so it has a check of its own: from the bar, and from the virus itself
+        for how in ('bar', 'card'):
+            pg = to(b, s, 'mini' if s == 'e1' else 'phone', "S.cur==='A'&&!S.pend.length&&E.legal(S).some(a=>a.t==='purge')", range(3, 40)); n = moves(pg)
+            if how == 'bar': pg.click('#acts [data-act=askpurge]')
+            else: pg.evaluate("() => { const x = __BW.S.B.rig.find(x => x.vir); document.querySelector('.rig [data-u=\"' + x.u + '\"]').click(); }"); pg.wait_for_selector('.insp [data-act=askpurge]'); pg.click('.insp [data-act=askpurge]')
+            pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); w = f'taps {name(s)}, clearing viruses from the {how}: '; check(w + 'the first touch explains', moves(pg) == n and 'Right now' in t and 'counter' in t, t[:120]); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(500)
+            check(w + 'the second does it', moves(pg) == n + 1 and pg.evaluate("() => (__BW.S.fx || []).some(f => f.k === 'purge') || __BW.S.log.slice(-6).some(l => /virus/.test(l.t))") and not pg.errs, (n, moves(pg), pg.errs)); pg.context.close()
     pg = to(b, 'bmc', 'phone', GH); n = moves(pg); pg.click('[data-act=deepall]'); pg.wait_for_selector('.sheet .dl'); pg.click('.sheet .dl[data-a=draw]'); pg.wait_for_timeout(300); check('taps: the list leads to an action', 'Draw a card' in pg.inner_text('.sheet')); pg.click('.sheet .whyb [data-act=close]'); pg.wait_for_timeout(300); check('taps: and back to the list', pg.locator('.sheet .dl').count() > 3 and moves(pg) == n)
     a, c = pg.locator('.sheet [data-act=deepoff]'), None; a.click(); pg.wait_for_timeout(300); check('taps: “Stop explaining” switches it off', not pg.evaluate("() => __BW.prefs.deep") and not pg.locator('.sheet').count()); pg.click('#acts [data-act=do][data-a=credit]'); pg.wait_for_timeout(400); check('taps: with it off the first touch acts', moves(pg) == n + 1)
     pg.click('[data-act=menu]'); pg.wait_for_timeout(200); pg.click('.sheet [data-act=settings]'); pg.wait_for_timeout(300); check('taps: the settings have the switch', 'Explain everything' in pg.inner_text('.sheet')); pg.context.close()
@@ -157,7 +164,14 @@ LEAK = """async seed => { const X = __BW, E = X.E, D = X.deep, T = window.T, bad
     const hid = (w === 'A' ? [...S.B.hand, ...S.B.deck, ...S.A.deck] : [...S.A.hand, ...S.A.deck, ...S.B.deck, ...down, ...E.fd(S)]).filter(u => u !== acc && !mine.includes(u)), open = new Set([...S.A.arch.filter(u => !E.fd(S).includes(u)), ...S.B.heap, ...S.A.scored, ...S.B.scored, ...S.B.rig.map(x => x.u), ...spots.filter(o => o.rez).map(o => o.u), ...(w === 'A' ? [...S.A.hand, ...down, ...E.fd(S)] : S.B.hand), acc, ...mine].filter(u => u >= 0).map(u => E.cardOf(u).n)); n.own = (n.own || 0) + 1;
     for (const c of new Set(hid.map(u => E.cardOf(u).n))) if (!open.has(c) && !(D.qCard && pd && D.qCard(pd) && (E.C[D.qCard(pd)] || {}).n === c) && new RegExp('(^|[^\\p{L}])' + esc(c) + '($|[^\\p{L}])', 'u').test(t)) bad.push('own ' + w + (pd ? ' ' + pd.k : '') + ' names ' + c + ': ' + t.slice(Math.max(0, t.indexOf(c) - 70), t.indexOf(c) + 50)); }
   T.move(.3); if (i % 60 === 0) await new Promise(q => setTimeout(q, 0)); } return {bad, n, over}; }"""
+# a project scored and taken back at once: its announcement goes with it (with the switch on or off)
+SCORES = "S.cur==='A'&&!S.pend.length&&S.clicks>1&&E.legal(S).some(a=>a.t==='adv'&&a.p==null&&(x=>x&&E.cardOf(x.u).k==='project'&&(x.prog||0)+1>=E.cardOf(x.u).req)((S.sites[+a.s]||{}).root))"
+SCORE = """async () => { const X = __BW, E = X.E, S = X.S, a = E.legal(S).find(a => { const x = a.t === 'adv' && a.p == null && (S.sites[+a.s] || {}).root; return x && E.cardOf(x.u).k === 'project' && (x.prog || 0) + 1 >= E.cardOf(x.u).req; }), n = E.cardOf(S.sites[+a.s].root.u).n;
+  const up = () => [...document.querySelectorAll('#fx > *')].some(e => e.textContent.includes(n)), wait = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms; ) { if (f()) return true; await new Promise(r => setTimeout(r, 25)); } return false; };
+  await wait(() => !X.playing && X.canAct(), 8000); const did = X.act(a) && X.S.A.scored.length === S.A.scored.length + 1, shown = await wait(up, 6000), can = X.canUndo(); X.act({t: 'undo'}); await wait(() => (X.V.fx || []).some(f => f.k === 'undo'), 3000); await new Promise(r => setTimeout(r, 60)); return {n, did, shown, can, still: up(), back: X.S.A.scored.length === S.A.scored.length}; }"""
 def leaks(b):
+    for z, s in (('phone', None), ('mini', 'bmc'), ('se', 'e1')):
+        pg = to(b, s, z, SCORES); r = pg.evaluate(SCORE); check(f"leaks {z}, {name(s)}: a score taken back takes its announcement along", r['did'] and r['shown'] and r['can'] and r['back'] and not r['still'], r); pg.context.close()
     for s in SETS:
         w = f'leaks {name(s)}: '; pg = go(b, s, 'phone'); bad = []; tot = {}
         for seed in range(1, 13):

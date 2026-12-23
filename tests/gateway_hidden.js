@@ -24,7 +24,7 @@ function scan(where) {
     if (a.name === 'class') for (const u of hid) if (!ok.has(name(u)) && !log.includes(name(u)) && a.value.split(' ').includes('a-' + E.cardOf(u).id)) bad('the picture of ' + name(u), where);
   }
   const text = (roots.map(r => { const g = [...r.querySelectorAll('.gone')], v = g.map(e => e.style.display); g.forEach(e => e.style.display = 'none'); const t = r.innerText; g.forEach((e, i) => e.style.display = v[i]); return t; }).join(' ') + ' ' + document.title).replace(/\s+/g, ' ').replace(rules, '');
-  for (const n of secret) if (says(text, n)) bad(n + ' in the text', where);
+  for (const n of secret) if (says(text, n)) { const at = [...document.querySelectorAll('#g *, #pins *, #layer *, #fx *')].filter(e => says(e.innerText || '', n)).pop(); bad(n + ' in the text (' + text.slice(Math.max(0, text.indexOf(n) - 70), text.indexOf(n) + n.length + 50) + ')' + (at ? ' [' + at.tagName + '.' + at.className + ' in ' + ((at.closest('[id]') || {}).id || '') + ']' : ''), where); }
   if (who !== 'A') { document.querySelectorAll('#pins [data-at]').forEach(e => { if (!/^Face-down/.test(e.getAttribute('aria-label') || '')) bad('a face-down card says too much: ' + e.outerHTML.slice(0, 160), where); });
     const state = /.{0,40}(\barmed\b|\bon hold\b|bluff).{0,30}/i.exec(text.replace(/it wakes up if the Syndicate armed it/g, '')); if (state && !log.includes(state[0].trim())) bad('says "' + state[0] + '"', where); }
 }

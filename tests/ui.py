@@ -34,6 +34,17 @@ def tap_lane(p, k):
         if a and abs(a[0] - b[0]) + abs(a[1] - b[1]) < .5: break
         a = b; p.wait_for_timeout(50)
     p.mouse.click(*b)
+def tap_site(p, k):
+    """touch a server's label (in the middle of its lane a firewall's name may hang, and a name opens that firewall)"""
+    a = None
+    for _ in range(30):
+        b = p.evaluate("k => { const r = document.querySelector(`#pins .lane[data-lane='${k}'] .lb`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", k)
+        if a and abs(a[0] - b[0]) + abs(a[1] - b[1]) < .5: break
+        a = b; p.wait_for_timeout(50)
+    p.mouse.click(*b)
+def explains(p):
+    """DEEP=1: does this device explain an action first? (Then its sheet has the second touch, pressed by the page itself. A table device never explains.)"""
+    return p.evaluate('() => !!(window.__deep && window.__BW.prefs.deep && !window.__BW.G.table)')
 def move(p, a, by='tap'):
     """a: a legal action as the engine writes it"""
     t = a['t']; card = f'#hand .card[data-u="{a.get("u")}"]'
@@ -41,7 +52,7 @@ def move(p, a, by='tap'):
     elif t in ('go', 'jack', 'fire', 'take', 'trash', 'leave'): p.click(f'#panel [data-a={t}]')
     elif t == 'end':
         p.click('[data-act=endturn]')
-        if not p.evaluate('() => !!window.__deep'): p.click('[data-act=endturn]')              # (explaining: the sheet's own button is the second touch)
+        if not explains(p): p.click('[data-act=endturn]')
     elif t == 'run':
         if by == 'drag': drag(p, '#runb', lambda: lane(p, a['k']))
         else: p.click('#runb'); tap_lane(p, a['k'])

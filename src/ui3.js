@@ -25,7 +25,7 @@ function after(){                  // things that wait until the table is still
 async function show({from:a,to:b,local},t){
   const ok=()=>{ if(t!==tok) throw FL; }, w=async ms=>{ await sleep(ms*pace()); ok(); }, an=async(p,ms)=>{ await Promise.race([Promise.resolve(p),sleep(ms+500)]); ok(); }, D=ms=>ms*pace();
   const fx=b.fx||[], one=k=>fx.find(f=>f.k===k), has=k=>!!one(k), sa=seatOf(a), turn=has('turn')&&b.phase==='play', hide=shared()&&prefs.hide&&prefs.gate;
-  if(has('undo')){ draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local && !ownElsewhere(b)) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
+  if(has('undo')){ $('#fx').querySelectorAll(':scope>:not(.ring)').forEach(n=>n.remove()); draw(b); snd('undo'); ui.moving=null; placeWorld(400); if(!local && !ownElsewhere(b)) toast('Move taken back',`${nm(one('undo').by)} took back their last move.`); return; }
   if(b.set){ await showG({from:a,to:b,local},t); return; }
   const lines=b.log.filter(l=>l.v===b.v && !/^starts /.test(l.t)), rl=one('run'), R0=a.run, k=R0?R0.k:rl?rl.srv:null, pk=a.pend[0]&&a.pend[0].k;
   if(!local && (!R0 || pk==='acc') && lines.length) setCap(lines.filter(l=>!/^(accesses|breaks into|slips|runs on)/.test(l.t)).slice(0,2).map(said).join(' ')||'', true);

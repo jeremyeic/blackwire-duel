@@ -34,7 +34,9 @@ def gmove(p, a):
         left = p.evaluate("() => { const S=__BW.S, I=__BW.E.iceOf(S,S.run.k)[S.run.pos-1]; return __BW.E.cardOf(I.u).subs.filter((x,i)=>!(S.run.cut&(1<<i))).length; }")
         p.click('[data-act=cutby]' + (f'[data-u="{a["u"]}"]' if a.get('u') is not None else ':not([data-u])'))
         if left > 1: p.click(f'[data-act=bsub][data-i="{a["i"]}"]')
-    elif t == 'purge': p.click('[data-act=askpurge]'); p.click('[data-act=confirmok]')
+    elif t == 'purge':
+        p.click('[data-act=askpurge]')
+        if not ui.explains(p): p.click('[data-act=confirmok]')
     elif t in ('use', 'trashc'):
         q = p.evaluate("u => { const S=__BW.S; for(const k of __BW.E.servers(S)){ const s=__BW.E.site(S,k); if(s&&s.root&&s.root.u===u) return k; } return null; }", a['u'])
         if q is None: p.locator(f'#g [data-act=card][data-u="{a["u"]}"]').first.dispatch_event('click')
@@ -47,7 +49,7 @@ def gmove(p, a):
         spot(u, f'{lanekey(k)}:{q}'); p.click('.insp [data-act=%s]' % {'adv': 'doadv', 'rez': 'dorez', 'arm': 'doarm'}[t])
         if t == 'arm' and p.query_selector('.insp'): p.click('.insp [data-act=close]')
     elif t == 'op' and p.evaluate('u => __BW.S.A.arch.includes(u)', a['u']):      # Petty Cash, from the Archive
-        ui.tap_lane(p, 'X'); p.locator(f'#layer [data-u="{a["u"]}"]').first.click(); p.click('.insp [data-act=playarch]')
+        ui.tap_site(p, 'X'); p.locator(f'#layer [data-u="{a["u"]}"]').first.click(); p.click('.insp [data-act=playarch]')
     elif t == 'op' or t == 'install' and a.get('p') is not None or t == 'install' and a.get('to') is None:
         ui.still(p, card); p.locator(card).first.click(position={'x': 12, 'y': 40}); p.click('.insp [data-act=playcard]')
         if p.evaluate("() => !!(__BW.ui.sheet && __BW.ui.sheet.k === 'one')"): one(a)
@@ -61,6 +63,7 @@ W = {'credit': 1, 'draw': 1.2, 'end': .1, 'arm': .15, 'rez': .5, 'install': 4, '
 def choose(ph, rng, table=False):
     L = ph.ev('t => window.__BW.canAct() ? window.__BW.E.legal(window.__BW.S).filter(a => !t || window.__BW.tableMay(a)) : []', table)
     if not L: return None
+    if any(a['t'] == 'take' for a in L): L = [a for a in L if a['t'] != 'carn']      # a project is stolen: there's no button to trash it with Carnivore
     by = {}
     for a in L: by.setdefault(a['t'], []).append(a)
     k = rng.choices(list(by), weights=[W.get(t, 1) for t in by])[0]; return rng.choice(by[k])
