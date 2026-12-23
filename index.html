@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261223-1359-71e0872b">
+<meta name="build" content="20261223-1411-508929a4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -483,8 +483,8 @@ button.whoc:active{transform:scale(.985)}
 }
 @media (max-width:400px),(max-height:520px) and (orientation:landscape){.ab{padding:0 2px;gap:4px}#acts:has([data-act=askpurge]) .ab:not([data-act=askpurge]):not([data-act=undo]) .ic,.ab:has(small) .ic{display:none}.ab small{font-size:12px;letter-spacing:-.02em}}
 @media (max-height:600px) and (orientation:portrait){#panel{max-height:calc(100vh - 200px)}.optc{width:74px}.say2:not(:has(b)){display:none}#panel:has(.optc.on) .pp:not(.say2){display:none}.mini{margin-top:2px}}
-@media (max-height:600px) and (orientation:portrait){.deepon #panel .pp:not(.say2){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-bottom:6px}.deepon #panel .deep{padding:6px 9px 7px;font-size:14px;line-height:1.3;margin-bottom:7px}.deepon #panel{min-height:calc(230px + var(--sb))}}
-@media (max-height:520px) and (orientation:landscape){.deepon #panel .deep{padding:5px 9px 6px;font-size:14px;line-height:1.27;margin-bottom:6px}.deepon #panel .pp{font-size:14px;line-height:1.25;margin-bottom:5px}.deepon #panel .path{flex-wrap:nowrap}.deepon #panel .bs .btn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.deepon #panel .pt{font-size:20px}.deepon #panel .brks{margin-bottom:6px}.deepon #panel .brk{min-height:44px;padding-top:2px;padding-bottom:2px}.deepon #panel:has(.brks) .deep{display:flex;align-items:baseline}.deepon #panel:has(.brks) .deep span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-height:600px) and (orientation:portrait){.deepon #panel .pp:not(.say2){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-bottom:6px}.deepon #panel .deep{padding:6px 9px 7px;font-size:14px;line-height:1.3;margin-bottom:7px}.deepon #panel{min-height:calc(230px + var(--sb))}.deepon .insp{gap:8px}.deepon .insp .more{max-height:124px}.deepon .insp .more .box{font-size:14px;line-height:1.3;padding:7px 11px;margin-bottom:5px}.deepon .insp .more .lines li{margin:2px 0}}
+@media (max-height:520px) and (orientation:landscape){.deepon #panel .deep{padding:5px 9px 6px;font-size:14px;line-height:1.27;margin-bottom:6px}.deepon #panel .pp{font-size:14px;line-height:1.25;margin-bottom:5px}.deepon #panel .path{flex-wrap:nowrap;white-space:nowrap}.deepon #panel .path:has(span:nth-child(4)){font-size:12px;gap:3px}.deepon #panel .path:has(span:nth-child(4)) span{padding:4px 5px}.deepon #panel .path:has(span:nth-child(4)) .done{width:7px;height:7px;padding:0;font-size:0;border-radius:50%;background:var(--dim)}.deepon #panel .bs .btn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.deepon #panel .pt{font-size:20px}.deepon #panel .brks{margin-bottom:6px}.deepon #panel .brk{min-height:44px;padding-top:2px;padding-bottom:2px}.deepon #panel:has(.brks) .deep{display:flex;align-items:baseline}.deepon #panel:has(.brks) .deep span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:350px){.ab{font-size:15px;gap:3px}.ab:not(.end) .ic{width:.9em;height:.9em}#acts{gap:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.spl,.ban{animation:none!important}.edge{display:none}}
 /* no 3D on this device: the title is plain text instead of neon */
@@ -9085,8 +9085,8 @@ function cardWhy(c){
 }
 // the buttons under a card on the table, by what they do
 const BTNWHY = {
-  doarm:'<b>Arm it</b> or <b>put it on hold</b>: free, takes no action, and the Ghost can’t see which. On hold it stays asleep, so you keep your credits.',
-  dorez:'<b>Activate</b>: you pay now, and from now on everybody can see what it is. It takes no action.',
+  doarm:'<b>Arm it</b> or <b>put it on hold</b>: free, no action, and the Ghost can’t tell. On hold it stays asleep.',
+  dorez:'<b>Activate</b>: you pay now, and everybody sees what it is. No action.',
   doadv:'<b>Advance</b>: 1 action and 1 credit for 1 advance.',
   dorun:'<b>Run</b>: you see what’s in the way before it starts.',
   dotrashc:'<b>Trash it</b>: only while the Ghost has a tag. It costs 1 action and 2 credits.',

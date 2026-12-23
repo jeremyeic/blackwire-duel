@@ -53,7 +53,9 @@ def hidden(b):
         w = f'hidden {z}, {name(s)}: '; pg = start(b, s, z); seats = {'A': 0, 'B': 0}; leaks = []; back = []
         for i in range(26):
             pg.evaluate(RANDOM, 3 + i % 4); pg.wait_for_timeout(60); pg.evaluate(GATE); pg.wait_for_timeout(120)
-            if pg.evaluate("() => __BW.S.phase !== 'play'"): break
+            if pg.evaluate("() => __BW.S.phase !== 'play'"):          # over already: go on with another game
+                if pg.errs: break
+                pg.context.close(); pg = start(b, s, z); continue
             was = pg.evaluate("() => { const X = __BW; return {n: X.G.moves.length, hand: document.querySelectorAll('#hand .card').length, who: X.S.cur, all: X.S[X.S.cur].hand.length, busy: !!X.S.run || X.S.pend.length > 0}; }")
             if was['busy'] or not was['hand']: continue
             pg.evaluate("() => document.querySelector('[data-act=menu]').click()"); pg.wait_for_timeout(60)

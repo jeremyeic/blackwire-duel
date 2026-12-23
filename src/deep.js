@@ -78,8 +78,8 @@ function cardWhy(c){
 }
 // the buttons under a card on the table, by what they do
 const BTNWHY = {
-  doarm:'<b>Arm it</b> or <b>put it on hold</b>: free, takes no action, and the Ghost can’t see which. On hold it stays asleep, so you keep your credits.',
-  dorez:'<b>Activate</b>: you pay now, and from now on everybody can see what it is. It takes no action.',
+  doarm:'<b>Arm it</b> or <b>put it on hold</b>: free, no action, and the Ghost can’t tell. On hold it stays asleep.',
+  dorez:'<b>Activate</b>: you pay now, and everybody sees what it is. No action.',
   doadv:'<b>Advance</b>: 1 action and 1 credit for 1 advance.',
   dorun:'<b>Run</b>: you see what’s in the way before it starts.',
   dotrashc:'<b>Trash it</b>: only while the Ghost has a tag. It costs 1 action and 2 credits.',

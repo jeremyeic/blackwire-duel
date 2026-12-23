@@ -122,6 +122,11 @@ def cards(b):
             for k, v in r['seen'].items(): seen[k] = seen.get(k, 0) + v
             if r['over']: pg.context.close(); pg = go(b, s, 'phone')
         print('  ', seen); check(w + 'every button under a card is explained', not bad and seen.get('hand', 0) > 50 and seen.get('dorun', 0) > 10 and seen.get('doarm', 0) > 10, (seen, sorted(set(bad))[:5])); check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
+    # a firewall of your own, up close, on small screens: the card stays readable and opens its page wherever it's touched, the buttons stay too
+    for z, s in (('mini', None), ('mini', 'bmc'), ('se', 'e1'), ('sideways', 'bmc')):
+        pg = to(b, s, z, "S.turn>2&&S.cur==='A'&&!S.pend.length&&S.sites.concat([]).length>0&&(S.sites.some(x=>x.ice.some(i=>!i.rez)))"); pg.evaluate("() => { const g = [...document.querySelectorAll('#pins .gate')].find(e => e.querySelector('i')); g.click(); }"); pg.wait_for_timeout(500)
+        r = pg.evaluate("() => { const q = s => document.querySelector('.insp ' + s).getBoundingClientRect(), c = q('.big'), b = q('.bs'), at = y => { const e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height * y); return !!e && !!e.closest('.big[data-act=cardref]'); }; return {h: Math.round(c.height), d: at(.25) && at(.5) && at(.8), b: b.bottom <= innerHeight && b.top > 0}; }")
+        check(f'cards {z}, {name(s)}: up close the card stays readable', r['h'] >= 180 and r['d'] and r['b'], r); pg.context.close()
     # an action that isn't possible: the button is dim, a touch says why, and nothing moves
     for z, s in (('mini', None), ('sideways', 'bmc')):
         for what, want, poke, sel in (('advance with nothing to advance', "S.turn<3&&S.cur==='A'&&!S.pend.length&&!E.legal(S).some(a=>a.t==='adv')", '', '[data-act=advpick]'), ('draw from an empty deck', GH, '__BW.S.B.deck.length = 0', '[data-act=do][data-a=draw]'), ('lose a tag without credits', GH, '__BW.S.B.tags = 1; __BW.S.B.cred = 1', '[data-act=do][data-a=untag]')):
