@@ -151,7 +151,7 @@ function accessHTML(R,me){
 }
 // what the Ghost finds on top of Research is theirs alone to see, until they take it
 const hushed = () => !!(V.set&&V.run&&V.run.acc&&V.A.deck.includes(V.run.acc[V.run.ai])&&!sees('B'));
-function showHTML(){ const R=V.run; if(hushed()&&!ui.moving) return '<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>'; return R&&R.acc&&!ui.moving&&V.pend[0]&&['acc','carn'].includes(V.pend[0].k)?bigCard(R.acc[R.ai],true):''; }
+function showHTML(){ const R=V.run; if(hushed()&&!ui.moving) return '<div class="big a-backA" style="--kc:var(--syn);background-size:cover"></div>'; return R&&R.acc&&!ui.moving&&V.pend[0]&&['acc','carn'].includes(V.pend[0].k)?bigCard(R.acc[R.ai],true,true):''; }
 
 // ----- who can see what
 // The other side's name, for a player with a view of their own. Not on the table, and not when one device shows both hands anyway.

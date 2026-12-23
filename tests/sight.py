@@ -1,9 +1,10 @@
 """Who can see what, and what a finger hits.
-  python tests/sight.py [--only cards,hidden,aim,full,advance,hints]
+  python tests/sight.py [--only cards,hidden,aim,full,read,advance,hints]
 cards:   the line under a card says what the other side sees; own face-down cards carry the crossed-out eye
 hidden:  "See their view" shows nothing that only one player knows, changes nothing, and goes back
 aim:     a site is easy to hit with firewalls in front of it, awake or not, from both seats
 full:    a table with five full sites: names keep to their lane, every upgrade and firewall opens what was touched
+read:    a card found in Research, the Boardroom or the Archive opens its page when touched, and the run waits
 advance: the button names the card it advances, or says that you pick one, and fits at 320 px
 hints:   with suggestions on, one shows on every free move of yours, however many you have followed"""
 import argparse, os, sys, json, threading, time
@@ -105,6 +106,25 @@ def full(b):
                 if u['n'].split(' in ')[0] not in t: wrong.append((u['n'], t[:60]))
                 shut(pg)
         check(w + f'touching an upgrade opens it, also with a name beneath ({tried} touches)', not wrong and not pg.errs, (wrong[:4], pg.errs)); pg.context.close()
+# the Ghost gets into one of the three central servers and looks at a card there
+INTO = """k=>{ const X=__BW,E=X.E, bare=S=>k==='X'&&!S.A.arch.length;      // an empty Archive: the Syndicate draws until it has to throw cards away
+ for(let i=0;i<120;i++){ X.flush(); const g=document.querySelector('[data-act=gateok]'); if(g) g.click(); const S=X.S,L=E.legal(S),p=S.pend[0]; if(S.run&&S.run.k===k&&p&&p.k==='acc') return true; if(!L.length) return false;
+  X.act(S.run||p?L.find(a=>['cont','go','pass','sub','fire','leave'].includes(a.t))||L[0]:S.cur==='B'?!bare(S)&&L.find(a=>a.t==='run'&&a.k===k&&!a.u)||L.find(a=>a.t==='credit')||L[0]:bare(S)&&L.find(a=>a.t==='draw')||L.find(a=>a.t==='end')||L.find(a=>a.t==='credit')||L[0]); } return false; }"""
+AT = "() => { const S = __BW.S, R = S.run, p = S.pend[0]; return {n: __BW.G.moves.length, acc: !!p && p.k === 'acc', name: R && R.acc ? __BW.E.cardOf(R.acc[R.ai]).n : '', page: (document.querySelector('.about h2') || {}).innerText || '', about: !!document.querySelector('.about'), tap: document.querySelectorAll('#show [data-act]').length}; }"
+def read(b):
+    for z, s in (('phone', 'e1'), ('mini', 'bmc'), ('sideways', 'bmc'), ('phone', None), ('mini', None)):
+        for k, place in (('R', 'Research'), ('H', 'the Boardroom'), ('X', 'the Archive')):
+            w = f'read {z}, {name(s)}, {place}: '; pg = start(b, s, z)
+            if s == 'e1': pg.evaluate(FIRST)
+            ok = pg.evaluate(INTO, k); pg.wait_for_timeout(1500); q = pg.evaluate(AT); check(w + 'the Ghost finds a card', ok and q['acc'] and q['tap'] >= 1, q)
+            if not (ok and q['acc']): pg.context.close(); continue
+            for what, sel in (('the card', '#show .big h3'), ('Details', '#show .bread')):
+                r = pg.locator(sel).bounding_box(); pg.touchscreen.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(450); a = pg.evaluate(AT); check(w + f'touching {what} opens its page, the run waits', a['about'] and q['name'].lower() in a['page'].lower() and a['n'] == q['n'] and a['acc'], (q, a))
+                pg.evaluate("() => { const c = document.querySelector('.sheet [data-act=close]'); if (c) c.click(); }"); pg.wait_for_timeout(350); a = pg.evaluate(AT); check(w + 'closing it goes back to the choice', not a['about'] and a['acc'] and pg.locator('#panel .btn').count() > 0, a)
+            # the Syndicate, on a device of its own: a card on top of Research stays the Ghost's secret
+            pg.evaluate("() => { const G = __BW.G; G.role = 'host'; G.hostSeat = G.mySeat = 'A'; G.joined = true; G.net = {internet: false, sound: false}; window.dispatchEvent(new Event('resize')); }"); pg.evaluate("() => { const g = __BW.G.gid, b = document.createElement('button'), h = document.createElement('button'); h.dataset.act = 'home'; document.body.append(h); h.click(); h.remove(); b.dataset.act = 'gopen'; b.dataset.g = g; document.body.append(b); b.click(); b.remove(); }"); pg.wait_for_timeout(900)
+            t = pg.evaluate("() => [__BW.G.mySeat, document.querySelectorAll('#show [data-act]').length, document.querySelector('#show').innerHTML.length, document.querySelector('#panel').innerText]"); secret = k == 'R' and s is not None
+            check(w + ('the Syndicate has nothing to touch, and no name' if secret else 'the Syndicate can read it too'), t[0] == 'A' and ((t[1] == 0 and q['name'] not in t[3]) if secret else t[1] >= 1), t); check(w + 'no errors', not pg.errs, pg.errs); pg.context.close()
 def advance(b):
     LAB = "() => { const e = [...document.querySelectorAll('#acts .ab')].find(x => /^Advance/.test(x.innerText.trim())); return e && {t: e.innerText.replace(/\\s+/g, ' ').trim(), say: e.getAttribute('aria-label'), cut: [e, ...e.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline'), n: __BW.E.legal(__BW.S).filter(a => a.t === 'adv').length}; }"
     for z in ('phone', 'mini', 'sideways'):
@@ -129,7 +149,7 @@ def hints(b):
             pg.evaluate("() => { const X = __BW; if (X.canAct() && !X.playing && (X.S.run || X.S.pend.length || !document.querySelector('[data-act=tips]'))) { const L = X.E.legal(X.S); if (X.S.run || X.S.pend.length) X.act(L[0]); } }")
         check(f'hints {name(s)}, {how}: one on every free move ({got} followed)', got >= 8 and not none and not pg.errs, (got, none, pg.errs)); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,full,advance,hints'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,full,read,advance,hints'); o = ap.parse_args()
     srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')

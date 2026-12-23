@@ -118,9 +118,9 @@ function smallCard(u,o={}){
   const c=cardOf(u);
   return `<button class="card k-${kk(c)} ${o.cls||''}" data-act="${o.act||'card'}" data-u="${u}" aria-label="${esc(c.n)}, ${kindName(c)}, ${costLine(c)}"><span class="art-bg a-${c.id}"></span><span class="cc">${costOf(c)}</span>${ic(kk(c),'ck')}<span class="cn"${longName(c)}>${esc(c.n)}</span></button>`;
 }
-function bigCard(u,sm){
+function bigCard(u,sm,tap){       // tap: a touch opens the card's page, with everything it says and what it's for
   const c=cardOf(u), corner=c.k==='fw'?ic('str')+c.str:c.k==='project'?ic('pts')+c.pts:c.brk?ic('str')+c.str:c.k==='asset'||c.k==='upg'?ic('trash')+c.trash:'';
-  return `<div class="big k-${kk(c)}"><div class="ba a-${c.id}"><span class="bcost">${c.k==='project'?ic('adv'):''}${costOf(c)}</span>${corner?`<span class="bstr">${corner}</span>`:''}</div>
+  return `<div class="big k-${kk(c)}"${tap?` data-act="cardref" data-u="${u}"`:''}><div class="ba a-${c.id}"><span class="bcost">${c.k==='project'?ic('adv'):''}${costOf(c)}</span>${corner?`<span class="bstr">${corner}</span>`:''}${tap?`<button class="bread" data-act="cardref" data-u="${u}" aria-label="Read ${esc(c.n)}">${ic('book')}Details</button>`:''}</div>
    <div class="bt"><span class="bk">${kindName(c)}${c.k==='prog'?` · ${c.mem} memory`:''}</span><h3>${esc(c.n)}</h3>${sm?'':(c.k==='fw'?`<ul>${c.subs.map(s=>`<li>${subIc(s)}${SUBTXT(s)}</li>`).join('')}</ul>`:'')+cardText(c).map(t=>`<p>${t}</p>`).join('')}</div><i class="glare"></i></div>`;
 }
 
