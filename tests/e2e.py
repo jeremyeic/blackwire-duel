@@ -38,6 +38,9 @@ INIT = """(() => { const R='http://127.0.0.1:%d'; window.__RELAY=R;
   window.__flashes=0; try{ if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify({fast:true,gfx:1,gw:false})); }catch(e){} const watch=()=>new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('ban')) window.__flashes++; }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.documentElement) watch(); else document.addEventListener('readystatechange', watch, {once:true});
 })();""" % RELAY_PORT
+# DEEP=1: "Explain everything" is on, and whatever it explains first is then done
+DEEP = os.environ.get('DEEP')
+if DEEP: INIT = INIT.replace("gw:false}", "gw:false,deep:true}") + "window.__deep=true; setInterval(()=>{ const s=window.__BW&&window.__BW.ui.sheet; if(s&&s.k==='why'){ const b=document.querySelector('.sheet .whyb .btn:last-child'); if(b) b.click(); } },40);"
 if LIVE: INIT = INIT.replace(" window.__RELAY=R;", "").replace("window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);", "")
 def _fake_ntfy(route, request):
     """LIVE: turn alerts (to the relay's /alert) are caught here instead of reaching ntfy.sh (an https page can't reach the local mock)."""

@@ -185,7 +185,8 @@ function jackWhy(R,ice,S1,you,hand){
 function encWhy(R,I,you,hand){
   const f=cardOf(I.u), done=V.set?R.cut:0, all=((1<<f.subs.length)-1)&~done, q=all?breakOptions(I.u,popc(all)):[], have=E.avail(V), b=you&&ui.brk&&ui.brk.fu===I.u?ui.brk:null, n=b?popc(b.m):0, d=fireSum(f.subs,done|(b?b.m:0)), sec=[];
   sec.push(['The firewall',`<b>${esc(f.n)}</b> is a ${FWT[f.t]} of strength ${E.strOf(V,I.u)}. Only a breaker for ${FWT[f.t]}s, or one for any firewall, can cut it, and it has to be at least as strong.`]);
-  sec.push(['Its lines, from the top',`<ul class="subl k-${f.t}">${f.subs.map((s,i)=>`<li>${subIc(s)}<span>${done&(1<<i)?`<s>${SUBTXT(s)}</s> Cut already.`:`<b>${dots(SUBTXT(s))}</b> ${lineWhy(s,you)}`}</span></li>`).join('')}</ul>`]);
+  let sum=0, hits=0; const adds=(s,i)=>{ if(!HURT[s[0]]||done&(1<<i)) return ''; sum+=s[1]||1; return ++hits>1?` If the damage above happens too, that’s ${sum} in all${sum>holdNow()?`, and ${you?'you hold':'the Ghost holds'} ${holdNow()}: ${you?'you’d lose the game':'the Syndicate would win'}`:''}.`:''; };
+  sec.push(['Its lines, from the top',`<ul class="subl k-${f.t}">${f.subs.map((s,i)=>`<li>${subIc(s)}<span>${done&(1<<i)?`<s>${SUBTXT(s)}</s> Cut already.`:`<b>${dots(SUBTXT(s))}</b> ${lineWhy(s,you)}${adds(s,i)}`}</span></li>`).join('')}</ul>`]);
   const rig=V.B.rig.filter(x=>cardOf(x.u).brk);
   sec.push([you?'Your breakers':'Their breakers',all&&rig.length?dlist(rig.map(x=>E.breakCost(V,x.u,I.u,0)==null?`<b>${esc(cardOf(x.u).n)}</b> doesn’t work on a ${FWT[f.t]}.`:sumNow(x.u,I.u,popc(all)).w)):all?`None in ${you?'your':'their'} rig yet.`:'Every line is cut, so nothing is needed.']);
   if(!you) return {s:`They pay to cut lines. Lines they don’t cut happen, from the top down.${q.length?` Cutting all of them costs ${cr(q[0].cost)}, and they have ${have}.`:all?` They have nothing that breaks a ${FWT[f.t]}.`:''}`,sec:[...sec,['What the Ghost has',hand]]};

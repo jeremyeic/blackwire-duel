@@ -15,7 +15,7 @@ const ok = new Set([...S.A.arch.filter(u => !fd.includes(u)), ...S.B.heap, ...S.
 const secret = [...new Set(hid.map(name))].filter(n => !ok.has(n) && !log.includes(n));
 const says = (t, n) => new RegExp('(^|[^\\p{L}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u').test(t);
 // sentences that name a card to anyone, whatever is where
-const rules = /If it’s an Urtica Cipher, that’s \d+ damage|Broken by [^.]*\.|It wakes if it’s armed and they can pay/g;
+const rules = /[Ii]t wakes up if it’s armed and they can afford it|if it’s armed and they can pay, it wakes up|If the Syndicate armed it and can pay, it wakes up|If it’s an Urtica Cipher, that’s \d+ damage|Broken by [^.]*\.|It wakes if it’s armed and they can pay/g;
 function scan(where) {
   for (const root of roots) for (const e of root.querySelectorAll('*')) if (!e.closest('.gone')) for (const a of e.attributes) {      // (.gone: a card on its way out of this player's hand)
     if (/^data-(u|gate|root|rig|srt)$/.test(a.name) && ids.has(a.value) && (who === 'T' || !/^Face-down/.test(e.getAttribute('aria-label') || ''))) bad('hidden card number ' + a.name + '=' + a.value + ' (' + name(+a.value) + ')', where);
@@ -29,7 +29,7 @@ function scan(where) {
 }
 scan('the board' + (pd ? ' (' + pd.k + ')' : R ? ' (run)' : ''));
 if (X.ui.sheet || X.ui.place || !deep) return out;
-const opens = [...document.querySelectorAll('#g [data-act=card], #g [data-act=srv], #g [data-act=stripinfo], #g [data-act=statinfo], #g [data-act=log], #g [data-act=menu], #pins [data-act=card], #pins [data-act=srv]')].map(e => Object.assign({}, e.dataset));
+const opens = [...document.querySelectorAll('#g [data-act=card], #g [data-act=srv], #g [data-act=stripinfo], #g [data-act=statinfo], #g [data-act=log], #g [data-act=menu], #g [data-act=deepmore], #g [data-act=deepall], #pins [data-act=card], #pins [data-act=srv]')].map(e => Object.assign({}, e.dataset));
 for (const d of opens) {
   const e = [...document.querySelectorAll('#g [data-act], #pins [data-act]')].find(x => Object.keys(d).every(k => x.dataset[k] === d[k])); if (!e) continue;
   e.click(); if (!X.ui.sheet) continue; const where = d.act + ' ' + (d.u || d.at || d.k || d.w || ''); scan(where);

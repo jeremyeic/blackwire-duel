@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261223-1341-9282d6aa">
+<meta name="build" content="20261223-1346-e0192897">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -8863,7 +8863,8 @@ function guideParts(set){
      +`<h3>An asset${g?' or an upgrade':''}</h3>${figure(g?'nico':'bond',[`Credits to activate it: <b>${C[g?'nico':'bond'].rez}</b>. Installing it is free.`,`Credits the Ghost pays to trash it: <b>${C[g?'nico':'bond'].trash}</b>`,'What kind of card it is'])}`
      +`<h3>A firewall</h3>${figure(g?'karuna':'cipher',[`Credits to activate it: <b>${C[g?'karuna':'cipher'].rez}</b>`,`Its strength: <b>${C[g?'karuna':'cipher'].str}</b>. A breaker has to match it.`,'Its kind: Wall, Lock or Hunter. That decides which breaker works.'])}`+para('Below that are its <b>lines</b>: what it does to the Ghost, from top to bottom.')
      +`<h3>A breaker</h3>${figure(g?'cleaver':'sledge',[`Credits to install it: <b>${C[g?'cleaver':'sledge'].cost}</b>`,`Its strength to begin with: <b>${C[g?'cleaver':'sledge'].str}</b>. You can pay to raise it.`,'What kind of card it is, and how much memory it takes'])}`
-     +para('Operations, events, gear and contacts only have a cost. Tap any card, here or in a game, to read what it does.')],
+     +para('Operations, events, gear and contacts only have a cost. Tap any card, here or in a game, to read what it does. In a game, tap the big card once more for everything about it.')
+     +para('Still learning? Switch on <b>Explain everything</b> in the settings. Then the game tells you what an action does before you take it, and what’s going on at every step of a run.')],
    ['Who sees what',para('Half of this game is knowing what the other side doesn’t know.')+`<h3>The Ghost, looking at the Syndicate</h3>${openList('A',g).replace(/\byou’ve\b/g,'they’ve').replace(/\byou\b/g,'they')}<h3>The Syndicate, looking at the Ghost</h3>${openList('B',g).replace(/\byou’ve\b/g,'they’ve').replace(/\byou\b/g,'they')}`
      +ulist(['An open eye means both of you can see it. A crossed-out eye means only one of you can. On the board it marks your own cards that lie face-down for the Ghost.','Tap any card in a game: under it you read what the other side sees of it. <b>See their view</b> shows you the whole board the way they see it.',
        'Nobody knows the order of the cards in a deck.',e&&'You both know which deck the other side picked, so you know which cards they could have.',g?'The Ghost can remember a card they’ve looked at and left. What happened, in the menu, keeps a list.':'A card the Ghost opened and left goes face-down again, but both of you know what it was. What happened, in the menu, keeps a list.'])],
@@ -9191,7 +9192,8 @@ function jackWhy(R,ice,S1,you,hand){
 function encWhy(R,I,you,hand){
   const f=cardOf(I.u), done=V.set?R.cut:0, all=((1<<f.subs.length)-1)&~done, q=all?breakOptions(I.u,popc(all)):[], have=E.avail(V), b=you&&ui.brk&&ui.brk.fu===I.u?ui.brk:null, n=b?popc(b.m):0, d=fireSum(f.subs,done|(b?b.m:0)), sec=[];
   sec.push(['The firewall',`<b>${esc(f.n)}</b> is a ${FWT[f.t]} of strength ${E.strOf(V,I.u)}. Only a breaker for ${FWT[f.t]}s, or one for any firewall, can cut it, and it has to be at least as strong.`]);
-  sec.push(['Its lines, from the top',`<ul class="subl k-${f.t}">${f.subs.map((s,i)=>`<li>${subIc(s)}<span>${done&(1<<i)?`<s>${SUBTXT(s)}</s> Cut already.`:`<b>${dots(SUBTXT(s))}</b> ${lineWhy(s,you)}`}</span></li>`).join('')}</ul>`]);
+  let sum=0, hits=0; const adds=(s,i)=>{ if(!HURT[s[0]]||done&(1<<i)) return ''; sum+=s[1]||1; return ++hits>1?` If the damage above happens too, that’s ${sum} in all${sum>holdNow()?`, and ${you?'you hold':'the Ghost holds'} ${holdNow()}: ${you?'you’d lose the game':'the Syndicate would win'}`:''}.`:''; };
+  sec.push(['Its lines, from the top',`<ul class="subl k-${f.t}">${f.subs.map((s,i)=>`<li>${subIc(s)}<span>${done&(1<<i)?`<s>${SUBTXT(s)}</s> Cut already.`:`<b>${dots(SUBTXT(s))}</b> ${lineWhy(s,you)}${adds(s,i)}`}</span></li>`).join('')}</ul>`]);
   const rig=V.B.rig.filter(x=>cardOf(x.u).brk);
   sec.push([you?'Your breakers':'Their breakers',all&&rig.length?dlist(rig.map(x=>E.breakCost(V,x.u,I.u,0)==null?`<b>${esc(cardOf(x.u).n)}</b> doesn’t work on a ${FWT[f.t]}.`:sumNow(x.u,I.u,popc(all)).w)):all?`None in ${you?'your':'their'} rig yet.`:'Every line is cut, so nothing is needed.']);
   if(!you) return {s:`They pay to cut lines. Lines they don’t cut happen, from the top down.${q.length?` Cutting all of them costs ${cr(q[0].cost)}, and they have ${have}.`:all?` They have nothing that breaks a ${FWT[f.t]}.`:''}`,sec:[...sec,['What the Ghost has',hand]]};

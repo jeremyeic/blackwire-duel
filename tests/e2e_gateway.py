@@ -12,7 +12,7 @@ used = {}                                                    # kinds of moves ma
 
 def prefs(ph, **kw):
     if kw.get('exp') == 'e1': kw.update(el=True, exp='b')
-    ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc'}, p)))", kw); ph.page.goto(URL)
+    ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc',deep:!!window.__deep}, p)))", kw); ph.page.goto(URL)
 def setof(exp): return 'e1' if exp == 'e1' else 's' + exp
 def leaks(ph, who, deep=False): return ph.ev('([who, deep]) => { %s }' % HID, [who, deep])
 
