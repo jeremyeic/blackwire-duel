@@ -11,7 +11,7 @@ import argparse, os, sys, json, threading, time
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import rules as R
-HERE = os.path.dirname(os.path.abspath(__file__)); read = lambda f: open(os.path.join(HERE, f), encoding='utf-8').read()
+HERE = os.path.dirname(os.path.abspath(__file__)); source = lambda f: open(os.path.join(HERE, f), encoding='utf-8').read()
 check, page, name = R.check, R.page, R.name
 # play a pass-the-phone game until one site holds a project and has n firewalls
 PLAY = """async ([n,who]) => { const X=__BW,E=X.E; const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -60,7 +60,7 @@ def hidden(b):
             if not pg.locator('.sheet [data-act=theirs]').count(): back.append('no button in the menu'); shut(pg); continue
             pg.evaluate("() => document.querySelector('.sheet [data-act=theirs]').click()"); pg.wait_for_timeout(500); seats[was['who']] += 1
             pg.evaluate("() => { const c = document.querySelector('#stage .cap, .cap'); if (c) c.dataset.own = 1; }")
-            for l in pg.evaluate('([who, deep]) => {' + read(file) + '}', ['T', i % 3 == 0]):
+            for l in pg.evaluate('([who, deep]) => {' + source(file) + '}', ['T', i % 3 == 0]):
                 if 'says "' in l and 'nothing says which are armed' in l: continue      # the strip that explains this view
                 if l not in leaks: leaks.append(l)
             pg.evaluate("() => { __BW.ui.sheet = null; document.querySelector('[data-act=myview]').click(); }"); pg.wait_for_timeout(450)
@@ -107,9 +107,10 @@ def full(b):
                 shut(pg)
         check(w + f'touching an upgrade opens it, also with a name beneath ({tried} touches)', not wrong and not pg.errs, (wrong[:4], pg.errs)); pg.context.close()
 # the Ghost gets into one of the three central servers and looks at a card there
-INTO = """k=>{ const X=__BW,E=X.E, bare=S=>k==='X'&&!S.A.arch.length;      // an empty Archive: the Syndicate draws until it has to throw cards away
- for(let i=0;i<120;i++){ X.flush(); const g=document.querySelector('[data-act=gateok]'); if(g) g.click(); const S=X.S,L=E.legal(S),p=S.pend[0]; if(S.run&&S.run.k===k&&p&&p.k==='acc') return true; if(!L.length) return false;
-  X.act(S.run||p?L.find(a=>['cont','go','pass','sub','fire','leave'].includes(a.t))||L[0]:S.cur==='B'?!bare(S)&&L.find(a=>a.t==='run'&&a.k===k&&!a.u)||L.find(a=>a.t==='credit')||L[0]:bare(S)&&L.find(a=>a.t==='draw')||L.find(a=>a.t==='end')||L.find(a=>a.t==='credit')||L[0]); } return false; }"""
+# With System Gateway cards a run on the Archive only stops at projects, so there the Syndicate draws until it has to throw cards away, a project first.
+INTO = """k=>{ const X=__BW,E=X.E, proj=u=>E.cardOf(u).k==='project', bare=S=>k==='X'&&!S.A.arch.some(proj);
+ for(let i=0;i<120;i++){ X.flush(); const g=document.querySelector('[data-act=gateok]'); if(g) g.click(); const S=X.S,L=E.legal(S),p=S.pend[0]; if(S.run&&S.run.k===k&&p&&p.k==='acc') return true; if(!L.length) return false; const out=L.find(a=>a.t==='disc'&&proj(a.u));
+  X.act(out||(S.run||p?L.find(a=>['cont','go','pass','sub','fire','leave'].includes(a.t))||L[0]:S.cur==='B'?!bare(S)&&L.find(a=>a.t==='run'&&a.k===k&&!a.u)||L.find(a=>a.t==='credit')||L[0]:bare(S)&&L.find(a=>a.t==='draw')||L.find(a=>a.t==='end')||L.find(a=>a.t==='credit')||L[0])); } return false; }"""
 AT = "() => { const S = __BW.S, R = S.run, p = S.pend[0]; return {n: __BW.G.moves.length, acc: !!p && p.k === 'acc', name: R && R.acc ? __BW.E.cardOf(R.acc[R.ai]).n : '', page: (document.querySelector('.about h2') || {}).innerText || '', about: !!document.querySelector('.about'), tap: document.querySelectorAll('#show [data-act]').length}; }"
 def read(b):
     for z, s in (('phone', 'e1'), ('mini', 'bmc'), ('sideways', 'bmc'), ('phone', None), ('mini', None)):
