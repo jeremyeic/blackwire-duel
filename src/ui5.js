@@ -310,16 +310,16 @@ function joinCode(code,near){
   if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
 }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet?ui.sheet.k!=='card'?ui.sheet:ui.sheet.back:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet?ui.sheet.k!=='card'?ui.sheet:ui.sheet.back:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.ref?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
-  do:d=>{ closeSheet(true); act({t:d.a}); },
-  endturn:()=>{ if(ui.sure===V.v){ act({t:'end'}); return; } ui.sure=V.v; snd('tap'); put('acts',actsHTML()); const v=V.v; setTimeout(()=>{ if(ui.sure===v){ ui.sure=-1; if(V&&!ui.home) put('acts',actsHTML()); } },3200); },
+  do:d=>{ if(deepOn()&&!d.sure&&main()&&WHYT[d.a]){ DODEEP.why(d); return; } closeSheet(true); act({t:d.a}); },
+  endturn:()=>{ if(deepOn()&&main()){ DODEEP.why({a:'end'}); return; } if(ui.sure===V.v){ act({t:'end'}); return; } ui.sure=V.v; snd('tap'); put('acts',actsHTML()); const v=V.v; setTimeout(()=>{ if(ui.sure===v){ ui.sure=-1; if(V&&!ui.home) put('acts',actsHTML()); } },3200); },
   playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.list) openOne(i); else if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
-  runpick:()=>{ if(ui.place) unplace(); else if(live()) openPlace(runPlace(null)); },
-  advpick:()=>{ if(ui.place){ unplace(); return; } const all=leg().filter(a=>a.t==='adv'); if(all.length>1&&all.some(a=>a.p!=null)){ openOne({title:'Advance which card?',list:all.map(a=>{ const o=a.p==null?E.site(S,a.s).root:E.iceOf(S,a.s)[+a.p]; return {a,u:o.u,s:`${E.srvName(S,a.s)}, ${o.prog} now`}; })}); return; } if(all.length===1){ act(all[0]); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
+  runpick:d=>{ if(ui.place) unplace(); else if(deepOn()&&!d.sure&&main()) DODEEP.why({a:'run'}); else if(live()) openPlace(runPlace(null)); },
+  advpick:d=>{ if(ui.place){ unplace(); return; } if(deepOn()&&!d.sure&&main()){ DODEEP.why({a:'adv'}); return; } if(d.sure) ui.sheet=null; const all=leg().filter(a=>a.t==='adv'); if(all.length>1&&all.some(a=>a.p!=null)){ openOne({title:'Advance which card?',list:all.map(a=>{ const o=a.p==null?E.site(S,a.s).root:E.iceOf(S,a.s)[+a.p]; return {a,u:o.u,s:`${E.srvName(S,a.s)}, ${o.prog} now`}; })}); return; } if(all.length===1){ act(all[0]); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
   unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'), plot:()=>toast('New site','An empty plot. Drag a card or a firewall here to open another site.',3200),
-  doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
+  doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ if(deepOn()&&!d.sure&&main()){ openSheet({k:'why',a:'run',s:d.k,live:1,back:ui.sheet}); return; } ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
   doadv:d=>{ ui.sheet=null; act(d.p!=null&&d.p!=='r'?{t:'adv',s:d.k,p:d.p}:{t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
   bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(ui.cutBy&&ui.cutBy.v===V.v){ const u=ui.cutBy.u; ui.cutBy=null; act(u==null?{t:'cut',i:+d.i}:{t:'cut',i:+d.i,u}); return; } if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
@@ -389,7 +389,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{ if(ev.target.id==='sproto') SND.setOpt('proto',ev.target.value); if(ev.target.id==='svol') SND.setOpt('vol',+ev.target.value); });
 document.addEventListener('input',ev=>{ if(ev.target.id==='myname') saveName(); if(ev.target.id==='jcode') ui.jcode=ev.target.value; });
-Object.assign(DO,DOG);
+Object.assign(DO,DOG,DODEEP);
 function rematch(swap,set){
   if(!G || isTable()) return;
   if(isNet() && ui.invite && !games[ui.invite.gid]){ DO.invjoin(); return; }     // the other player has just started one: join it
@@ -424,7 +424,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
+window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, deep:{stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }

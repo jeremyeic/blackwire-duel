@@ -210,7 +210,7 @@ function costsWith(id){       // for a firewall: every breaker that can cut it, 
   return `<h3>What it costs to cut every line</h3><div class="tb">${L.map(r=>`<span>{${r.x}}${r.t}</span><span>${cr(r.n)}</span>`).join('')}</div>${many?`<p class="dimt">${andList(['unity','echelon'].filter(x=>x===id||L.some(r=>r.x===x)).map(x=>C[x].n))} with no other breaker installed. More breakers make it cheaper.</p>`:''}${c.k==='fw'&&all&&inSet(all,'B').includes('chroma')?'<p class="dimt">With {chroma} on it, any breaker can cut it.</p>':''}`;
 }
 function aboutCard(s){
-  const w=s.who&&SG.WHO[s.who], id=w?s.who:E.UID[s.u], c=w||C[id], [how,use,other]=(w?WHONOTES:NOTES)[id], back=s.back&&s.back.k==='rules'?'Back to the rules':'Close', off=c.g&&rulesSet()&&!inSet(rulesSet(),c.s).includes(id);
+  const w=s.who&&SG.WHO[s.who], id=w?s.who:E.UID[s.u], c=w||C[id], [how,use,other]=(w?WHONOTES:NOTES)[id], back=!s.back?'Close':s.back.k==='rules'?'Back to the rules':s.back.k==='card'?'Back to the card':'Back', off=c.g&&rulesSet()&&!inSet(rulesSet(),c.s).includes(id);
   const said=w?`<p>${esc(c.d)}</p>`:(c.k==='fw'?`<ul class="subl k-${c.t}">${c.subs.map(x=>`<li>${subIc(x)}<span>${SUBTXT(x)}</span></li>`).join('')}</ul>`:'')+(c.brk?`<p>${cardText(c)[0]}</p>`:'')+(c.d?`<p>${esc(c.d)}</p>`:'')+(c.uniq&&!c.console?'<p>One of a kind: a second one replaces the first.</p>':'');
   const h=(t,x)=>x?`<h3>${t}</h3><p>${x}</p>`:'';
   return `<div class="scrim" data-act="scrim"><div class="sheet about ${w?'':'k-'+kk(c)}" role="dialog" aria-modal="true" aria-label="${esc(c.n)}">${X}

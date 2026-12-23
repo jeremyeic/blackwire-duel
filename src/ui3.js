@@ -5,7 +5,7 @@ function setCap(t,skip){ ui.cap=t; ui.skip=!!skip; put('say',sayHTML()); }
 function draw(st){ V=st; render(); }
 async function pump(){
   playing=true; const t=tok;
-  while(Q.length && t===tok){ const q=Q.shift(); while(document.hidden && !q.local && !G.ai){ await sleep(250); if(t!==tok) return; } try{ await show(q,t); }catch(e){ if(e!==FL) console.error(e); } if(t!==tok) return; V=q.to; }
+  while(Q.length && t===tok){ const q=Q.shift(); while(document.hidden && !q.local && !G.ai){ await sleep(250); if(t!==tok) return; } try{ await show(q,t); }catch(e){ if(e!==FL) console.error(e); } if(t!==tok) return; V=q.to; if(q.from) runNote(q.from,q.to); }
   if(t!==tok) return; playing=false; settle();
 }
 function flush(){ if(!playing && V===S) return; tok++; Q.length=0; playing=false; WORLD.snap(); settle(); }
@@ -147,7 +147,7 @@ const TIPS = {
 function tip(k){ const T=V&&V.set&&TIPG[k]||TIPS[k]; if(!prefs.coach || isTable() || prefs.seen[k] || !T || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(T[0],T[1],7000); }
 let toastTimer=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p,ms:ms||4200}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
-function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) toastTimer=setTimeout(()=>{ ui.toastQ.shift(); nextToast(); },ui.toastQ[0].ms); }
+function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) { const t=ui.toastQ[0]; toastTimer=setTimeout(()=>{ if(ui.toastQ[0]===t) ui.toastQ.shift(); nextToast(); },t.ms); } }
 
 // ---------- between turns on a shared phone: what the last turn changed ----------
 function computeRecap(B,N){
@@ -169,10 +169,12 @@ function setState(N,local,from){
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
   if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
-  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
+  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } dropLive();
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
+// Sheets about the board as it was go when a move comes in. The page about a card stays: it's true whatever happens.
+function dropLive(){ const old=s=>{ while(s&&s.live) s=s.back&&!s.back.live?s.back:null; return s||null; }; if(!ui.sheet) return; if(ui.sheet.live) ui.sheet=null; else for(let s=ui.sheet;s&&s.back;s=s.back) s.back=old(s.back); }
+function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } dropLive(); if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
   const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);

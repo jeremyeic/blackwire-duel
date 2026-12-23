@@ -28,13 +28,14 @@ const placeIn = () => { const o=$('#lsheet .sheet'); return o?{top:o.scrollTop,o
 const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer','cards','again'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
+  if(ui.sheet) ui.toastQ=ui.toastQ.filter(t=>!t.note);          // the note after a run makes way for what's being read
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
     else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
-    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet; if(s && !s.ref && !OVERGATE.includes(s.k)) ui.sheet=null; }
+    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet, k=s&&(s.ref?s.back&&s.back.k:s.k); if(s && !OVERGATE.includes(k)) ui.sheet=null; }      // a card's page only if it was opened from the rules, not from somebody's hand
   }
   put('lbase',base);
-  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??'')+(s.who??''):'';
+  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.ref?'p':'')+(s.u??'')+(s.at??'')+(s.k2??'')+(s.who??''):'';
   if(last.lsheet!==h){ const keep=key===layK?placeIn():s&&s.pos;
     put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',!!keep||key===layK);
     if(n){ if(keep) n.querySelectorAll('details').forEach((d,i)=>{ if(keep.op[i]!=null) d.open=keep.op[i]; }); n.scrollTop=keep?keep.top:0; } }
@@ -67,7 +68,7 @@ function overHTML(){
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
   if(s.k==='card') return s.ref?aboutCard(s):inspHTML(s.u,s.at);
-  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
+  const f={why:()=>whySheet(s),deepall:deepAll,deep:deepSheet,srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
@@ -78,7 +79,7 @@ function lastMoveLabel(){
   const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
-const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
+const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${deepOn()?linkNames(said(l)):said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
 // ----- one card, up close
@@ -111,7 +112,7 @@ function inspHTML(u,at){
       else more+=`<p class="dimt">${nm('A')} can look at it${loc.z==='ice'?', arm it or wake it up':' or advance it'} on their own device.</p>`; }
     if(inPlay) b+=runBtn(loc.k);
   } else {
-    big=bigCard(u); const mine=main(), A=V.cur==='A', L=leg();
+    big=bigCard(u,false,true); const mine=main(), A=V.cur==='A', L=leg();
     where={hand:'',rig:'In the Ghost’s rig',heap:'In the Ghost’s discard pile',arch:'In the Archive',scoredA:'Scored by the Syndicate',scoredB:'Stolen by the Ghost',ice:`On ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`,root:`In ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`}[loc.z]||'';
     if(loc.z==='hand' && live() && E.actor(V)===loc.w){ const d=dropInfo(u);
       if(d.mode==='all') b=btn('playcard',`data-u="${u}"`,d.verb,d.cost,true,loc.w==='A'?'syn':'gh');
@@ -130,6 +131,7 @@ function inspHTML(u,at){
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
+  if(deepOn()&&!hidden&&live()){ const y=loc.z==='hand'&&b?cardWhy(c):boardWhy(b); if(y) more+=`<div class="box deepb">${y}</div>`; }
   const row=inPlay?laneRow(loc.k,u):'';
   return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,loc.z,o)?`<div class="where">${where}${eyesOn(u,loc.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
@@ -175,7 +177,7 @@ function menuHTML(){
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;
 function settingsHTML(){
   const q=prefs.gfx;
-  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}
+  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}${isTable()?'':tog('deep','Explain everything','What each action does before you take it, and every step of a run')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
    ${isTable()?'':alertsHTML(ui.home)}
@@ -187,7 +189,7 @@ const soundHTML = () => `<h2>Play by sound</h2><p>Two phones next to each other,
 const lessonsHTML = () => `<h2>Lessons</h2><p class="dimt">About two minutes each.</p><div class="stack"><button class="btn gh" data-act="lesson" data-n="1">Break in<small>your first run as the Ghost</small></button><button class="btn syn" data-act="lesson" data-n="2">Guard a project<small>your first score as the Syndicate</small></button></div>`;
 function primerHTML(){ const s=ui.sheet.s;
   return `<h2>You’re the ${SIDE[s]}</h2>${s==='A'?`<ul class="lines"><li>Put <b>projects</b> face-down in sites.</li><li>Guard them with <b>firewalls</b>. Keep credits to wake them up.</li><li><b>Advance</b> a project until it scores. ${winPts()} points wins.</li></ul>`:`<ul class="lines"><li>Install <b>breakers</b> and save credits.</li><li><b>Run</b> on a server, cut through its firewalls, and look inside.</li><li>Any <b>project</b> you find is yours. ${winPts()} points wins.</li></ul>`}
-  <div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
+  ${tog('deep','Explain everything','What each action does, and every step of a run. You can switch it off in Settings.')}<div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
 function maybePrimer(s){ if(prefs.coach && !prefs.seen.primer && !prefs.seen['les'+(s==='A'?2:1)]){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',s}); } }
 
 // ----- connection
@@ -286,7 +288,7 @@ function startDrag(d,x,y){
   d.on=noClick=true; d.info=dropInfo(d.u); const el=handEls.get(d.u); if(!el){ DR=null; return; } d.el=el; snd('lift'); hap('light');
   const n=el.cloneNode(true); n.className='card dragc k-'+kk(cardOf(d.u)); n.removeAttribute('data-act'); n.style.cssText=''; document.body.appendChild(n); d.n=n; d.lx=x; el.classList.add('gone'); el.dataset.to='x'; ui.focus=null; layoutHand();
   if(d.info.mode==='lanes') openPlace(d.info.place);
-  else { const o=document.createElement('div'); o.className='dropall '+(d.info.mode==='bad'?'bad':''); o.innerHTML=`<span>${d.info.mode==='bad'?`${d.info.verb}. ${d.info.why}`:`${d.info.say}${d.info.cost?`<br><small style="font:500 16px Barlow">${d.info.cost}</small>`:''}`}</span>`; $('#stage').appendChild(o); d.o=o; document.body.classList.add('dropping'); }
+  else { const o=document.createElement('div'); o.className='dropall '+(d.info.mode==='bad'?'bad':''); o.innerHTML=`<span>${d.info.mode==='bad'?`${d.info.verb}. ${d.info.why}`:`${d.info.say}${d.info.cost?`<br><small style="font:500 16px Barlow">${d.info.cost}</small>`:''}${deepOn()?`<br><small class="dw">${cardWhy(cardOf(d.u))}</small>`:''}`}</span>`; $('#stage').appendChild(o); d.o=o; document.body.classList.add('dropping'); }
 }
 function overStage(x,y){ const r=$('#stage').getBoundingClientRect(); return y<r.bottom+(DR&&DR.k==='card'?-14:6)&&y>r.top-20&&x>r.left&&x<r.right; }
 function moveDrag(x,y){
@@ -300,7 +302,7 @@ function endDrag(e,cancel){
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;
-  if(!cancel){ if(d.k==='run'){ if(key) a={t:'run',k:P2.t[key].k}; } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
+  if(!cancel){ if(d.k==='run'){ if(key){ const k=P2.t[key].k; if(deepOn()) setTimeout(()=>DO.dorun({k}),0); else a={t:'run',k}; } } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
   if(!cancel&&d.ok&&d.info&&d.info.list) setTimeout(()=>openOne(d.info),RM?0:220);                          // which card it goes on, or which way to use it
   if(d.svg) d.svg.remove(); if(d.o) d.o.remove(); document.body.classList.remove('dropping'); const done=a&&act(a);
   if(!done) unplace();

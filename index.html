@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261223-1258-c193798d">
+<meta name="build" content="20261223-1341-9282d6aa">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -438,6 +438,14 @@ button.whoc:active{transform:scale(.985)}
 .nw{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;font-size:15px}.nw span:nth-child(even){color:var(--dim)}
 
 /* ---------- wide and short screens ---------- */
+/* "Explain everything": the text in the panel is one button, with the whole story behind it */
+.deep{display:block;width:100%;margin:0 0 9px;padding:8px 11px 9px;border-radius:9px;background:color-mix(in srgb,var(--lamp) 9%,rgba(20,19,22,.9));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lamp) 30%,transparent);text-align:left;font-size:15px;line-height:1.36;color:var(--text)}
+.deep em{font:600 15px/1 var(--cond);font-style:normal;color:var(--lamp);white-space:nowrap;margin-left:7px}.deep em::after{content:" \203a"}.deep .bad{color:#ff9d8f;font-weight:600}.deep:disabled{opacity:1}
+.tips2{display:flex;gap:6px}.tips2 .tip:last-child{padding:5px 11px;flex:none}.cap small{display:block;font-size:14px;color:var(--dim);margin-top:2px}
+.dls{display:grid;gap:7px;margin:10px 0 4px}.dl{display:flex;align-items:center;gap:11px;min-height:54px;padding:8px 12px;border-radius:10px;background:rgba(242,236,226,.07);text-align:left;font-size:15px;line-height:1.3;color:var(--dim)}.dl b{display:block;font:600 18px/1.15 var(--cond);color:var(--text)}.dl .ic{width:22px;height:22px;flex:none;color:var(--me)}
+.sheet h2 .ic{width:.95em;height:.95em;vertical-align:-.1em;color:var(--me)}.deepb .lines{margin:0}.dropall .dw{display:block;max-width:320px;margin:6px auto 0;font:400 15px/1.32 Barlow,sans-serif;opacity:.86}
+.sheet .subl s{opacity:.6}
+.whyb{position:sticky;bottom:calc(-18px - var(--sb));z-index:1;margin:8px -16px 0;padding:10px 16px 12px;background:linear-gradient(transparent,#161417 12px)}
 @media (min-width:760px) and (min-height:600px){
  #dock{align-self:center;width:min(760px,100%)}#dock>*:first-child,#dock .rig:first-child .rig{border-radius:14px 14px 0 0}
  #top,#rival .who,.rig{padding-left:14px;padding-right:14px}
@@ -475,6 +483,8 @@ button.whoc:active{transform:scale(.985)}
 }
 @media (max-width:400px),(max-height:520px) and (orientation:landscape){.ab{padding:0 2px;gap:4px}#acts:has([data-act=askpurge]) .ab:not([data-act=askpurge]):not([data-act=undo]) .ic,.ab:has(small) .ic{display:none}.ab small{font-size:12px;letter-spacing:-.02em}}
 @media (max-height:600px) and (orientation:portrait){#panel{max-height:calc(100vh - 200px)}.optc{width:74px}.say2:not(:has(b)){display:none}#panel:has(.optc.on) .pp:not(.say2){display:none}.mini{margin-top:2px}}
+@media (max-height:600px) and (orientation:portrait){.deepon #panel .pp:not(.say2){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-bottom:6px}.deepon #panel .deep{padding:6px 9px 7px;font-size:14px;line-height:1.3;margin-bottom:7px}.deepon #panel{min-height:calc(230px + var(--sb))}}
+@media (max-height:520px) and (orientation:landscape){.deepon #panel .deep{padding:5px 9px 6px;font-size:14px;line-height:1.27;margin-bottom:6px}.deepon #panel .pp{font-size:14px;line-height:1.25;margin-bottom:5px}.deepon #panel .path{flex-wrap:nowrap}.deepon #panel .bs .btn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.deepon #panel .pt{font-size:20px}.deepon #panel .brks{margin-bottom:6px}.deepon #panel .brk{min-height:44px;padding-top:2px;padding-bottom:2px}.deepon #panel:has(.brks) .deep{display:flex;align-items:baseline}.deepon #panel:has(.brks) .deep span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:350px){.ab{font-size:15px;gap:3px}.ab:not(.end) .ic{width:.9em;height:.9em}#acts{gap:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.spl,.ban{animation:none!important}.edge{display:none}}
 /* no 3D on this device: the title is plain text instead of neon */
@@ -7361,7 +7371,7 @@ const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('blackwire.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
             set(k,v){ try{ localStorage.setItem('blackwire.'+k, JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({coach:true, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1, gw:true, exp:'b'}, (p=>p.gw&&p.exp==null?Object.assign({},p,{exp:''}):p)(LS.get('prefs',{})||{}));      // gw, exp: the cards of the next game. System Gateway with its boosters, unless you chose otherwise
+const prefs = Object.assign({coach:true, deep:false, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1, gw:true, exp:'b'}, (p=>p.gw&&p.exp==null?Object.assign({},p,{exp:''}):p)(LS.get('prefs',{})||{}));      // gw, exp: the cards of the next game. System Gateway with its boosters, unless you chose otherwise
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
 function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }
@@ -7562,9 +7572,9 @@ function render(){
   const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home); B.toggle('table',!!V&&!ui.home&&isTable());
   if(!V || ui.home){ $('#home').innerHTML=homeHTML(); for(const k in last) delete last[k]; $('#pins').innerHTML=''; $('#fx').querySelectorAll('.ring').forEach(n=>n.remove()); renderLayer(); return; }
   const vs=viewSeat(), os=opp(vs), run=inRun(), ask=!run&&asking()&&!ui.peek;
-  B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('asking',ask); B.toggle('opening',!!V.set&&!V.turn); B.toggle('placing',!!ui.place);
+  B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('asking',ask); B.toggle('opening',!!V.set&&!V.turn); B.toggle('placing',!!ui.place); B.toggle('deepon',deepOn());
   put('top',topHTML()); put('rival',whoHTML(os,false)); put('rigA',os==='B'?rigHTML():''); put('rigB',vs==='B'?rigHTML():'');
-  put('me',whoHTML(vs,true)); put('acts',actsHTML()); put('panel',run||ask?panelHTML():''); put('show',run?showHTML():'');
+  put('me',whoHTML(vs,true)); put('acts',actsHTML()); put('panel',run||ask?withDeep(panelHTML()):''); put('show',run?showHTML():'');
   put('say',sayHTML()); syncHand(); drawPins(); relayout(); renderLayer();
 }
 function relayout(){
@@ -7607,7 +7617,7 @@ function actsHTML(){
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
   if(!live()){ const who=a==null?'':nm(a); return `${V===S&&isNet()?undoBtn():''}<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
   if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">${isTable()?`${nm(a)} discards ${V[a].hand.length-E.handMax(V,a)} on their own device`:`Discard ${E.plural(V[a].hand.length-E.handMax(V,a),'card')}`}</div>`;
-  const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+  const why=deepOn()&&m, b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls} ${dis&&why?'no':''}" data-act="${act}" ${x} ${dis&&!why?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
   else { h+=b('advpick',`aria-label="Advance${advTo(L)?', '+advTo(L):''}"`,'adv','Advance',advTo(L),!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
@@ -7649,9 +7659,10 @@ function sayHTML(){
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
-  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.</span></div>`;
+  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.${deepOn()?` <small>That’s the most you can keep at the end of a turn. ${pd.who==='A'?(V.set?'What you throw away goes to the Archive, face-down. A project there can be stolen by a run on it.':'What you throw away goes to the Archive, where a run can find it.'):'What you throw away goes to your used cards.'}</small>`:''}</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
-  const s=hint(); return s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
+  const s=hint(), d=deepOn()&&main(), t=s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
+  return !d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
 }
 // the coach's suggestions, worked out once per position and off the drawing path
 let hintFor=null, hints=[], hintT=0;
@@ -7690,7 +7701,7 @@ function encounterHTML(R,me){
   if(by) h+=`<p class="pp"><b>Tap the line you want to cut.</b></p>`;
   else if(!all) h+=`<p class="pp">Every line is cut. ${next}</p>`;
   else if(!opts.length) h+=`<p class="pp">Nothing in ${T?'the':'your'} rig breaks a ${FWT[f.t]}. ${next}</p>`;
-  else { h+=`<p class="pp">Tap a line on the firewall to cut it or leave it. ${next}</p>`;
+  else { h+=`<p class="pp">${deepOn()?'':'Tap a line on the firewall to cut it or leave it. '}${next}</p>`;
     if(opts.length>1) h+=`<div class="brks">${opts.map(o=>{ const c=cardOf(o.bu); return `<button class="brk ${b.u===o.bu?'on':''}" data-act="bpick" data-u="${o.bu}"><span class="th a-${c.id}"></span><span>${esc(c.n)}<small>${cr(o.cost)} for ${done?'the rest':'all'}${c.id==='mayfly'?', then it’s gone':''}</small></span></button>`; }).join('')}</div>`; }
   if(V.set) h+=gExtras(I,f);
   return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=have?'':'disabled'}>${n===popc(all)?'Cut through':n?`Cut ${n} of ${popc(all)}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>have?`${cr(cost)}, ${T?nm('B')+' has':'you have'} ${have}`:`${cost} of ${T?'':'your '}${cr(have)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${!all?'gh':opts.length?'':'danger'}" data-act="do" data-a="fire">${all?'Let it fire':'Go on'}</button></div>`;
@@ -7804,7 +7815,7 @@ function setCap(t,skip){ ui.cap=t; ui.skip=!!skip; put('say',sayHTML()); }
 function draw(st){ V=st; render(); }
 async function pump(){
   playing=true; const t=tok;
-  while(Q.length && t===tok){ const q=Q.shift(); while(document.hidden && !q.local && !G.ai){ await sleep(250); if(t!==tok) return; } try{ await show(q,t); }catch(e){ if(e!==FL) console.error(e); } if(t!==tok) return; V=q.to; }
+  while(Q.length && t===tok){ const q=Q.shift(); while(document.hidden && !q.local && !G.ai){ await sleep(250); if(t!==tok) return; } try{ await show(q,t); }catch(e){ if(e!==FL) console.error(e); } if(t!==tok) return; V=q.to; if(q.from) runNote(q.from,q.to); }
   if(t!==tok) return; playing=false; settle();
 }
 function flush(){ if(!playing && V===S) return; tok++; Q.length=0; playing=false; WORLD.snap(); settle(); }
@@ -7946,7 +7957,7 @@ const TIPS = {
 function tip(k){ const T=V&&V.set&&TIPG[k]||TIPS[k]; if(!prefs.coach || isTable() || prefs.seen[k] || !T || quiet() || G&&G.lesson) return; prefs.seen[k]=1; savePrefs(); toast(T[0],T[1],7000); }
 let toastTimer=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p,ms:ms||4200}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
-function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) toastTimer=setTimeout(()=>{ ui.toastQ.shift(); nextToast(); },ui.toastQ[0].ms); }
+function nextToast(){ clearTimeout(toastTimer); renderLayer(); if(ui.toastQ.length) { const t=ui.toastQ[0]; toastTimer=setTimeout(()=>{ if(ui.toastQ[0]===t) ui.toastQ.shift(); nextToast(); },t.ms); } }
 
 // ---------- between turns on a shared phone: what the last turn changed ----------
 function computeRecap(B,N){
@@ -7968,10 +7979,12 @@ function setState(N,local,from){
   if((S.fx||[]).some(f=>f.k==='undo') || !ui.tbase || ui.tbase.id!==S.id){ ui.recap=null; if(!ui.tbase||ui.tbase.id!==S.id) ui.tbase=Pv||S; }
   if(S.turn!==ui.tbase.turn){ ui.recap=prefs.recap&&!isTable()&&(local||!ownElsewhere(S))?computeRecap(ui.tbase,S):null; ui.tbase=S; }
   if(na) ui.lastActor=na;
-  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet && ui.sheet.live) ui.sheet=null;
+  ui.sure=-1; ui.theirs=false; if(ui.place){ ui.place=null; WORLD.targets(null); } dropLive();
   Q.push({from:Pv,to:N,local}); if(!playing) pump();
 }
-function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } if(ui.sheet&&ui.sheet.live) ui.sheet=null; if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
+// Sheets about the board as it was go when a move comes in. The page about a card stays: it's true whatever happens.
+function dropLive(){ const old=s=>{ while(s&&s.live) s=s.back&&!s.back.live?s.back:null; return s||null; }; if(!ui.sheet) return; if(ui.sheet.live) ui.sheet=null; else for(let s=ui.sheet;s&&s.back;s=s.back) s.back=old(s.back); }
+function jump(N){ ui.theirs=false; tok++; Q.length=0; playing=false; S=N; ui.lastActor=E.actor(S)||ui.lastActor; ui.tbase=S; ui.recap=null; ui.brk=null; if(ui.place){ ui.place=null; WORLD.targets(null); } dropLive(); if(ui.gate&&(!shared()||S.phase==='over')) ui.gate=null; V=S; saveStore(); document.querySelectorAll('#fx .fly,#fx .flyb').forEach(n=>n.remove()); syncWorld(V,true); settle(); }
 function commit(code,local){
   try{ stack=P.step(stack,code); }catch(e){ snd('error'); toast('Not allowed',esc(e.message)); return false; }
   const before=S; G.moves.push(code); applied=G.moves.length; G.mineAt=code==='u'?-1:G.moves.length-1; const N=decorate(stack[stack.length-1]); setState(N,local);
@@ -8021,13 +8034,14 @@ const placeIn = () => { const o=$('#lsheet .sheet'); return o?{top:o.scrollTop,o
 const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer','cards','again'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
+  if(ui.sheet) ui.toastQ=ui.toastQ.filter(t=>!t.note);          // the note after a run makes way for what's being read
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
     else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
-    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet; if(s && !s.ref && !OVERGATE.includes(s.k)) ui.sheet=null; }
+    else if(ui.gate && V===S){ base=gateHTML(); const s=ui.sheet, k=s&&(s.ref?s.back&&s.back.k:s.k); if(s && !OVERGATE.includes(k)) ui.sheet=null; }      // a card's page only if it was opened from the rules, not from somebody's hand
   }
   put('lbase',base);
-  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.u??'')+(s.at??'')+(s.k2??'')+(s.who??''):'';
+  const s=ui.sheet, h=s?sheetHTML(s):''; key=s?s.k+(s.ref?'p':'')+(s.u??'')+(s.at??'')+(s.k2??'')+(s.who??''):'';
   if(last.lsheet!==h){ const keep=key===layK?placeIn():s&&s.pos;
     put('lsheet',h); const n=$('#lsheet .sheet'); $('#lsheet').classList.toggle('still',!!keep||key===layK);
     if(n){ if(keep) n.querySelectorAll('details').forEach((d,i)=>{ if(keep.op[i]!=null) d.open=keep.op[i]; }); n.scrollTop=keep?keep.top:0; } }
@@ -8060,7 +8074,7 @@ function overHTML(){
 const X='<button class="x" data-act="close" aria-label="Close">'+ic('x')+'</button>';
 function sheetHTML(s){
   if(s.k==='card') return s.ref?aboutCard(s):inspHTML(s.u,s.at);
-  const f={srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
+  const f={why:()=>whySheet(s),deepall:deepAll,deep:deepSheet,srv:()=>srvSheet(s.k2),stripinfo:()=>stripSheet(s.w),statinfo:memSheet,menu:menuHTML,settings:settingsHTML,rules:()=>{ const set=rulesSet(); return set?rulesG(set):rulesHTML(); },cards:cardsSheet,again:()=>againSheet(s),one:()=>oneSheet(s),lessons:lessonsHTML,log:logHTML,pile:()=>pileSheet(s.p),link:linkSheet,listen:listenSheet,upgrade:upgradeSheet,seat:seatSheet,solo:soloHTML,sound:soundHTML,tips:tipsHTML,players:playersHTML,primer:primerHTML,
     undo:()=>`<h2>Take back your last move?</h2><p>${esc(lastMoveLabel())}</p><p class="dimt">${NEAR.has(G.gid)?'The other device':'The other phone'} updates right away.</p><div class="stack two"><button class="btn" data-act="close">Keep it</button><button class="btn main" data-act="undook">Take it back</button></div>`,
     confirm:()=>`<h2>${s.title}</h2><p>${s.text}</p><div class="stack two"><button class="btn" data-act="close">Cancel</button><button class="btn main" data-act="confirmok">${s.ok}</button></div>`}[s.k];
   return `<div class="scrim ${['confirm','undo','primer','again'].includes(s.k)?'mid':''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${s.k==='seat'?'':X}${f?f():''}</div></div>`;
@@ -8071,7 +8085,7 @@ function lastMoveLabel(){
   const L=S.log.filter(x=>x.t!=='takes back a move.'), v=(L[L.length-1]||{}).v, l=L.find(x=>x.v===v);   // its first line in the log
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
-const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
+const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${deepOn()?linkNames(said(l)):said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
 function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
 
 // ----- one card, up close
@@ -8104,7 +8118,7 @@ function inspHTML(u,at){
       else more+=`<p class="dimt">${nm('A')} can look at it${loc.z==='ice'?', arm it or wake it up':' or advance it'} on their own device.</p>`; }
     if(inPlay) b+=runBtn(loc.k);
   } else {
-    big=bigCard(u); const mine=main(), A=V.cur==='A', L=leg();
+    big=bigCard(u,false,true); const mine=main(), A=V.cur==='A', L=leg();
     where={hand:'',rig:'In the Ghost’s rig',heap:'In the Ghost’s discard pile',arch:'In the Archive',scoredA:'Scored by the Syndicate',scoredB:'Stolen by the Ghost',ice:`On ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`,root:`In ${loc.k?E.srvName(V,loc.k):''}${o&&!o.rez?', face-down':', active'}`}[loc.z]||'';
     if(loc.z==='hand' && live() && E.actor(V)===loc.w){ const d=dropInfo(u);
       if(d.mode==='all') b=btn('playcard',`data-u="${u}"`,d.verb,d.cost,true,loc.w==='A'?'syn':'gh');
@@ -8123,6 +8137,7 @@ function inspHTML(u,at){
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
+  if(deepOn()&&!hidden&&live()){ const y=loc.z==='hand'&&b?cardWhy(c):boardWhy(b); if(y) more+=`<div class="box deepb">${y}</div>`; }
   const row=inPlay?laneRow(loc.k,u):'';
   return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,loc.z,o)?`<div class="where">${where}${eyesOn(u,loc.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
@@ -8168,7 +8183,7 @@ function menuHTML(){
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;
 function settingsHTML(){
   const q=prefs.gfx;
-  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}
+  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}${isTable()?'':tog('deep','Explain everything','What each action does before you take it, and every step of a run')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
    ${isTable()?'':alertsHTML(ui.home)}
@@ -8180,7 +8195,7 @@ const soundHTML = () => `<h2>Play by sound</h2><p>Two phones next to each other,
 const lessonsHTML = () => `<h2>Lessons</h2><p class="dimt">About two minutes each.</p><div class="stack"><button class="btn gh" data-act="lesson" data-n="1">Break in<small>your first run as the Ghost</small></button><button class="btn syn" data-act="lesson" data-n="2">Guard a project<small>your first score as the Syndicate</small></button></div>`;
 function primerHTML(){ const s=ui.sheet.s;
   return `<h2>You’re the ${SIDE[s]}</h2>${s==='A'?`<ul class="lines"><li>Put <b>projects</b> face-down in sites.</li><li>Guard them with <b>firewalls</b>. Keep credits to wake them up.</li><li><b>Advance</b> a project until it scores. ${winPts()} points wins.</li></ul>`:`<ul class="lines"><li>Install <b>breakers</b> and save credits.</li><li><b>Run</b> on a server, cut through its firewalls, and look inside.</li><li>Any <b>project</b> you find is yours. ${winPts()} points wins.</li></ul>`}
-  <div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
+  ${tog('deep','Explain everything','What each action does, and every step of a run. You can switch it off in Settings.')}<div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
 function maybePrimer(s){ if(prefs.coach && !prefs.seen.primer && !prefs.seen['les'+(s==='A'?2:1)]){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',s}); } }
 
 // ----- connection
@@ -8279,7 +8294,7 @@ function startDrag(d,x,y){
   d.on=noClick=true; d.info=dropInfo(d.u); const el=handEls.get(d.u); if(!el){ DR=null; return; } d.el=el; snd('lift'); hap('light');
   const n=el.cloneNode(true); n.className='card dragc k-'+kk(cardOf(d.u)); n.removeAttribute('data-act'); n.style.cssText=''; document.body.appendChild(n); d.n=n; d.lx=x; el.classList.add('gone'); el.dataset.to='x'; ui.focus=null; layoutHand();
   if(d.info.mode==='lanes') openPlace(d.info.place);
-  else { const o=document.createElement('div'); o.className='dropall '+(d.info.mode==='bad'?'bad':''); o.innerHTML=`<span>${d.info.mode==='bad'?`${d.info.verb}. ${d.info.why}`:`${d.info.say}${d.info.cost?`<br><small style="font:500 16px Barlow">${d.info.cost}</small>`:''}`}</span>`; $('#stage').appendChild(o); d.o=o; document.body.classList.add('dropping'); }
+  else { const o=document.createElement('div'); o.className='dropall '+(d.info.mode==='bad'?'bad':''); o.innerHTML=`<span>${d.info.mode==='bad'?`${d.info.verb}. ${d.info.why}`:`${d.info.say}${d.info.cost?`<br><small style="font:500 16px Barlow">${d.info.cost}</small>`:''}${deepOn()?`<br><small class="dw">${cardWhy(cardOf(d.u))}</small>`:''}`}</span>`; $('#stage').appendChild(o); d.o=o; document.body.classList.add('dropping'); }
 }
 function overStage(x,y){ const r=$('#stage').getBoundingClientRect(); return y<r.bottom+(DR&&DR.k==='card'?-14:6)&&y>r.top-20&&x>r.left&&x<r.right; }
 function moveDrag(x,y){
@@ -8293,7 +8308,7 @@ function endDrag(e,cancel){
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;
-  if(!cancel){ if(d.k==='run'){ if(key) a={t:'run',k:P2.t[key].k}; } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
+  if(!cancel){ if(d.k==='run'){ if(key){ const k=P2.t[key].k; if(deepOn()) setTimeout(()=>DO.dorun({k}),0); else a={t:'run',k}; } } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
   if(!cancel&&d.ok&&d.info&&d.info.list) setTimeout(()=>openOne(d.info),RM?0:220);                          // which card it goes on, or which way to use it
   if(d.svg) d.svg.remove(); if(d.o) d.o.remove(); document.body.classList.remove('dropping'); const done=a&&act(a);
   if(!done) unplace();
@@ -8461,7 +8476,7 @@ function gInsp(u,at){
     if(T&&inPlay&&mine&&A){ const p=l.z==='root'?'r':String(l.p), ad=L.find(a=>a.t==='adv'&&a.s===l.k&&(a.p==null?'r':a.p)===p); if(ad&&tableMay(ad)) b+=btn('doadv',`data-k="${l.k}" data-p="${p}"`,'Advance','1 action and 1 credit',true,'syn'); }
     if(inPlay&&main()&&V.cur==='B') b+=runBtn(l.k); }
   else {
-    big=bigCard(u); const S1=l.k!=null?E.srvName(V,l.k):'', st=o&&!o.rez?', face-down':', active';
+    big=bigCard(u,false,true); const S1=l.k!=null?E.srvName(V,l.k):'', st=o&&!o.rez?', face-down':', active';
     where={rig:'In the Ghost’s rig',heap:'In the Ghost’s discard pile',arch:'In the Archive'+(V&&E.fd(V).includes(u)?', face-down':''),gone:'Out of the game',scoredA:'Scored by the Syndicate',scoredB:'Stolen by the Ghost',ice:`${l.k!=null&&l.z==='ice'?whereWords(u):''}${st}`,root:`In ${S1}${st}`,up:`In ${S1}${st}`}[l.z]||'';
     if(l.z==='hand'&&live()&&E.actor(V)===l.w&&!asking()){ const d=dropInfo(u), cl=l.w==='A'?'syn':'gh'; b=d.mode==='bad'?btn('','',d.verb||'Can’t play it',d.why,false):btn(d.mode==='lanes'?'choose':'playcard',`data-u="${u}"`,d.verb,d.cost,true,cl); }
     if(inPlay){ const p=l.z==='root'?'r':l.z==='up'?'u'+l.p:String(l.p), ad=L.find(a=>a.t==='adv'&&a.s===l.k&&(a.p==null?'r':a.p)===p);
@@ -8478,6 +8493,7 @@ function gInsp(u,at){
     if(l.z==='arch'&&c.id==='petty'&&mine&&A&&sees('A')&&!T) b+=btn('playarch',`data-u="${u}"`,'Play it again',V.flags.did?'only as your first action':`${cr(c.cost)}, gives the action back`,L.some(a=>a.t==='op'&&a.u===u),'syn');
     if(l.z==='rig'){ const x=l.x; if(c.refill) box(`${cr(x.cred)} left this turn, for trashing.`); else if(c.load||x.cred) box(`${cr(x.cred)} on it.`); if(c.pow) box(`${E.plural(x.pow,'counter')} left.`); if(c.id==='dragon') box(x.host!=null?`It’s on <b>${esc(cardOf(x.host).n)}</b>.`:'It isn’t on a breaker yet. You can put it on one when your turn starts.'); if(c.id==='chroma'&&x.host!=null) box(`On the firewall at ${whereWords(x.host)}.`); if(c.brk&&SG.isE(V.set)&&SG.dragonOn(V,u)) box('<b>GAMEDRAGON Pro</b> is on it: strength you pay for lasts the whole run.'); if(c.virus) box(`${E.plural(x.vir,'counter')}${x.host!=null?`, on the firewall at ${whereWords(x.host)}`:''}.`); if(c.brk&&SG.bStr(V,u)!==c.str) box(`Strength ${SG.bStr(V,u)} right now.`);
       b+=useBtn(c,x); if(x.vir&&L.some(a=>a.t==='purge')) b+=btn('askpurge','','Clear every virus','3 actions',true,'syn'); if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(a=>a.t==='trashc'&&a.u===u),'danger'); } }
+  if(deepOn()&&!hidden&&live()){ const y=l.z==='hand'&&b?cardWhy(c):boardWhy(b); if(y) more+=`<div class="box deepb">${y}</div>`; }
   const row=inPlay?laneRow(l.k,u):'';
   return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,l.z,o)?`<div class="where">${where.replace(/^, /,'')}${eyesOn(u,l.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }
@@ -8594,7 +8610,7 @@ const DOG={
   pick:d=>{ if(d.i==='') return; ui.pick=null; act({t:'pick',i:+d.i}); },
   cutby:d=>{ const u=d.u!=null?+d.u:null, I=E.iceOf(V,V.run.k)[V.run.pos-1], n=cardOf(I.u).subs.length, left=[...Array(n).keys()].filter(i=>!(V.run.cut&(1<<i))); if(ui.cutBy&&ui.cutBy.u===u){ ui.cutBy=null; render(); return; } if(left.length===1){ act(u==null?{t:'cut',i:left[0]}:{t:'cut',i:left[0],u}); return; } ui.cutBy={v:V.v,u}; snd('pick'); render(); },
   douse:d=>{ const u=+d.u; ui.sheet=null; const L=leg().filter(a=>a.t==='use'&&a.u===u); if(!L.length) return; if(L[0].k==null){ act(L[0]); return; } const p=runPlace(null,L.map(a=>a.k)); openPlace(Object.assign(p,{act:'douseon',u,say:`<b>${esc(cardOf(u).n)}</b>: which server?`})); },
-  douseon:d=>act({t:'use',u:+d.u,k:d.k}), one:d=>{ const s=ui.sheet, x=s&&s.list&&s.list[+d.i]; closeSheet(true); if(x) act(x.a); }, askpurge:()=>{ ui.pending=()=>act({t:'purge'}); openSheet({k:'confirm',title:'Clear every virus?',text:`This takes 3 actions. All ${V.B.rig.reduce((n,x)=>n+x.vir,0)} virus counters go; the programs stay.`,ok:'Spend 3 actions',live:1}); }};
+  douseon:d=>act({t:'use',u:+d.u,k:d.k}), one:d=>{ const s=ui.sheet, x=s&&s.list&&s.list[+d.i]; closeSheet(true); if(x) act(x.a); }, askpurge:()=>{ if(deepOn()&&main()){ DODEEP.why({a:'purge'}); return; } ui.pending=()=>act({t:'purge'}); openSheet({k:'confirm',title:'Clear every virus?',text:`This takes 3 actions. All ${V.B.rig.reduce((n,x)=>n+x.vir,0)} virus counters go; the programs stay.`,ok:'Spend 3 actions',live:1}); }};
 
 // ===== The full guide under the short rules, and the page about one card that opens when you tap its name or its picture there.
 // All of it is written for this game: what it says has to match the two rules engines, and tests/rules.py checks the sums.
@@ -8808,7 +8824,7 @@ function costsWith(id){       // for a firewall: every breaker that can cut it, 
   return `<h3>What it costs to cut every line</h3><div class="tb">${L.map(r=>`<span>{${r.x}}${r.t}</span><span>${cr(r.n)}</span>`).join('')}</div>${many?`<p class="dimt">${andList(['unity','echelon'].filter(x=>x===id||L.some(r=>r.x===x)).map(x=>C[x].n))} with no other breaker installed. More breakers make it cheaper.</p>`:''}${c.k==='fw'&&all&&inSet(all,'B').includes('chroma')?'<p class="dimt">With {chroma} on it, any breaker can cut it.</p>':''}`;
 }
 function aboutCard(s){
-  const w=s.who&&SG.WHO[s.who], id=w?s.who:E.UID[s.u], c=w||C[id], [how,use,other]=(w?WHONOTES:NOTES)[id], back=s.back&&s.back.k==='rules'?'Back to the rules':'Close', off=c.g&&rulesSet()&&!inSet(rulesSet(),c.s).includes(id);
+  const w=s.who&&SG.WHO[s.who], id=w?s.who:E.UID[s.u], c=w||C[id], [how,use,other]=(w?WHONOTES:NOTES)[id], back=!s.back?'Close':s.back.k==='rules'?'Back to the rules':s.back.k==='card'?'Back to the card':'Back', off=c.g&&rulesSet()&&!inSet(rulesSet(),c.s).includes(id);
   const said=w?`<p>${esc(c.d)}</p>`:(c.k==='fw'?`<ul class="subl k-${c.t}">${c.subs.map(x=>`<li>${subIc(x)}<span>${SUBTXT(x)}</span></li>`).join('')}</ul>`:'')+(c.brk?`<p>${cardText(c)[0]}</p>`:'')+(c.d?`<p>${esc(c.d)}</p>`:'')+(c.uniq&&!c.console?'<p>One of a kind: a second one replaces the first.</p>':'');
   const h=(t,x)=>x?`<h3>${t}</h3><p>${x}</p>`:'';
   return `<div class="scrim" data-act="scrim"><div class="sheet about ${w?'':'k-'+kk(c)}" role="dialog" aria-modal="true" aria-label="${esc(c.n)}">${X}
@@ -8987,6 +9003,241 @@ function guideHTML(set){
 const jumpBar = () => `<nav class="rj" aria-label="Parts of the rules">${[['r-top','Short'],['r-guide','Guide'],['r-cards','Cards'],['r-look','More']].map(([i,t])=>`<button data-act="rjump" data-t="${i}">${t}</button>`).join('')}</nav>`;
 // on the home screen: which cards these rules are for
 const whichRules = set => ui.home||!V?`<p class="dimt">These rules are for ${SG.isE(set)?'the Elevation decks':set?'the System Gateway cards':'Blackwire’s own decks'}, the cards you’ve chosen under Cards on the home screen.</p>`:'';
+
+// ===== "Explain everything", a switch in the settings: what an action does before you take it, and every step of a run as it happens.
+// It only explains. The buttons are the ones that are there anyway, and nothing here ends up in a move, so it doesn't matter what the other device has set.
+// All of it is worked out from V, for the side that is looking: whoever isn't choosing gets no more than the panel already tells them.
+// {id} in a text is a card you can touch (LK in guide.js). tests/deep.py plays every kind of move and question past these texts. =====
+const deepOn = () => !!(prefs.deep && G && V && !G.lesson && !isTable() && !ui.theirs && !ui.home);
+const one1 = s => s[0].toUpperCase()+s.slice(1), dots = s => /[.!?]$/.test(s)?s:s+'.', dlist = l => `<ul class="lines">${l.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const holdNow = () => V.B.hand.length;
+// what damage would do to the Ghost right now
+function dmgWhy(n,you){ const h=holdNow(), s=!V.set&&E.rigHas(V,'suit')&&!V.flags.suit, m=Math.max(0,n-(s?1:0)), who=you?'you':'the Ghost', have=you?`You hold ${E.plural(h,'card')}`:`The Ghost holds ${E.plural(h,'card')}`;
+  return `${s?'{suit} takes 1 off. ':''}${!m?'So nothing is lost.':m>h?`${have}, so ${E.plural(m,'damage').replace('damages','damage')} would be more than that: ${you?'you’d lose the game':'the Syndicate would win'}.`:`${have}. ${m===1?'One':m} would go, picked at random, and ${h-m} would be left.`}`; }
+
+// ---------- the actions ----------
+const handWhy = (n,max) => n>max?`That’s ${n-max} more than you can keep: at the end of your turn you throw cards away until you hold ${max}.`:`You can keep up to ${max} at the end of your turn.`;
+const lastOne = n => n>0?`You’ll have ${E.plural(n,'action')} left.`:'It’s your last action, so your turn ends after it.';
+const WHYT = {credit:'Take 1 credit',draw:'Draw a card',untag:'Lose a tag',run:'Run on a server',adv:'Advance a card',purge:'Clear every virus',end:'End your turn'};
+const WHYI = {credit:'cred',draw:'deck',untag:'tag',run:'run',adv:'adv',purge:'virus',end:'again'};
+// one line each, for the list of everything you can do
+const WHYS = {credit:()=>'1 action, 1 credit. It always works.',draw:w=>w==='A'?'1 action for the top card of Research.':'1 action for the top card of your deck.',untag:()=>'1 action and 2 credits to shake them off.',run:()=>'1 action. Break in, look inside, steal what’s worth points.',adv:()=>'1 action and 1 credit. This is how projects score.',purge:()=>'3 actions. Every virus counter goes.',end:()=>'The other side is next.'};
+const actList = () => { const L=leg(), has=t=>L.some(a=>a.t===t), A=V.cur==='A'; return ['credit','draw',...(A?['adv',...(has('purge')?['purge']:[])]:['run',...(V.B.tags?['untag']:[])]),'end']; };
+// {p: what it does, now: the numbers at this moment, no: why it can't be done, go: the button that does it}
+function actWhy(a,k){
+  const w=V.cur, A=w==='A', p=V[w], L=leg(), has=t=>L.some(x=>x.t===t), n=V.clicks, max=E.handMax(V,w), g=!!V.set, D=(x,t,s)=>({act:'do',x:`data-a="${x}" data-sure="1"`,t,s});
+  switch(a){
+    case 'credit': return {p:['Credits pay for almost everything: cards, waking firewalls up, getting through them. This is the slow and safe way to get one.',A?'Keep some at the end of your turn. An armed firewall only wakes up if you can pay for it when the Ghost gets there.':'Count what a run will cost before you start. On the way you can only spend what you have.'],now:[`You have ${cr(p.cred)}, so this makes ${p.cred+1}.`,lastOne(n-1)],go:D('credit','Take 1 credit')};
+    case 'draw': { const two=!A&&g&&E.rigHas(V,'plastic')&&!V.flags.dr, h=p.hand.length+(two?2:1);
+      return {p:[`${two?'With {plastic}, your first draw each turn brings 2 cards':`The top card of ${A?'Research, your deck,':'your deck'} goes into your hand`}. Only you see it.`,A?'You also get a free card at the start of every turn, so you don’t have to draw to keep going. But if you must draw and Research is empty, the Ghost wins.':'You get no free card at the start of a turn. And your hand is what keeps you alive: damage throws cards out of it, and more damage than cards loses you the game.','Once you’ve seen a new card, the draw can’t be taken back.'],
+        now:[`You hold ${E.plural(p.hand.length,'card')}, so this makes ${h}. ${handWhy(h,max)}`,`${E.plural(p.deck.length,'card')} left in ${A?'Research':'your deck'}. ${lastOne(n-1)}`],no:has('draw')?'':`There’s nothing left in ${A?'Research':'your deck'}.`,go:D('draw','Draw a card')}; }
+    case 'untag': return {p:[`A tag means the Syndicate knows where you are. While you have one they can trash your contacts, for 1 action and 2 credits each${g?', and some of their cards hit harder':', and play {kill}'}.`,'Losing one takes 1 action and 2 credits. Tags don’t go away by themselves.'],now:[`You have ${E.plural(V.B.tags,'tag')} and ${cr(p.cred)}.`,lastOne(n-1)],no:has('untag')?'':'You need 2 credits.',go:D('untag','Lose 1 tag','1 action and 2 credits')};
+    case 'run': return k==null?{p:['This is how you win. You pick a server, get past the firewalls in front of it, and look inside. Any project you see there is yours, with its points.','A run costs 1 action, however far you get. You meet the firewalls one at a time, the outermost first. After each one you can go on or leave.','A face-down firewall is a risk: if it’s armed and they can pay, it wakes up in front of you.'],now:[`You have ${cr(E.avail(V))} to spend on the way, and ${E.plural(holdNow(),'card')} in hand to take damage with.`,lastOne(n-1)],go:{act:'runpick',x:'data-sure="1"',t:'Pick a server'}}:runWhy(k,n);
+    case 'adv': { const l=L.filter(x=>x.t==='adv'), at=x=>x.p==null||x.p==='r'?(E.site(V,x.s)||{}).root:E.iceOf(V,x.s)[+x.p];
+      return {p:['You put 1 advance on a card on the table. It costs 1 action and 1 credit. When a project has all the advances it needs, it scores and you get its points.','The Ghost sees how many advances a card has, not what it is. Two or three of them say that something is about to happen, so guard it well, or finish it before they can get there.'],
+        now:[...l.map(x=>{ const o=at(x), c=cardOf(o.u), m=o.prog||0, S1=E.srvName(V,x.s); return `<b>${esc(c.n)}</b>, ${S1}: ${c.k==='project'?`${m} of ${c.req} now. ${m+1<c.req?`${E.plural(c.req-m-1,'more advance')} after this one.`:V.flags.nos?'It has enough, but no other project can score this turn.':c.div?'It has enough. This kind waits until you say so, and more advances give it counters.':`This one scores it: ${E.plural(c.pts,'point')}.`}`:`${m} now. It isn’t a project, so it won’t score. ${c.k==='fw'?'Advances make this firewall better.':'It gets stronger, and it looks like a project.'}`}`; }),lastOne(n-1)],
+        no:l.length?'':V.A.cred<1?'You need 1 credit.':'There’s nothing on the table you can advance. Install a project first: drag it from your hand to a site.',go:{act:'advpick',x:'data-sure="1"',t:l.length>1?'Pick a card':'Advance it',s:'1 action and 1 credit'}}; }
+    case 'purge': { const v=V.B.rig.reduce((s,x)=>s+(x.vir||0),0); return {p:['The Ghost’s viruses collect counters, and get better with each one. This takes away all of them at once. The programs stay, and start again from nothing.','It takes 3 actions, so usually a whole turn.'],now:[`There ${v===1?'is 1 counter':`are ${v} counters`} out there.`,lastOne(n-3)],no:has('purge')?'':'You need 3 actions.',go:{act:'dopurge',x:'',t:'Clear them',s:'3 actions'}}; }
+    case 'end': { const over=p.hand.length-max, o=nm(opp(w)), arm=A?E.servers(V).flatMap(q=>(E.iceOf(V,q)||[]).filter(I=>!I.rez&&I.arm).map(I=>cardOf(I.u).rez)):[], sum=arm.reduce((x,y)=>x+y,0);
+      return {p:[`${o} plays next. Actions you haven’t used are gone.`,A?'While they play, your firewalls work by themselves: an armed one wakes up when the Ghost gets to it, if you can pay for it then.':'While they play, you can’t do anything. What protects you is the cards in your hand.'],
+        now:[n?`You still have ${E.plural(n,'action')}. Even 1 credit is better than nothing.`:'',over>0?`You hold ${p.hand.length} and can keep ${max}, so you’ll throw away ${over}.`:`You hold ${E.plural(p.hand.length,'card')}, and can keep ${max}.`,A&&arm.length?`${E.plural(arm.length,'armed firewall')}. ${arm.length>1?`Waking all of them takes ${cr(sum)}`:`It takes ${cr(sum)} to wake up`}, and you have ${p.cred}.`:'',A&&!arm.length&&V.sites.some(s=>s.root)?'None of your firewalls is asleep and armed.':'',!A&&V.B.tags?`You have ${E.plural(V.B.tags,'tag')}. They can use that against you now.`:''],go:{act:'endsure',x:'',t:'End turn'}}; }
+  }
+  throw new Error('nothing says what this does: '+a);
+}
+// a run on this server, before it starts: what's inside, what stands in the way, what it could cost
+function insideWhy(k){
+  const st=E.site(V,k), r=st&&st.root, ups=E.upsOf(V,k), g=!!V.set, n=V.A.arch.length;
+  const base=k==='R'?`Research is the Syndicate’s deck, ${E.plural(V.A.deck.length,'card')}. If you get in, you see the top card.${g?' They don’t find out which one it was, unless you steal it or trash it.':''}`
+    :k==='H'?(V.A.hand.length?`The Boardroom is the Syndicate’s hand, ${E.plural(V.A.hand.length,'card')}. If you get in, you see one of them, picked at random.`:'The Boardroom is the Syndicate’s hand, and it’s empty right now.')
+    :k==='X'?(n?`The Archive is where the Syndicate’s used cards lie, ${n} right now. ${g?'If you get in, the face-down ones are turned up, and every project among them is yours.':'If you get in, you go through all of them, and every project among them is yours.'}`:'The Archive is empty right now.')
+    :r?(r.rez?`<b>${esc(cardOf(r.u).n)}</b> is in there, active. If you get in you can pay to trash it.`:`There’s a face-down card in it${r.prog?`, advanced ${r.prog===1?'once':r.prog+' times'}`:''}. It can be a project, something useful to them, or a trap.${r.prog?' Advances can mean a project that’s nearly done, or a trap that hits harder.':''}`):ups.length?'':'There’s nothing in this site right now.';
+  return base+(ups.length&&(r||!st)?` ${E.plural(ups.length,st?'more card':'card')} ${ups.length===1?'was':'were'} added to it. ${ups.length===1?'It':'They'} can wake up when you get there.`:ups.length?` ${E.plural(ups.length,'face-down card')} in there.`:'');
+}
+function wallWhy(q,i,m){ const pos=m===1?'':i===0?', outermost':i===m-1?', innermost':''; return !q.c?`<b>Face-down</b>${pos}: nobody has paid for it yet. It wakes up if it’s armed and they can afford it.`:`<b>${esc(q.c.n)}</b>${pos}: ${q.cost!=null?`${cr(q.cost)} to cut every line.`:q.ends?`you have nothing that breaks a ${FWT[q.c.t]}, and it can end the run.`:`you have nothing that breaks a ${FWT[q.c.t]}, so its lines will happen. None of them ends the run by itself.`}`; }
+function runWhy(k,n){
+  const i=pathInfo(k), S1=E.srvName(V,k), have=E.avail(V);
+  return {t:`Run on ${S1}`,p:[insideWhy(k),i.n?'':'No firewall in front of it: you walk straight in.'],list:i.list.map((q,j)=>wallWhy(q,j,i.n)),lt:i.n?`${E.plural(i.n,'firewall')} in the way`:'',
+    now:[i.known?`The firewalls you know cost ${cr(i.known)} to get through, and you have ${have}.`:`You have ${cr(have)} to spend on the way.`,`You hold ${E.plural(holdNow(),'card')}. Damage takes cards from your hand, and more damage than cards loses you the game.`,`They have ${cr(V.A.cred)} to wake things up with.`,lastOne(n-1)],go:{act:'dorun',x:`data-k="${k}" data-sure="1"`,t:`Run on ${S1}`,s:'1 action'}};
+}
+function whySheet(s){
+  const y=actWhy(s.a,s.s), g=y.go, cl=V.cur==='A'?'syn':'gh';
+  return `<h2>${ic(WHYI[s.a])} ${y.t||WHYT[s.a]}</h2>${LK(y.p.filter(Boolean).map(para).join('')+(y.list&&y.list.length?`<h3>${y.lt}</h3>${dlist(y.list)}`:'')+`<h3>Right now</h3>${dlist(y.now)}`)}
+   <div class="stack two whyb"><button class="btn" data-act="close">${s.back?'Back':'Not now'}</button><button class="btn ${cl}" data-act="${g.act}" ${g.x} ${y.no||!main()?'disabled':''}>${g.t}${y.no||g.s?`<small>${y.no?'not possible now':g.s}</small>`:''}</button></div>${y.no?`<p class="dimt">${y.no}</p>`:''}${s.back?'':'<div class="stack"><button class="btn" data-act="deepall">Everything you can do</button></div>'}`;
+}
+function deepAll(){
+  const w=V.cur, A=w==='A', me=main(), rows=me?actList():[];
+  return `<h2>What you can do</h2><p>${me?`It’s your turn, and you have ${E.plural(V.clicks,'action')} left. Touch one to read what it does.`:'It isn’t your turn to act right now.'}</p>
+   <div class="dls">${rows.map(a=>`<button class="dl" data-act="why" data-a="${a}">${ic(WHYI[a])}<span><b>${WHYT[a]}</b>${WHYS[a](w)}</span></button>`).join('')}</div>
+   ${me?`<h3>With cards</h3>${dlist([A?'Touch a card in your hand to read it and see what it costs. Projects and assets go in a site, firewalls in front of a server, operations just happen.':'Touch a card in your hand to read it and see what it costs. Programs, gear and contacts stay on the table, events just happen.','Or drag it from your hand to where it should go.',A?'Touch your own cards on the table to wake them up, or to arm a firewall. That takes no action.':'Touch anything on the table to read it. Face-down cards only show where they are.'])}`:''}
+   <div class="stack"><button class="btn" data-act="log">What happened so far</button><button class="btn" data-act="deepoff">Stop explaining</button></div>`;
+}
+// what playing or installing this card means: under its close-up, and while it's being dragged
+function cardWhy(c){
+  const g=!!V.set;
+  return {project:'It goes into a site, face-down. From then on you can advance it, and the Ghost can run on it. If a project or an asset is there already, that one is thrown away.',
+    asset:`It goes into a site, face-down. ${c.trap||c.adv&&!g?'It never has to be woken up.':g?'It wakes up by itself when your turn starts, if you can pay then, or whenever you say so on your turn.':'It does nothing until you activate it, on your own turn.'} If something is there already, that one is thrown away.`,
+    upg:'It goes into any server, next to what’s there, face-down. It starts armed: it wakes up when it’s needed, if you can pay then.',
+    fw:`It goes in front of a server, face-down, outside the firewalls that are there. Each of those makes it 1 credit dearer to install. It starts armed: it wakes up when the Ghost gets to it, if you have ${cr(c.rez)} then.`,
+    op:'It happens at once, and then it goes to the Archive.',event:c.run?'It starts a run at once. The card is used up, whatever comes of it.':'It happens at once, and then it’s used up.',
+    prog:`It goes into your rig, face-up, and stays. It takes ${c.mem} of your ${E.memMax(V)} memory${c.brk?'. It works by itself: when you meet a firewall it can break, you pay to cut the lines':''}.`,
+    gear:'It goes into your rig, face-up, and stays. It takes no memory, and the Syndicate can hardly ever get rid of it.',contact:'It goes into your rig, face-up, and stays. The Syndicate can trash it while you have a tag.'}[c.k];
+}
+// the buttons under a card on the table
+function boardWhy(b){ const h=[], has=x=>b.includes(`data-act="${x}"`);
+  if(has('doarm')) h.push('<b>Arm it</b> or <b>put it on hold</b>: free, takes no action, and the Ghost can’t see which. On hold it stays asleep, so you keep your credits.');
+  if(has('dorez')) h.push('<b>Activate</b>: you pay now, and from now on everybody can see what it is.');
+  if(has('doadv')||/>Advance</.test(b)) h.push('<b>Advance</b>: 1 action and 1 credit for 1 advance.');
+  if(has('dorun')) h.push('<b>Run</b>: you see what’s in the way before it starts.');
+  if(has('dotrashc')) h.push('<b>Trash it</b>: only while the Ghost has a tag. It costs 1 action and 2 credits.');
+  return h.length?dlist(h):''; }
+
+// ---------- during a run, and when the game asks something ----------
+// what a line does if it isn't cut. you: it's the Ghost reading
+function lineWhy(s,you){
+  const have=E.avail(V), Y=you?'You':'The Ghost', y=you?'you':'they', h=you?'have':'has';
+  switch(s[0]){
+    case 'end': return `The run stops here. ${you?'You get nothing out of it, but you lose nothing more either.':'They get nothing out of it.'}`;
+    case 'poor': return `${Y} ${h} ${have} now. What’s left after cutting other lines is what counts.`;
+    case 'lose': return `${Y} ${h} ${V.B.cred}, so ${Math.min(s[1],V.B.cred)} would go. The run goes on.`;
+    case 'tag': return `The run goes on, but the Syndicate knows where ${you?'you are':'they are'}: contacts can be trashed until the tag is gone.`;
+    case 'tagpay': return `${you?'You choose':'They choose'}. The run goes on either way.`;
+    case 'dmg': return dmgWhy(s[1],you)+' The run goes on.';
+    case 'dj': return dmgWhy(s[1],you)+` After it, ${y} may leave.`;
+    case 'odd': return dmgWhy(1,you)+' If the card that goes has an odd cost, the run ends too.';
+    case 'core': return dmgWhy(s[1],you)+` For the rest of the game ${y} can also keep 1 card less.`;
+    case 'gain': return `It doesn’t hurt ${you?'you':'them'}, but it pays for what comes next.`;
+    case 'bran': return `It comes from their hand or the Archive, and it’s the next one ${you?'you':'they'} meet. It still has to be woken up.`;
+    case 'ant': return `The Syndicate picks one of ${you?'your':'the Ghost’s'} installed cards, and it’s gone.`;
+    case 'ani': case 'inst': return 'They put a card on the table in the middle of the run. The run goes on.';
+    case 'lockd': return `${Y} can still go in and look, but can’t steal or trash anything on this run.`;
+    case 'bal': return 'The Syndicate picks which of the two.';
+    case 'tprog': return `The Syndicate picks one of ${you?'your':'the Ghost’s'} programs. Losing a breaker hurts the most.`;
+    case 'padv': return 'It can bring a project closer to scoring. The run goes on.';
+    default: return `${you?'Your':'The Ghost’s'} most expensive program goes. The run goes on.`;
+  }
+}
+const HURT = {dmg:1,dj:1,core:1,odd:1};
+// damage nobody can get out of, from the lines that would happen: from the top, until one ends the run or lets the Ghost leave
+function fireSum(subs,cut){ let d=0; for(let i=0;i<subs.length;i++){ if(cut&(1<<i)) continue; const s=subs[i]; if(s[0]==='end') break; if(HURT[s[0]]) d+=s[1]||1; if(s[0]==='dj') break; } return d-(d&&!V.set&&E.rigHas(V,'suit')&&!V.flags.suit?1:0); }
+const strNow = bu => V.set?SG.bStr(V,bu):cardOf(bu).str;
+// the sum for cutting n lines with a breaker, as it stands: the rules' own price, taken apart
+function sumNow(bu,fu,n){ const strong=E.breakCost(V,bu,fu,0), all=E.breakCost(V,bu,fu,n), from=strNow(bu), to=E.strOf(V,fu);
+  return {strong,cut:all-strong,all,from,to,w:`<b>${esc(cardOf(bu).n)}</b> has strength ${from}, the firewall ${to}. ${strong?`Making it strong enough costs ${cr(strong)}`:'That’s enough'}. Cutting ${n===1?'1 line':`${n} lines`} costs ${cr(all-strong)}. Together <b>${all}</b>.`}; }
+const QCARD = {mer:'mercia',merP:'mercia',ing:'ingatan',ingP:'ingatan',otb:'bank',otbP:'bank',humI:'humres',humP:'humres',humO:'humres',bumi:'bumi',tprog:'bumi',sca:'scatter',kpi:'kpi',kpiS:'kpi',kpiI:'kpi',kpiP:'kpi',idio:'idio',dro:'drone',drag:'dragon',scr:'scrounge',scrB:'scrounge',magd:'magd',hub:'hub',sam:'sam',serT:'serum',serS:'serum',spin:'spin',hb:'hb',mala:'mala',law:'law',tao:'tao',tao2:'tao',pan:'panto',nbn:'nbn',wild:'wildcat',trail:'trail',fun:'funhouse',tagpay:'funhouse',kar:'karuna',bran:'bran',ant:'ansel',ani:'ansel',anis:'ansel',bal:'ballista',mane:'manegarm',void:'void',voidT:'void',hans:'hansei',sprint:'sprint',favor:'favor',favor2:'favor',clear:'clear',zah:'zah',carn:'carniv'};
+const qCard = pd => pd.k==='host'?E.UID[pd.u]:pd.k==='padv'?(pd.src==='Key Performance Indicators'?'kpi':Object.keys(C).find(id=>C[id].n===pd.src)||null):QCARD[pd.k]||null;
+// the short text under a question, for the one who answers it
+const place3 = 'In front of a server or in a site, it stays there for good. Each firewall that’s already there can make a new one dearer.';
+const QWHY = {
+  who:()=>'A character has one power, and it works by itself from the first turn to the last. The other side sees who you are.',
+  deck:p=>p.who==='A'?'These are complete decks, so you don’t have to build anything. Each one plays differently: the line under the name says how.':'These are complete decks. Each comes with its own breakers and its own way to get money.',
+  mull:p=>{ const h=V[p.who].hand.map(cardOf), n=t=>h.filter(c=>c.k===t).length, br=h.filter(c=>c.brk).length; return p.who==='A'?`Good to have at the start: a firewall or two, and a way to get credits. You have ${E.plural(n('fw'),'firewall')} and ${E.plural(n('project'),'project')}. A new hand is 5 other cards, and you must keep it.`:`Good to have at the start: a way to get credits, and a breaker. You have ${E.plural(br,'breaker')}. A new hand is 5 other cards, and you must keep it.`; },
+  score:()=>'Scoring gives you the points now, and nobody can take them back. Waiting costs nothing, but while the card lies there the Ghost can still run on it.',
+  mer:()=>'You don’t need an action for this. If you don’t want to, Mercia stays where it is.',merP:()=>'Mercia goes along with the firewall and protects that server from now on.',
+  ing:()=>'The Archive is open to the Ghost, so a card there isn’t safe anyway. This takes no action, and firewalls cost nothing extra.',ingP:()=>'Wherever you put it, installing is free this time. Waking it up later isn’t.',
+  otb:()=>'You look through all of Research and take the one card you need most. After that Research is shuffled.',otbP:()=>'On the table it’s free to install. In your hand it waits until you want it, and then costs what it always does.',
+  humI:()=>'Installing with this takes no action, but a firewall still costs 1 credit for each one that’s already there.',humP:()=>place3,humO:()=>'It takes no action. You need the credits for it, and it does exactly what it always does.',
+  bumi:()=>'Some of the Ghost’s programs sit on a firewall and keep it weak. This gets rid of one, before anything else happens.',tprog:()=>'Taking the breaker they need most can stop them for several turns.',
+  sca:()=>'It happens in the middle of the run. A firewall in front of this server doesn’t stop the Ghost this time: they’re past that point.',padv:()=>'It costs nothing and takes no action. On a project it brings the score closer.',
+  kpi:()=>'You do two different ones. The order can matter: draw first, and you may find the firewall you want to install.',kpiS:()=>'Give back the card you need least. It isn’t lost: you may draw it again later.',kpiI:()=>'Free means free, even behind a row of others. It’s a good moment for the server that has the most in front of it.',kpiP:()=>'It goes outside the firewalls that are there, so the Ghost meets it first.',
+  idio:()=>'The advances on it are used up for this, all at once. If you wait, you can add more, but the Ghost can come and trash it.',dro:()=>'More cards means a better chance to find a project. The counter is gone after this.',
+  drag:()=>'It makes one breaker better. You’ll be asked again at the start of your turns, so nothing is final.',scr:()=>'You pay what the program costs, and it needs memory like any other.',scrB:()=>'It lets you find that program again later. If you don’t need it, leave it.',
+  magd:()=>'You’ve thrown it away already, so this is a second chance: pay for it and it goes straight into your rig, without an action.',hub:()=>'More cards means more choice. Just don’t run Research dry: when you must draw and can’t, the Ghost wins.',
+  sam:()=>'Pick the most expensive one: that’s where free saves the most. The Ghost will see what it is.',serT:()=>'Cards you throw away here go to the Archive face-down. Projects there can be stolen by a run on the Archive, unless you shuffle them back in right after this.',
+  serS:()=>'Projects first: in Research they’re harder to find than in the Archive.',spin:()=>'Projects first: in Research they’re harder to find than in the Archive.',hb:()=>'It can be any card you’ve used or thrown away.',mala:()=>'A firewall, money, whatever you need now. The Ghost sees which card you take.',
+  law:()=>'They don’t have to be tagged for this. The best one to take is the one that brings them money every turn.',tao:()=>'It’s a way to move the firewall you can’t break away from the server you want. Nothing about the firewalls changes except where they stand.',tao2:()=>'After this they stand in each other’s place, awake or asleep as they were.',
+  pan:()=>'It takes no action, but you pay the full price, and a program needs memory.',host:()=>'It stays on that firewall and only works there. Pick one that stands in front of a server you’ll want to run on often.',
+  nbn:()=>'Once a turn, for the first tag you give. It’s free either way.',wild:()=>'The Ghost gets something either way. Give credits when they have plenty, or cards when their hand is full anyway.',
+  trail:()=>'Paying 8 leaves most people nearly broke. A tag costs 1 action and 2 credits to lose, but until then they can hurt you with it.',fun:()=>'This comes before the firewall’s own line, and no breaker helps against it.',tagpay:()=>'A tag costs 1 action and 2 credits to lose later. Paying now saves the action.',
+  kar:()=>V.run&&V.run.cut&2?'You’ve cut the next line, so it can’t hurt you.':`The next line does as much again. ${dmgWhy(2,true)}`,bran:()=>'The Ghost meets it next, if they get past this one. It can stop them only if you can also pay to wake it up.',
+  ant:()=>'Taking a breaker means the next firewall of that kind stops them.',ani:()=>'It can be another firewall, a project or an asset. It takes no action, but a firewall costs what it always does.',anis:()=>place3,
+  bal:()=>'Ending the run is the safe choice. Trashing a program lets the run go on, but the Ghost has to find and pay for another one.',mane:()=>'You’re past the firewalls, and this is the last thing in the way. Leaving costs nothing more.',
+  void:()=>'The run ends at once and the Ghost gets nothing. It’s worth it when there’s something in there you can’t lose.',voidT:()=>'Don’t throw away a project if you can help it: a run on the Archive would find it.',hans:()=>'Don’t throw away a project if you can help it: a run on the Archive would find it.',sprint:()=>'Give back what you don’t need now. Projects are safer in Research than in your hand, if the Boardroom is badly guarded.',
+  favor:()=>'Take the kind of breaker you have none of yet. A firewall you can’t break is what stops you.',favor2:()=>'Now costs no action. Later costs one, but you keep the credits for the moment.',clear:()=>dmgWhy(((V.sites.find(x=>x.no===V.pend[0].no)||{}).root||{prog:0}).prog,false)+' After this the card is gone.',
+  zah:()=>'It’s free money. The only question is whether a better run comes later this turn.',carn:()=>'These two cards are the price. They don’t come back, and your hand also protects you from damage.',
+  mem:()=>'Every program takes memory, and you have more than fits. Keep at least one breaker of each kind if you can.'};
+// what an answer leads to, for answers that aren't cards
+const OPTWHY = {keep:()=>'You start with these cards.',redraw:()=>'These cards go back, and you get 5 others. You can’t go back to the first ones.',draw:()=>'2 cards from Research into your hand.',c2:()=>'2 credits, right now.',d2:()=>'2 cards from Research.',c6:()=>'The Ghost gets 6 credits.',d4:()=>'The Ghost draws 4 cards.',
+  pay:o=>`${cr(o.n)} of your ${E.avail(V)}, and nothing else happens.`,tag:()=>'You keep your credits, but you’re tagged until you pay to lose it.',stay:()=>'You face the lines that are left.',out:()=>'The run ends here, safely.',clicks:o=>`${o.n} of the ${E.plural(V.clicks,'action')} you have left. You go on.`,yes:()=>'It happens right away.',hand:()=>'It waits in your hand.',install:()=>'You pay its cost, and it goes into your rig.',score:()=>'You get the points.',end:p=>p.who==='A'?'The Ghost has to turn back.':'You leave with nothing, but nothing more happens to you either.'};
+const PASSWHY = 'Nothing happens, and the game goes on.';
+function askWhy(pd){
+  const id=qCard(pd), w=id&&SG.WHO[id], L=E.opts(V,pd), rest=pd.k==='who'||pd.k==='deck'?[]:L.filter(o=>o.u==null&&o.k==null&&o.m==null), sec=[];
+  if(!QWHY[pd.k]) throw new Error('nothing explains the question: '+pd.k);
+  const o1=rest.map(o=>{ const t=optWord(pd,o), x=o.no?PASSWHY:pd.k==='kpi'?{draw:'The card you give back can be the one you just drew.',ice:'It goes in face-down, for free.',adv:'On anything that can be advanced.',cred:'Always works.'}[o.id]:OPTWHY[o.id]&&(o.id==='end'?OPTWHY.end(pd):OPTWHY[o.id](o)); return x?`<b>${t}</b>: ${x}`:''; }).filter(Boolean);
+  if(id) sec.push([w?`Because of {${id}}`:`It comes from {${id}}`,(w?WHONOTES:NOTES)[id][0]]);
+  if(o1.length) sec.push(['What you can answer',dlist(o1)]);
+  if(L.some(o=>o.u!=null)) sec.push(['Choosing a card','Touch a card to read what it does. Nothing happens until you touch the button under it.']);
+  return {s:QWHY[pd.k](pd),sec};
+}
+// what this moment is about: {s: the short text in the panel, sec: [heading, text] for the page behind it}
+function stepWhy(){
+  const pd=V.pend[0], R=V.run; if(!pd) return null; const me=live(), you=me&&pd.who==='B';
+  if(!me&&QUIETQ[pd.k]) return null;                                       // not even that there is something to choose
+  if(!FIXEDP[pd.k]) return me?askWhy(pd):{s:'Nothing for you to do: the game goes on as soon as they’ve chosen.',sec:[]};
+  if(pd.k==='disc') return null;
+  const ice=E.iceOf(V,R.k)||[], S1=E.srvName(V,R.k), have=E.avail(V), hand=dlist([`${cr(have)} to spend.`,`${E.plural(holdNow(),'card')} in hand. ${you?'More damage than that loses you the game.':'More damage than that wins you the game.'}`,V.B.tags?`${E.plural(V.B.tags,'tag')}.`:'']);
+  if(pd.k==='jack') return jackWhy(R,ice,S1,you,hand);
+  if(pd.k==='enc') return encWhy(R,ice[R.pos-1],you,hand);
+  return accWhy(R,S1,you);
+}
+function jackWhy(R,ice,S1,you,hand){
+  const nx=R.pos>0?ice[R.pos-1]:null, c=nx&&cardOf(nx.u), q=nx&&nx.rez?breakOptions(nx.u)[0]:null, m=R.pos, sec=[], ends=c&&c.subs.some(stops);
+  if(!you) return {s:nx&&sees('A')&&!nx.rez?(nx.arm?`If they go on, it wakes up for ${cr(c.rez)}. You have ${V.A.cred}${V.A.cred<c.rez?', so it stays asleep and they walk past':''}.`:'It’s on hold, so it stays asleep and they walk past.'):nx?'They can go on or leave. You can’t do anything now: your firewalls work by themselves.':'Nothing is in the way any more. If they go in, they see what’s there.',
+    sec:[['During a run','You can’t play cards or wake things up while they run. What you armed on your own turn does its work now. If one of your cards has a question for you, the game stops and asks.'],['What the Ghost has',hand]]};
+  sec.push(['Where you are',m?`${m===1?'One firewall is':`${m} firewalls are`} still in front of you, then ${S1}.`:`You’re past every firewall. ${S1} is open.`]);
+  sec.push([nx?'If you keep going':'If you go in',!nx?insideWhy(R.k):nx.rez?`You meet <b>${esc(c.n)}</b>. ${q?`The cheapest way through is <b>${esc(cardOf(q.bu).n)}</b>, for ${cr(q.cost)}.`:`You have nothing that breaks a ${FWT[c.t]}, so its lines happen.`}`:'The firewall is face-down. If the Syndicate armed it and can pay, it wakes up, and you have to deal with it. If not, you walk past it and never learn what it was.']);
+  sec.push(['If you jack out','The run ends right here. The action is spent, but nothing else happens to you. Firewalls that woke up stay awake, so next time you know what’s waiting.'],['What you have',hand]);
+  return {s:!nx?`You’re past every firewall. Go in and you see what’s there; after that the run is over.`:nx.rez?(q?`You can get through it with ${esc(cardOf(q.bu).n)} for ${cr(q.cost)}. Leaving now is free.`:`Nothing you have breaks a ${FWT[c.t]}${ends?', and it can end the run':''}. Leaving now is free.`):`If it wakes up, you have to deal with it with ${cr(E.avail(V))} and ${E.plural(holdNow(),'card')} in hand. Leaving now is free.`,sec};
+}
+function encWhy(R,I,you,hand){
+  const f=cardOf(I.u), done=V.set?R.cut:0, all=((1<<f.subs.length)-1)&~done, q=all?breakOptions(I.u,popc(all)):[], have=E.avail(V), b=you&&ui.brk&&ui.brk.fu===I.u?ui.brk:null, n=b?popc(b.m):0, d=fireSum(f.subs,done|(b?b.m:0)), sec=[];
+  sec.push(['The firewall',`<b>${esc(f.n)}</b> is a ${FWT[f.t]} of strength ${E.strOf(V,I.u)}. Only a breaker for ${FWT[f.t]}s, or one for any firewall, can cut it, and it has to be at least as strong.`]);
+  sec.push(['Its lines, from the top',`<ul class="subl k-${f.t}">${f.subs.map((s,i)=>`<li>${subIc(s)}<span>${done&(1<<i)?`<s>${SUBTXT(s)}</s> Cut already.`:`<b>${dots(SUBTXT(s))}</b> ${lineWhy(s,you)}`}</span></li>`).join('')}</ul>`]);
+  const rig=V.B.rig.filter(x=>cardOf(x.u).brk);
+  sec.push([you?'Your breakers':'Their breakers',all&&rig.length?dlist(rig.map(x=>E.breakCost(V,x.u,I.u,0)==null?`<b>${esc(cardOf(x.u).n)}</b> doesn’t work on a ${FWT[f.t]}.`:sumNow(x.u,I.u,popc(all)).w)):all?`None in ${you?'your':'their'} rig yet.`:'Every line is cut, so nothing is needed.']);
+  if(!you) return {s:`They pay to cut lines. Lines they don’t cut happen, from the top down.${q.length?` Cutting all of them costs ${cr(q[0].cost)}, and they have ${have}.`:all?` They have nothing that breaks a ${FWT[f.t]}.`:''}`,sec:[...sec,['What the Ghost has',hand]]};
+  sec.push(['Cut or let it fire','Touch a line on the firewall to choose it. A line you cut does nothing. The others happen from the top down, until one of them ends the run. You can cut just the bad ones and take the rest.'+(V.set?' You can use one breaker, once, at each firewall.':'')]);
+  const L=leg(); if(L.some(a=>a.t==='cut'&&a.u==null)) sec.push(['Spend an action','This kind of firewall can also be cut with actions, 1 for each line, without a breaker.']);
+  if(L.some(a=>a.t==='cut'&&a.u!=null)) sec.push(['{botulus}','Each counter on it cuts one line here, whatever kind of firewall it is.']); if(L.some(a=>a.t==='weak')) sec.push(['{leech}','Each counter makes this firewall 1 weaker until you’re past it, so your breaker needs less.']);
+  sec.push(['What you have',hand]);
+  const risk=d>holdNow()?`<b class="bad">Careful: the lines that are left deal ${d} damage and you hold ${holdNow()}. That loses you the game.</b> `:'', by=ui.cutBy&&ui.cutBy.v===V.v;
+  const s=by?'One line, without a breaker. The others are still there after it.':!all?'Nothing on it can hurt you any more.':!q.length?`You need a breaker for ${FWT[f.t]}s. Without one, every line happens, from the top down.`:n?(x=>`Strength ${x.from} against ${x.to}${x.strong?`: ${cr(x.strong)} to match it`:' is enough'}. Cutting ${n===1?'1 line':`${n} lines`}: ${cr(x.cut)}. Together ${x.all} of your ${have}.`)(sumNow(b.u,I.u,n)):'Nothing chosen to cut: every line happens, from the top down.';
+  return {s:risk+s+(q.length&&!by&&!risk?' Touch a line to change that.':''),sec};
+}
+function accWhy(R,S1,you){
+  if(hushed()) return {s:'You find out which card it was only if they steal it or trash it.',sec:[['A look into Research','What the Ghost sees there is their secret. It stays where it was, and you’ll draw it as if nothing had happened.']]};
+  const u=R.acc[R.ai], c=cardOf(u), g=!!V.set, z=g?SG.loc(V,u).z:{R:'deck',H:'hand',X:'arch'}[E.where(V,u)]||'root', far=z!=='arch'&&z!=='none', n=c.trash!=null?(g?SG.trashCost(V,u):c.trash):null, pts=V.B.pts+(c.pts||0), win=winPts(), more=R.acc.length-R.ai-1, have=g?E.avail(V)+SG.aziCr(V):E.avail(V), sec=[], locked=g&&R.lockd;
+  const next=more>0?`Then you see ${more===1?'one more card':`${more} more cards`}.`:'Then the run is over, and it counts as a success.';
+  if(!you) return {s:c.k==='project'?(locked?'They can see it, but not take it on this run.':'A project the Ghost gets to see is theirs. You can’t stop it any more.'):'They look at it, and may be able to trash it.',sec:[['What they found',`<b>${esc(c.n)}</b>. {${E.UID[u]}|Read the card}.`]]};
+  const s=locked&&far&&(c.k==='project'||n!=null)?'The firewall you passed stops you from stealing or trashing anything on this run. You know what’s here now.':c.k==='project'?`Stealing is free. You’ll have ${pts} of the ${win} points you need${pts>=win?': that wins the game':''}.`
+    :z==='arch'?'It’s in the Archive already, so there’s nothing to do with it.':n!=null?`Trashing it means they can’t ${z==='root'||z==='up'?'use it any more':'play it later'}. ${!n?'It costs nothing.':have>=n?`It costs ${n} of your ${have}.`:`It costs ${n}, and you have ${have}.`} Leaving it is free.`:`You can’t steal or trash ${{fw:'a firewall',op:'an operation'}[c.k]||'this'}. But now you know they have it.`;
+  sec.push(['What it is',`<p><b>${esc(c.n)}</b>, ${kindName(c).toLowerCase()}. {${E.UID[u]}|Read everything about it}.</p>${c.k==='fw'?'':cardText(c).map(t=>`<p>${t}</p>`).join('')}`]);
+  sec.push(['Where it is',{deck:'In Research. If you leave it, it stays where it was, and they’ll draw it soon. You know what’s coming.',hand:'In the Syndicate’s hand. If you leave it, it stays there.',arch:'In the Archive, with their used cards.',root:`In ${S1}. If you leave it, it stays and keeps working.`,up:`In ${S1}. If you leave it, it stays and keeps working.`,none:'It’s gone already.'}[z]]);
+  if(c.k==='project') sec.push(['Points',`It’s worth ${E.plural(c.pts,'point')}. You have ${V.B.pts}, the Syndicate has ${V.A.pts}. ${win} wins.`]);
+  sec.push(['What’s next',next]); return {s,sec};
+}
+const deepBox = () => { let y=null; if(deepOn()&&!ui.moving) try{ y=stepWhy(); }catch(e){ console.error(e); }      // a missing explanation must never stop a game
+  return y?`<button class="deep" data-act="deepmore" ${y.sec.length?'':'disabled'}><span>${LK(y.s).replace(/<a [^>]*>|<\/a>/g,'')}</span>${y.sec.length?'<em>More</em>':''}</button>`:''; };
+// into the panel, right above its buttons
+const withDeep = h => { const d=deepBox(); if(!d) return h; const i=h.search(/<div class="(opts|bs|mini|whos|brks)/); return i<0?h+d:h.slice(0,i)+d+h.slice(i); };
+function deepSheet(){ const y=stepWhy(); if(!y) return deepAll(); const pd=V.pend[0], t=pd.k==='jack'?'Go on, or leave?':pd.k==='enc'?'At a firewall':pd.k==='acc'?'What you found':'Your choice';
+  return `<h2>${live()?t:'What’s going on'}</h2>${LK(para(y.s)+y.sec.map(([h,p])=>`<h3>${h}</h3>${/^<(ul|ol|p)/.test(p)?p:para(p)}`).join(''))}<div class="stack two whyb"><button class="btn" data-act="deepoff">Stop explaining</button><button class="btn main" data-act="close">Back to it</button></div>`; }
+// a run is over: why, and what that means
+function runNote(a,b){
+  if(!deepOn()||b.phase!=='play') return; const fx=b.fx||[], e=fx.find(f=>f.k==='runend'); if(!e) return;
+  const L=b.log.filter(l=>l.v===b.v), you=seatOf(a)==='B', sub=fx.filter(f=>f.k==='sub').find(f=>cardOf(f.u).subs[f.i][0]==='end'), end=L.find(l=>/the run ends/.test(l.t)), jack=L.some(l=>/jacks out/.test(l.t));
+  const t=e.ok?(you?'You got in and out':'The Ghost got in'):jack?(you?'You left':'The Ghost left'):'The run was stopped';
+  const p=e.ok?`It counts as a successful run, which some cards ask for. ${you?'Firewalls that woke up stay awake, and you know what they are now.':'Your firewalls that woke up stay awake, and need no more credits.'}`
+    :jack?(you?'The action is spent and you have nothing from it, but it cost you nothing more.':'They turned back on their own. What woke up stays awake.'):`${sub?`A line of ${esc(cardOf(sub.u).n)} that wasn’t cut ended it.`:end?dots(one1(esc(end.t).replace(/^.*?: /,''))):'Something in the way ended it.'} ${you?'To get past it next time you need the right breaker, and the credits for it.':'It protects this server as long as they can’t cut it.'}`;
+  toast(t,p,9000); const l=ui.toastQ[ui.toastQ.length-1]; if(l) l.note=1;
+}
+// names of cards in the log, as links
+let nameRx=null, nameSet=0;
+function linkNames(h){ const set=V.set||0; if(nameRx===null||nameSet!==set){ nameSet=set; const ids=Object.keys(C).filter(i=>set?C[i].g:!C[i].g).sort((x,y)=>C[y].n.length-C[x].n.length); nameRx=[new RegExp('('+ids.map(i=>esc(C[i].n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g'),Object.fromEntries(ids.map(i=>[esc(C[i].n),i]))]; }
+  return h.replace(nameRx[0],m=>cardLink(nameRx[1][m],m)); }
+const DODEEP={
+  why:d=>openSheet({k:'why',a:d.a,s:d.s??null,live:1,back:ui.sheet&&ui.sheet.k==='deepall'?ui.sheet:null}), deepall:()=>openSheet({k:'deepall',live:1}), deepmore:()=>openSheet({k:'deep',live:1}),
+  endsure:()=>{ closeSheet(true); act({t:'end'}); }, dopurge:()=>{ closeSheet(true); act({t:'purge'}); },
+  deepoff:()=>{ prefs.deep=false; savePrefs(); ui.sheet=null; render(); toast('Explanations off','Turn them back on in Settings.'); }};
 
 // ---------- saved games ----------
 function summarize(g,s){
@@ -9300,16 +9551,16 @@ function joinCode(code,near){
   if(g && !t && g.table) toast('This is the table','To play on this device, delete the game here first, then join it again.');
 }
 const DO={
-  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet?ui.sheet.k!=='card'?ui.sheet:ui.sheet.back:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.k==='card'?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
+  close:()=>closeSheet(), card:d=>openSheet({k:'card',u:d.u!=null?+d.u:null,at:d.at||null,live:d.at?1:0,back:ui.sheet?ui.sheet.k!=='card'?ui.sheet:ui.sheet.back:null}), cardref:d=>{ const o=ui.sheet; openSheet({k:'card',ref:1,u:d.who?null:+d.u,who:d.who||null,back:o&&o.ref?o.back:o}); }, rjump:d=>{ const s=$('#lsheet .sheet'), t=s&&s.querySelector('#'+d.t); if(t) s.scrollTo({top:d.t==='r-top'?0:t.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-58,behavior:RM?'auto':'smooth'}); }, srv:d=>openSheet({k:'srv',k2:d.k,live:1}),
   stripinfo:d=>openSheet({k:'stripinfo',w:d.w}), statinfo:()=>openSheet({k:'statinfo'}), log:()=>openSheet({k:'log'}), menu:()=>openSheet({k:'menu'}), settings:()=>openSheet({k:'settings'}), rules:()=>openSheet({k:'rules'}), lessons:()=>openSheet({k:'lessons'}), link:()=>openSheet({k:'link'}), players:()=>openSheet({k:'players'}), solosheet:()=>openSheet({k:'solo'}), soundsheet:()=>openSheet({k:'sound'}),
   // ----- moves
-  do:d=>{ closeSheet(true); act({t:d.a}); },
-  endturn:()=>{ if(ui.sure===V.v){ act({t:'end'}); return; } ui.sure=V.v; snd('tap'); put('acts',actsHTML()); const v=V.v; setTimeout(()=>{ if(ui.sure===v){ ui.sure=-1; if(V&&!ui.home) put('acts',actsHTML()); } },3200); },
+  do:d=>{ if(deepOn()&&!d.sure&&main()&&WHYT[d.a]){ DODEEP.why(d); return; } closeSheet(true); act({t:d.a}); },
+  endturn:()=>{ if(deepOn()&&main()){ DODEEP.why({a:'end'}); return; } if(ui.sure===V.v){ act({t:'end'}); return; } ui.sure=V.v; snd('tap'); put('acts',actsHTML()); const v=V.v; setTimeout(()=>{ if(ui.sure===v){ ui.sure=-1; if(V&&!ui.home) put('acts',actsHTML()); } },3200); },
   playcard:d=>{ const i=dropInfo(+d.u); closeSheet(true); if(i.list) openOne(i); else if(i.a) act(i.a); }, choose:d=>{ const i=dropInfo(+d.u); if(i.place) openPlace(i.place); },
-  runpick:()=>{ if(ui.place) unplace(); else if(live()) openPlace(runPlace(null)); },
-  advpick:()=>{ if(ui.place){ unplace(); return; } const all=leg().filter(a=>a.t==='adv'); if(all.length>1&&all.some(a=>a.p!=null)){ openOne({title:'Advance which card?',list:all.map(a=>{ const o=a.p==null?E.site(S,a.s).root:E.iceOf(S,a.s)[+a.p]; return {a,u:o.u,s:`${E.srvName(S,a.s)}, ${o.prog} now`}; })}); return; } if(all.length===1){ act(all[0]); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
+  runpick:d=>{ if(ui.place) unplace(); else if(deepOn()&&!d.sure&&main()) DODEEP.why({a:'run'}); else if(live()) openPlace(runPlace(null)); },
+  advpick:d=>{ if(ui.place){ unplace(); return; } if(deepOn()&&!d.sure&&main()){ DODEEP.why({a:'adv'}); return; } if(d.sure) ui.sheet=null; const all=leg().filter(a=>a.t==='adv'); if(all.length>1&&all.some(a=>a.p!=null)){ openOne({title:'Advance which card?',list:all.map(a=>{ const o=a.p==null?E.site(S,a.s).root:E.iceOf(S,a.s)[+a.p]; return {a,u:o.u,s:`${E.srvName(S,a.s)}, ${o.prog} now`}; })}); return; } if(all.length===1){ act(all[0]); return; } const p=advPlace(), k=Object.keys(p.t); if(k.length===1) act({t:'adv',s:p.t[k[0]].k}); else if(k.length) openPlace(p); },
   unplace:()=>{ snd('close'); unplace(); }, placeno:()=>snd('error'), plot:()=>toast('New site','An empty plot. Drag a card or a firewall here to open another site.',3200),
-  doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
+  doinstall:d=>act({t:'install',u:+d.u,to:d.k}), dorun:d=>{ if(deepOn()&&!d.sure&&main()){ openSheet({k:'why',a:'run',s:d.k,live:1,back:ui.sheet}); return; } ui.sheet=null; act({t:'run',k:d.k}); }, doevk:d=>act({t:'event',u:+d.u,k:d.k}),
   doadv:d=>{ ui.sheet=null; act(d.p!=null&&d.p!=='r'?{t:'adv',s:d.k,p:d.p}:{t:'adv',s:d.k}); }, dorez:d=>{ ui.sheet=null; act({t:'rez',k:d.k,p:d.p}); }, dotrashc:d=>{ ui.sheet=null; act({t:'trashc',u:+d.u}); },
   doarm:d=>act({t:'arm',k:d.k,p:d.p}),
   bpick:d=>{ if(!ui.brk) return; ui.brk.u=+d.u; snd('pick'); render(); }, bsub:d=>{ if(ui.cutBy&&ui.cutBy.v===V.v){ const u=ui.cutBy.u; ui.cutBy=null; act(u==null?{t:'cut',i:+d.i}:{t:'cut',i:+d.i,u}); return; } if(!ui.brk) return; ui.brk.m^=(1<<+d.i); snd('pick'); hap('light'); render(); }, dobrk:()=>{ const b=ui.brk; if(b&&b.m) act({t:'brk',u:b.u,m:b.m}); },
@@ -9379,7 +9630,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{ if(ev.target.id==='sproto') SND.setOpt('proto',ev.target.value); if(ev.target.id==='svol') SND.setOpt('vol',+ev.target.value); });
 document.addEventListener('input',ev=>{ if(ev.target.id==='myname') saveName(); if(ev.target.id==='jcode') ui.jcode=ev.target.value; });
-Object.assign(DO,DOG);
+Object.assign(DO,DOG,DODEEP);
 function rematch(swap,set){
   if(!G || isTable()) return;
   if(isNet() && ui.invite && !games[ui.invite.gid]){ DO.invjoin(); return; }     // the other player has just started one: join it
@@ -9414,7 +9665,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet} };
+window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, deep:{stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }

@@ -7,9 +7,9 @@ function render(){
   const B=document.body.classList; B.toggle('in-home',!V||ui.home); B.toggle('in-game',!!V&&!ui.home); B.toggle('table',!!V&&!ui.home&&isTable());
   if(!V || ui.home){ $('#home').innerHTML=homeHTML(); for(const k in last) delete last[k]; $('#pins').innerHTML=''; $('#fx').querySelectorAll('.ring').forEach(n=>n.remove()); renderLayer(); return; }
   const vs=viewSeat(), os=opp(vs), run=inRun(), ask=!run&&asking()&&!ui.peek;
-  B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('asking',ask); B.toggle('opening',!!V.set&&!V.turn); B.toggle('placing',!!ui.place);
+  B.toggle('A',vs==='A'); B.toggle('B',vs==='B'); B.toggle('running',run); B.toggle('asking',ask); B.toggle('opening',!!V.set&&!V.turn); B.toggle('placing',!!ui.place); B.toggle('deepon',deepOn());
   put('top',topHTML()); put('rival',whoHTML(os,false)); put('rigA',os==='B'?rigHTML():''); put('rigB',vs==='B'?rigHTML():'');
-  put('me',whoHTML(vs,true)); put('acts',actsHTML()); put('panel',run||ask?panelHTML():''); put('show',run?showHTML():'');
+  put('me',whoHTML(vs,true)); put('acts',actsHTML()); put('panel',run||ask?withDeep(panelHTML()):''); put('show',run?showHTML():'');
   put('say',sayHTML()); syncHand(); drawPins(); relayout(); renderLayer();
 }
 function relayout(){
@@ -52,7 +52,7 @@ function actsHTML(){
   const L=leg(), has=t=>L.some(x=>x.t===t), m=main(), a=E.actor(V);
   if(!live()){ const who=a==null?'':nm(a); return `${V===S&&isNet()?undoBtn():''}<div class="ab" style="opacity:.75">${isNet()&&!G.mySeat&&!isTable()?'Joining…':watching()?`${nm(G.oneSeat)} is playing both sides`:V!==S?`${who}…`:G.ai?`${who} is thinking…`:`Waiting for ${who}`}</div>`; }
   if(V.pend[0]&&V.pend[0].k==='disc') return `${undoBtn()}<div class="ab" style="opacity:.8">${isTable()?`${nm(a)} discards ${V[a].hand.length-E.handMax(V,a)} on their own device`:`Discard ${E.plural(V[a].hand.length-E.handMax(V,a),'card')}`}</div>`;
-  const b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls}" data-act="${act}" ${x} ${dis?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+  const why=deepOn()&&m, b=(act,x,icn,t,s,dis,cls='')=>`<button class="ab ${cls} ${dis&&why?'no':''}" data-act="${act}" ${x} ${dis&&!why?'disabled':''}>${icn?ic(icn):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
   let h=undoBtn()+b('do','data-a="credit"','cred','+1','',!has('credit'))+b('do','data-a="draw"','deck','Draw','',!has('draw'));
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
   else { h+=b('advpick',`aria-label="Advance${advTo(L)?', '+advTo(L):''}"`,'adv','Advance',advTo(L),!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
@@ -94,9 +94,10 @@ function sayHTML(){
   if(ui.place) return `<div class="cap"><span>${ui.place.say}</span><button data-act="unplace">Cancel</button></div>`;
   if(ui.cap) return `<div class="cap"><span>${ui.cap}</span>${ui.skip?'<button data-act="skip">Skip</button>':''}</div>`;
   if(!live()) return '';
-  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.</span></div>`;
+  const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.${deepOn()?` <small>That’s the most you can keep at the end of a turn. ${pd.who==='A'?(V.set?'What you throw away goes to the Archive, face-down. A project there can be stolen by a run on it.':'What you throw away goes to the Archive, where a run can find it.'):'What you throw away goes to your used cards.'}</small>`:''}</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
-  const s=hint(); return s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
+  const s=hint(), d=deepOn()&&main(), t=s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
+  return !d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
 }
 // the coach's suggestions, worked out once per position and off the drawing path
 let hintFor=null, hints=[], hintT=0;
@@ -135,7 +136,7 @@ function encounterHTML(R,me){
   if(by) h+=`<p class="pp"><b>Tap the line you want to cut.</b></p>`;
   else if(!all) h+=`<p class="pp">Every line is cut. ${next}</p>`;
   else if(!opts.length) h+=`<p class="pp">Nothing in ${T?'the':'your'} rig breaks a ${FWT[f.t]}. ${next}</p>`;
-  else { h+=`<p class="pp">Tap a line on the firewall to cut it or leave it. ${next}</p>`;
+  else { h+=`<p class="pp">${deepOn()?'':'Tap a line on the firewall to cut it or leave it. '}${next}</p>`;
     if(opts.length>1) h+=`<div class="brks">${opts.map(o=>{ const c=cardOf(o.bu); return `<button class="brk ${b.u===o.bu?'on':''}" data-act="bpick" data-u="${o.bu}"><span class="th a-${c.id}"></span><span>${esc(c.n)}<small>${cr(o.cost)} for ${done?'the rest':'all'}${c.id==='mayfly'?', then it’s gone':''}</small></span></button>`; }).join('')}</div>`; }
   if(V.set) h+=gExtras(I,f);
   return h+`<div class="bs">${opts.length?`<button class="btn gh" data-act="dobrk" ${n&&cost<=have?'':'disabled'}>${n===popc(all)?'Cut through':n?`Cut ${n} of ${popc(all)}`:'Cut'}<small>${n?`${esc(cardOf(b.u).n)}, ${cost>have?`${cr(cost)}, ${T?nm('B')+' has':'you have'} ${have}`:`${cost} of ${T?'':'your '}${cr(have)}`}`:'choose a line'}</small></button>`:''}<button class="btn ${!all?'gh':opts.length?'':'danger'}" data-act="do" data-a="fire">${all?'Let it fire':'Go on'}</button></div>`;

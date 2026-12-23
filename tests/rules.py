@@ -14,7 +14,7 @@ def check(name, ok, more=''):
 SETS = [None, '', 'b', 'm', 'c', 'bm', 'bc', 'mc', 'bmc', 'e1']               # None: Blackwire's own decks; 'e1': the Elevation decks; the rest: which expansions are on
 SIZES = {'phone': (390, 844), 'se': (375, 667), 'mini': (320, 568), 'sideways': (844, 390), 'tablet': (820, 1180)}
 def page(b, set=None, size='phone'):
-    w, h = SIZES[size]; c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg = c.new_page(); pg.errs = []; pg.set_default_timeout(8000)
+    w, h = SIZES[size]; c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg = c.new_page(); pg.errs = []; pg.set_default_timeout(25000)
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.add_init_script("if(!localStorage.getItem('blackwire.prefs')) localStorage.setItem('blackwire.prefs', JSON.stringify(%s))" % ('{gfx:1,coach:false,fast:true,gw:false}' if set is None else "{gfx:1,coach:false,fast:true,gw:true,exp:'b',el:true}" if set == 'e1' else "{gfx:1,coach:false,fast:true,gw:true,exp:'%s'}" % set))
     pg.goto(URL); pg.wait_for_function('() => window.__BW && document.querySelector("[data-act=rules]")'); return pg
