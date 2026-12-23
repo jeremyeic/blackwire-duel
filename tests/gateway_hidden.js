@@ -18,7 +18,8 @@ const says = (t, n) => new RegExp('(^|[^\\p{L}])' + n.replace(/[.*+?^${}()|[\]\\
 const rules = /[Ii]t wakes up if it’s armed and they can afford it|if it’s armed and they can pay, it wakes up|If the Syndicate armed it and can pay, it wakes up|If it’s an Urtica Cipher, that’s \d+ damage|Broken by [^.]*\.|It wakes if it’s armed and they can pay/g;
 function scan(where) {
   for (const root of roots) for (const e of root.querySelectorAll('*')) if (!e.closest('.gone')) for (const a of e.attributes) {      // (.gone: a card on its way out of this player's hand)
-    if (/^data-(u|gate|root|rig|srt)$/.test(a.name) && ids.has(a.value) && (who === 'T' || !/^Face-down/.test(e.getAttribute('aria-label') || ''))) bad('hidden card number ' + a.name + '=' + a.value + ' (' + name(+a.value) + ')', where);
+    if (e.dataset.act === 'cardref' && !e.closest('.big')) { if (a.name === 'data-u' && secret.includes(name(+a.value))) bad('a link to ' + name(+a.value), where); }      // a name in a text leads to the page of that kind of card, not to one card in the game
+    else if (/^data-(u|gate|root|rig|srt)$/.test(a.name) && ids.has(a.value) && (who === 'T' || !/^Face-down/.test(e.getAttribute('aria-label') || ''))) bad('hidden card number ' + a.name + '=' + a.value + ' (' + name(+a.value) + ')', where);
     if (a.name !== 'd') for (const n of secret) if (says(a.value, n)) bad(n + ' in ' + a.name, where);
     if (a.name === 'class') for (const u of hid) if (!ok.has(name(u)) && !log.includes(name(u)) && a.value.split(' ').includes('a-' + E.cardOf(u).id)) bad('the picture of ' + name(u), where);
   }

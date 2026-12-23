@@ -14,7 +14,10 @@ def prefs(ph, **kw):
     if kw.get('exp') == 'e1': kw.update(el=True, exp='b')
     ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc',deep:!!window.__deep}, p)))", kw); ph.page.goto(URL)
 def setof(exp): return 'e1' if exp == 'e1' else 's' + exp
-def leaks(ph, who, deep=False): return ph.ev('([who, deep]) => { %s }' % HID, [who, deep])
+WAITS = [0]                                                   # DEEP=1: scans of a screen that only waits, with an explanation on it
+def leaks(ph, who, deep=False):
+    if e2e.DEEP and ph.ev("() => !!window.__BW.V && !window.__BW.canAct() && !!document.querySelector('.deep')"): WAITS[0] += 1
+    return ph.ev('([who, deep]) => { %s }' % HID, [who, deep])
 
 def gmove(p, a):
     """One legal move by real taps. The Gateway's own moves here, the others as in the classic game."""
@@ -292,6 +295,7 @@ if __name__ == '__main__':
             except Exception as e:
                 import traceback; traceback.print_exc(); check(name + ': ran without exceptions', False, str(e)[:400])
         browser.close()
+    if e2e.DEEP and {'two', 'twoe'} & set((e2e.ONLY or 'two').split(',')): check('explaining: the screen that waits had an explanation on it, and was read for secrets (%d times)' % WAITS[0], WAITS[0] > 3, WAITS[0])
     fails = [r for r in e2e.results if not r[1]]; print('\nmoves made by taps:', ' '.join(sorted(used))); print('%d checks, %d failed' % (len(e2e.results), len(fails)))
     for f in fails: print('  FAIL', f[0], str(f[2])[:600])
     sys.exit(1 if fails else 0)

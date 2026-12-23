@@ -180,7 +180,7 @@ let pinH='';
 function drawPins(){
   let h=''; const P=ui.place, T=P&&P.t, syn=sees('A');
   if(inRun()){ const pd=V.pend[0]; if(pd&&pd.k==='enc'&&!ui.moving){ const I=E.iceOf(V,V.run.k)[V.run.pos-1], f=cardOf(I.u), me=live(), b=me&&ui.brk&&ui.brk.fu===I.u?ui.brk:{m:0,u:null}, done=V.set?V.run.cut:0, by=me&&ui.cutBy&&ui.cutBy.v===V.v;
-      h=`<div class="srts k-${f.t}" data-srt="${I.u}">${f.subs.map((s,i)=>{ const was=!!(done&(1<<i)), on=was||!by&&!!(b.m&(1<<i)), can=me&&!was&&(by||b.u!=null); return `<button class="srt ${on?'cut':''}" data-act="bsub" data-i="${i}" style="top:${i*52}px" ${can?'':'disabled'} aria-pressed="${on}">${subIc(s)}<span>${subShort(s)}</span>${was?'<em>cut</em>':can?`<em>${by?'tap':on?'cut':'fires'}</em>`:''}</button>`; }).join('')}</div>`; } }
+      h=`<div class="srts k-${f.t}" data-srt="${I.u}">${f.subs.map((s,i)=>{ const was=!!(done&(1<<i)), on=was||!by&&!!(b.m&(1<<i)), can=me&&!was&&(by||b.u!=null); return `<button class="srt ${on?'cut':''}" data-act="bsub" data-i="${i}" style="top:calc(${i}*var(--sp,52px))" ${can?'':'disabled'} aria-pressed="${on}">${subIc(s)}<span>${subShort(s)}</span>${was?'<em>cut</em>':can?`<em>${by?'tap':on?'cut':'fires'}</em>`:''}</button>`; }).join('')}</div>`; } }
   else {
     const tight=V.set&&innerWidth<560&&V.sites.length+3+(plot(V)?1:0)>6, few=(n,w)=>tight?String(n):E.plural(n,w);
     const lane=(key,k,name,sub)=>{ const t=T&&T[key], act=t?(t.ok?`data-act="${P.act}" ${P.u!=null?`data-u="${P.u}"`:''}`:'data-act="placeno"'):T?'data-act="unplace"':'data-act="srv"';
@@ -204,7 +204,7 @@ function posPins(){
     else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; n.classList.toggle('nar',w<48); n.classList.toggle('tin',w<32); if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
     else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); n.classList.toggle('nar',w<38); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
     else if(d.ups){ const L=A.lanes[d.ups]; if(!L){ n.style.display='none'; continue; } w=L.bw||L.w; h=n.children.length*30; x=L.nx-w/2; y=sr.bottom-48-h; n.classList.toggle('nar',w<74); }
-    else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const k=n.children.length*52-6; w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
+    else if(d.srt){ const g=A.gates[d.srt]; if(!g){ n.style.display='none'; continue; } const m=n.children.length, sp=clamp(Math.floor((sr.bottom-ui.top-2)/m),40,52), k=m*sp-6; n.style.setProperty('--sp',sp+'px'); w=clamp(g.x1-g.x0,190,330); x=(g.x0+g.x1)/2-w/2; h=k; y=clamp((g.y0+g.y1)/2-k/2,ui.top,Math.max(ui.top,sr.bottom-k-4)); }
     n.style.display=''; const s=n.style, t=`translate(${R(x)}px,${R(y)}px)`, ww=R(w)+'px', hh=R(h)+'px'; if(s.transform!==t) s.transform=t; if(s.width!==ww) s.width=ww; if(s.height!==hh) s.height=hh; }
   // A site's own card is the smallest thing on its lane. Its whole building counts as the card, down to the first firewall and a little over it.
   for(const [n,x,y,w,h] of roots){ const L=A.lanes[n.dataset.ln], f=first[n.dataset.ln]; if(!L) continue; const side=Math.max(4,(L.w-w)/2+3), up=clamp(y-L.top+12,14,90), low=f?f[0]+Math.min(9,f[1]*.24)-(y+h):16, v=`${R(-up)}px ${R(-side)}px ${R(-Math.max(-6,low))}px`; if(n.dataset.hit!==v){ n.dataset.hit=v; n.style.setProperty('--hit',v); } }

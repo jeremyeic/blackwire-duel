@@ -28,7 +28,7 @@ const placeIn = () => { const o=$('#lsheet .sheet'); return o?{top:o.scrollTop,o
 const OVERGATE=['menu','settings','rules','log','link','players','upgrade','confirm','primer','cards','again'];      // sheets with no cards on them: these may lie over the pass-the-phone screen
 function renderLayer(){
   let base='', key='';
-  if(ui.sheet) ui.toastQ=ui.toastQ.filter(t=>!t.note);          // the note after a run makes way for what's being read
+  if(ui.sheet||ui.gate) ui.toastQ=ui.toastQ.filter(t=>!t.note);          // the note after a run makes way for what's being read, and isn't for the next player
   if(S && !ui.home){
     if(ui.over && S.phase==='over' && ui.overSeen!==S.v) base=overHTML();
     else if(isNet() && !G.mySeat && !(isTable() && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) base=waitJoinHTML(); }
@@ -131,7 +131,7 @@ function inspHTML(u,at){
     if(loc.z==='rig'){ if(c.load) more+=`<div class="box">${cr(loc.x.cred)} left on it.</div>`;
       if(mine&&A&&c.k==='contact') b+=btn('dotrashc',`data-u="${u}"`,'Trash it',V.B.tags?'1 action and 2 credits':'only while the Ghost is tagged',L.some(x=>x.t==='trashc'&&x.u===u),'danger'); }
   }
-  if(deepOn()&&!hidden&&live()){ const y=loc.z==='hand'&&b?cardWhy(c):boardWhy(b); if(y) more+=`<div class="box deepb">${y}</div>`; }
+  if(deepOn()&&live()){ const y=loc.z==='hand'&&b?cardWhy(c):boardWhy(b); if(y) more+=`<div class="box deepb">${y}</div>`; }
   const row=inPlay?laneRow(loc.k,u):'';
   return `<div class="insp ${row?'rowed':''}" data-act="scrim" role="dialog" aria-modal="true">${row}<button class="ib" style="position:absolute;right:max(6px,var(--sr));top:max(6px,var(--st))" data-act="close" aria-label="Close">${ic('x')}</button><div class="hold">${big}</div>${where||eyesOn(u,loc.z,o)?`<div class="where">${where}${eyesOn(u,loc.z,o)}</div>`:''}${more?`<div class="more">${more}</div>`:''}${b?`<div class="bs">${b}</div>`:''}</div>`;
 }

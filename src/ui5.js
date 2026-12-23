@@ -424,7 +424,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, deep:{stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
+window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, deep:{render,stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }

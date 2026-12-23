@@ -39,7 +39,9 @@ def move(p, a, by='tap'):
     t = a['t']; card = f'#hand .card[data-u="{a.get("u")}"]'
     if t in ('credit', 'draw', 'untag'): p.click(f'#acts [data-a={t}]')
     elif t in ('go', 'jack', 'fire', 'take', 'trash', 'leave'): p.click(f'#panel [data-a={t}]')
-    elif t == 'end': p.click('[data-act=endturn]'); p.click('[data-act=endturn]')
+    elif t == 'end':
+        p.click('[data-act=endturn]')
+        if not p.evaluate('() => !!window.__deep'): p.click('[data-act=endturn]')              # (explaining: the sheet's own button is the second touch)
     elif t == 'run':
         if by == 'drag': drag(p, '#runb', lambda: lane(p, a['k']))
         else: p.click('#runb'); tap_lane(p, a['k'])

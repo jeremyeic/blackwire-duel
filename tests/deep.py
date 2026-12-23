@@ -1,8 +1,9 @@
 """The switch "Explain everything": what an action does before it's taken, and every step of a run.
-  python tests/deep.py [--only words,true,taps,fit,leaks,page] [--sizes mini,sideways,se,phone]
+  python tests/deep.py [--only words,true,taps,cards,fit,leaks,page] [--sizes mini,sideways,se,phone]
 words:  whole games in every set: each action, server, step and question has a text, without holes in it, short enough for the panel
 true:   what the texts promise is what happens: credits, cards, actions left, the price of cutting, damage that would lose the game
 taps:   with the switch on the first touch explains and the second acts; with it off nothing changes; dragging a run asks first too
+cards:  every button under a card has its line, in the hand too; an action that isn't possible says why
 fit:    on small screens and sideways the buttons, the breakers and the lines of the firewall stay on screen and in reach, no text is cut off
 leaks:  the side that isn't choosing reads nothing it doesn't know, not even that there is something to choose
 page:   a touch on the big card opens its page, and closing it goes back to the card; a page doesn't outlive the pass-the-phone screen"""
@@ -12,7 +13,7 @@ from playwright.sync_api import sync_playwright
 import rules as R, sight as X
 check, name, start = R.check, R.name, X.start
 SRC = lambda f: X.source('../src/' + f)
-ON = "() => { __BW.prefs.deep = true; __BW.prefs.coach = false; window.dispatchEvent(new Event('resize')); }"
+ON = "() => { __BW.prefs.deep = true; __BW.prefs.coach = false; __BW.deep.render(); }"
 GATE = X.GATE
 # one move further, mostly as the computer would play it, sometimes anything at all
 JS = """() => { const X = __BW, E = X.E, D = X.deep; let s = 7; const T = window.T = {};
@@ -106,6 +107,26 @@ FIT = """() => { const W = innerWidth, H = innerHeight, out = [], r = e => e.get
  for (const e of P.querySelectorAll('.brk')) { const q = r(e), bs = P.querySelector('.bs'); if (bs && q.bottom - r(bs).top > q.height / 2) out.push('breaker under the buttons: ' + e.innerText.replace(/\\n/g, ' ')); }
  for (const e of P.querySelectorAll('.pp')) if (e.offsetParent && e.scrollHeight > e.clientHeight + 3 && !(__BW.S.pend[0].k === 'acc' && __BW.deep.LK(__BW.deep.stepWhy().sec.flat().join(' ')).includes(e.innerHTML.slice(0, 40)))) out.push('cut off: ' + e.innerText.slice(0, 90)); if (P.scrollWidth > P.clientWidth + 1) out.push('too wide');
  for (const e of document.querySelectorAll('#pins .srt, .srt')) if (e.offsetParent !== null && !seen(e)) out.push('line of the firewall: ' + e.innerText.replace(/\\n/g, ' ')); return out; }"""
+def cards(b):
+    for s in SETS:
+        w = f'cards {name(s)}: '; seen = {}; bad = []; pg = go(b, s, 'phone')
+        for seed in range(1, 9):
+            r = pg.evaluate("""async seed => { const X = __BW, E = X.E, D = X.deep, T = window.T, seen = {}, bad = []; T.seed(seed * 3571); let over = false;
+              for (let i = 0; i < 300; i++) { if (!T.ready()) { over = true; break; } if (!X.S.pend.length && !X.S.run && T.rnd() < .5) { D.render(); const n = X.G.moves.length;
+                  for (const e of [...document.querySelectorAll('#g [data-act=card], #pins [data-act=card], #hand .card')].map(e => [e, e.closest('#hand')])) { if (!e[0].isConnected || e[1] && (e[0].classList.contains('gone') || !X.S[X.S.cur].hand.includes(+e[0].dataset.u))) continue; e[0].click(); const I = document.querySelector('.insp'); if (!I) continue; const acts = [...I.querySelectorAll('.bs .btn')], box = I.querySelector('.deepb'), t = box ? box.innerText : '';
+                    if (e[1]) { seen.hand = (seen.hand || 0) + 1; if (!t.trim() || T.holes(t)) bad.push('hand: ' + I.innerText.slice(0, 90)); }
+                    else if (acts.length) { for (const a of acts) { const k = a.dataset.act || 'no'; seen[k] = (seen[k] || 0) + 1; } if (!box || box.querySelectorAll('li').length < new Set(acts.map(a => a.dataset.act || 'doadv')).size || T.holes(t)) bad.push(acts.map(a => a.dataset.act + ' ' + a.innerText).join(', ') + ' / ' + t.slice(0, 120)); }
+                    const c = document.querySelector('#layer [data-act=close]'); if (c) c.click(); X.ui.sheet = null; } if (X.G.moves.length !== n) bad.push('a move was made'); }
+                T.move(.3); if (i % 20 === 0) await new Promise(q => setTimeout(q, 0)); } return {seen, bad, over}; }""", seed)
+            bad += r['bad']
+            for k, v in r['seen'].items(): seen[k] = seen.get(k, 0) + v
+            if r['over']: pg.context.close(); pg = go(b, s, 'phone')
+        print('  ', seen); check(w + 'every button under a card is explained', not bad and seen.get('hand', 0) > 50 and seen.get('dorun', 0) > 10 and seen.get('doarm', 0) > 10, (seen, sorted(set(bad))[:5])); check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
+    # an action that isn't possible: the button is dim, a touch says why, and nothing moves
+    for z, s in (('mini', None), ('sideways', 'bmc')):
+        for what, want, poke, sel in (('advance with nothing to advance', "S.turn<3&&S.cur==='A'&&!S.pend.length&&!E.legal(S).some(a=>a.t==='adv')", '', '[data-act=advpick]'), ('draw from an empty deck', GH, '__BW.S.B.deck.length = 0', '[data-act=do][data-a=draw]'), ('lose a tag without credits', GH, '__BW.S.B.tags = 1; __BW.S.B.cred = 1', '[data-act=do][data-a=untag]')):
+            pg = to(b, s, z, want, range(3, 40)); pg.evaluate('() => { ' + poke + "; __BW.deep.render(); }"); pg.wait_for_timeout(250); n = moves(pg); dim = pg.evaluate("q => +getComputedStyle(document.querySelector('#acts ' + q)).opacity", sel); pg.click('#acts ' + sel); pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); off = pg.evaluate("() => document.querySelector('.sheet .whyb .btn:last-child').disabled")
+            check(f'cards {z}, {name(s)}: {what}: dim, and it says why', dim < .6 and off and 'not possible now' in t and moves(pg) == n and len(pg.locator('.sheet .whyb + .dimt').inner_text()) > 12 and not pg.errs, (dim, off, t[:200], pg.errs)); pg.context.close()
 def fit(b):
     for z in SIZES:
         for s in SETS:
@@ -126,6 +147,7 @@ LEAK = """async seed => { const X = __BW, E = X.E, D = X.deep, T = window.T, bad
      const hid = (w === 'A' ? [...S.B.hand, ...S.B.deck, ...S.A.deck] : [...S.A.hand, ...S.A.deck, ...S.B.deck, ...down, ...E.fd(S)]).filter(u => u !== acc || deckLook && w === 'A'), open = new Set([...S.A.arch.filter(u => !E.fd(S).includes(u)), ...S.B.heap, ...S.A.scored, ...S.B.scored, ...S.B.rig.map(x => x.u), ...spots.filter(o => o.rez).map(o => o.u), ...(w === 'A' ? [...S.A.hand, ...down, ...E.fd(S)] : S.B.hand), ...(acc >= 0 && !(deckLook && w === 'A') ? [acc] : [])].map(u => E.cardOf(u).n));
      for (const c of new Set(hid.map(u => E.cardOf(u).n))) if (!open.has(c) && new RegExp('(^|[^\\\\p{L}])' + esc(c) + '($|[^\\\\p{L}])', 'u').test(t)) bad.push(pd.k + ' names ' + c + ': ' + t.slice(0, 120));
      if (!['jack', 'enc', 'acc', 'disc'].includes(pd.k) && t.trim() !== 'Nothing for you to do: the game goes on as soon as they’ve chosen.') bad.push(pd.k + ' says ' + t.slice(0, 120)); if (['score', 'mer', 'merP'].includes(pd.k)) bad.push(pd.k + ' shows that there is something to choose'); } }
+  if (pd && E.actor(S) === 'B') { const was = X.ui.gate; X.ui.gate = 'B'; let y = null; try { y = D.stepWhy(); } catch (e) { bad.push('B looking on, ' + pd.k + ': ' + e.message); } X.ui.gate = was; if (y && /your firewalls work by|They pay to cut|Their breakers|What the Ghost has|is their secret|They can go on or leave|What they found|The Ghost holds \\d/.test(T.plain(y.s + y.sec.flat().join(' ')))) bad.push('the Ghost reads the Syndicate’s text, ' + pd.k + ': ' + y.s.slice(0, 120)); n.voice = (n.voice || 0) + 1; }
   { const w = E.actor(S), t = T.texts().map(q => q[1].map(x => T.plain(D.LK(x))).join(' ')).join(' ').replace(/and play Kill Switch/g, ''), spots = E.servers(S).flatMap(k => [...E.iceOf(S, k), ...((E.site(S, k) || {}).root ? [E.site(S, k).root] : []), ...E.upsOf(S, k)]), down = spots.filter(o => !o.rez).map(o => o.u), R = S.run, acc = R && R.acc ? R.acc[R.ai] : -1, mine = pd ? E.opts(S, pd).map(o => o.u).filter(u => u != null) : [];
     const hid = (w === 'A' ? [...S.B.hand, ...S.B.deck, ...S.A.deck] : [...S.A.hand, ...S.A.deck, ...S.B.deck, ...down, ...E.fd(S)]).filter(u => u !== acc && !mine.includes(u)), open = new Set([...S.A.arch.filter(u => !E.fd(S).includes(u)), ...S.B.heap, ...S.A.scored, ...S.B.scored, ...S.B.rig.map(x => x.u), ...spots.filter(o => o.rez).map(o => o.u), ...(w === 'A' ? [...S.A.hand, ...down, ...E.fd(S)] : S.B.hand), acc, ...mine].filter(u => u >= 0).map(u => E.cardOf(u).n)); n.own = (n.own || 0) + 1;
     for (const c of new Set(hid.map(u => E.cardOf(u).n))) if (!open.has(c) && !(D.qCard && pd && D.qCard(pd) && (E.C[D.qCard(pd)] || {}).n === c) && new RegExp('(^|[^\\p{L}])' + esc(c) + '($|[^\\p{L}])', 'u').test(t)) bad.push('own ' + w + (pd ? ' ' + pd.k : '') + ' names ' + c + ': ' + t.slice(Math.max(0, t.indexOf(c) - 70), t.indexOf(c) + 50)); }
@@ -141,7 +163,7 @@ def leaks(b):
 def page(b):
     for z, s in (('phone', None), ('mini', 'bmc'), ('sideways', 'e1')):
         for deep in (False, True):
-            w = f'page {z}, {name(s)}{", explaining" if deep else ""}: '; pg = to(b, s, z, "S.turn>5&&S.cur==='B'&&!S.pend.length&&S.B.hand.length>0&&S.B.rig.length>0&&S.sites.some(x=>x.ice.some(i=>!i.rez))&&S.B.heap.length>0"); pg.evaluate("d => { __BW.prefs.deep = d; window.dispatchEvent(new Event('resize')); }", deep); pg.wait_for_timeout(200)
+            w = f'page {z}, {name(s)}{", explaining" if deep else ""}: '; pg = to(b, s, z, "S.turn>5&&S.cur==='B'&&!S.pend.length&&S.B.hand.length>0&&S.B.rig.length>0&&S.sites.some(x=>x.ice.some(i=>!i.rez))&&S.B.heap.length>0"); pg.evaluate("d => { __BW.prefs.deep = d; __BW.deep.render(); }", deep); pg.wait_for_timeout(200)
             for what, sel in (('a card in your hand', '#hand .card'), ('a card in your rig', '.rig .rc, [data-act=rig], [data-rig]')):
                 pg.evaluate("q => document.querySelector(q).click()", sel); pg.wait_for_selector('.insp .big'); pg.wait_for_timeout(350); nme = pg.inner_text('.insp .big h3'); n = moves(pg); pg.evaluate("() => document.querySelector('.insp .big .ba').click()"); pg.wait_for_timeout(350); t = pg.inner_text('.sheet') if pg.locator('.sheet').count() else ''
                 check(w + what + ': a touch opens its page', nme in t and len(t) > len(nme) + 120 and moves(pg) == n, t[:100]); check(w + what + ': “Back to the card”', 'Back to the card' in t, t[-60:]); X.shut(pg); check(w + what + ': closing goes back to it', pg.locator('.insp .big').count() == 1 and pg.inner_text('.insp .big h3') == nme); X.shut(pg); check(w + what + ': and then to the board', not pg.locator('.insp, .sheet').count())
@@ -151,8 +173,8 @@ def page(b):
             pg.evaluate("() => document.querySelector('#hand .card').click()"); pg.wait_for_selector('.insp .big'); pg.evaluate("() => document.querySelector('.insp .big .ba').click()"); pg.wait_for_timeout(200)
             pg.evaluate("() => { const X = __BW; for (let i = 0; i < 6 && X.S.cur === 'B'; i++) { const L = X.E.legal(X.S); X.act(L.find(a => a.t === 'end') || L[0]); } X.flush(); }"); pg.wait_for_timeout(700); check(w + 'a page doesn’t outlive the pass-the-phone screen', pg.locator('[data-act=gateok]').count() == 1 and not pg.locator('.sheet, .insp').count(), pg.evaluate("() => ({gate: __BW.ui.gate, sheet: __BW.ui.sheet && __BW.ui.sheet.k})")); check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='words,true,taps,fit,leaks,page'); ap.add_argument('--sizes', default='mini,sideways,se,phone'); o = ap.parse_args(); SIZES = o.sizes.split(',')
-    srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = f'http://127.0.0.1:{srv.server_port}/index.html'
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='words,true,taps,cards,fit,leaks,page'); ap.add_argument('--sizes', default='mini,sideways,se,phone'); o = ap.parse_args(); SIZES = o.sizes.split(',')
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
         for part in o.only.split(','): globals()[part](b)

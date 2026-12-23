@@ -26,7 +26,7 @@ function actWhy(a,k){
       return {p:[`${two?'With {plastic}, your first draw each turn brings 2 cards':`The top card of ${A?'Research, your deck,':'your deck'} goes into your hand`}. Only you see it.`,A?'You also get a free card at the start of every turn, so you don’t have to draw to keep going. But if you must draw and Research is empty, the Ghost wins.':'You get no free card at the start of a turn. And your hand is what keeps you alive: damage throws cards out of it, and more damage than cards loses you the game.','Once you’ve seen a new card, the draw can’t be taken back.'],
         now:[`You hold ${E.plural(p.hand.length,'card')}, so this makes ${h}. ${handWhy(h,max)}`,`${E.plural(p.deck.length,'card')} left in ${A?'Research':'your deck'}. ${lastOne(n-1)}`],no:has('draw')?'':`There’s nothing left in ${A?'Research':'your deck'}.`,go:D('draw','Draw a card')}; }
     case 'untag': return {p:[`A tag means the Syndicate knows where you are. While you have one they can trash your contacts, for 1 action and 2 credits each${g?', and some of their cards hit harder':', and play {kill}'}.`,'Losing one takes 1 action and 2 credits. Tags don’t go away by themselves.'],now:[`You have ${E.plural(V.B.tags,'tag')} and ${cr(p.cred)}.`,lastOne(n-1)],no:has('untag')?'':'You need 2 credits.',go:D('untag','Lose 1 tag','1 action and 2 credits')};
-    case 'run': return k==null?{p:['This is how you win. You pick a server, get past the firewalls in front of it, and look inside. Any project you see there is yours, with its points.','A run costs 1 action, however far you get. You meet the firewalls one at a time, the outermost first. After each one you can go on or leave.','A face-down firewall is a risk: if it’s armed and they can pay, it wakes up in front of you.'],now:[`You have ${cr(E.avail(V))} to spend on the way, and ${E.plural(holdNow(),'card')} in hand to take damage with.`,lastOne(n-1)],go:{act:'runpick',x:'data-sure="1"',t:'Pick a server'}}:runWhy(k,n);
+    case 'run': return k==null?{p:['This is how you win. You pick a server, get past the firewalls in front of it, and look inside. Any project you see there is yours, with its points.','A run costs 1 action, however far you get. You meet the firewalls one at a time, the outermost first. After each one you can go on or leave.','A face-down firewall is a risk: if it’s armed and they can pay, it wakes up in front of you.'],now:[`You have ${cr(E.avail(V))} to spend on the way, and ${E.plural(holdNow(),'card')} in hand to take damage with.`,lastOne(n-1)],no:has('run')?'':'You can’t run right now.',go:{act:'runpick',x:'data-sure="1"',t:'Pick a server'}}:runWhy(k,n);
     case 'adv': { const l=L.filter(x=>x.t==='adv'), at=x=>x.p==null||x.p==='r'?(E.site(V,x.s)||{}).root:E.iceOf(V,x.s)[+x.p];
       return {p:['You put 1 advance on a card on the table. It costs 1 action and 1 credit. When a project has all the advances it needs, it scores and you get its points.','The Ghost sees how many advances a card has, not what it is. Two or three of them say that something is about to happen, so guard it well, or finish it before they can get there.'],
         now:[...l.map(x=>{ const o=at(x), c=cardOf(o.u), m=o.prog||0, S1=E.srvName(V,x.s); return `<b>${esc(c.n)}</b>, ${S1}: ${c.k==='project'?`${m} of ${c.req} now. ${m+1<c.req?`${E.plural(c.req-m-1,'more advance')} after this one.`:V.flags.nos?'It has enough, but no other project can score this turn.':c.div?'It has enough. This kind waits until you say so, and more advances give it counters.':`This one scores it: ${E.plural(c.pts,'point')}.`}`:`${m} now. It isn’t a project, so it won’t score. ${c.k==='fw'?'Advances make this firewall better.':'It gets stronger, and it looks like a project.'}`}`; }),lastOne(n-1)],
@@ -76,14 +76,17 @@ function cardWhy(c){
     prog:`It goes into your rig, face-up, and stays. It takes ${c.mem} of your ${E.memMax(V)} memory${c.brk?'. It works by itself: when you meet a firewall it can break, you pay to cut the lines':''}.`,
     gear:'It goes into your rig, face-up, and stays. It takes no memory, and the Syndicate can hardly ever get rid of it.',contact:'It goes into your rig, face-up, and stays. The Syndicate can trash it while you have a tag.'}[c.k];
 }
-// the buttons under a card on the table
-function boardWhy(b){ const h=[], has=x=>b.includes(`data-act="${x}"`);
-  if(has('doarm')) h.push('<b>Arm it</b> or <b>put it on hold</b>: free, takes no action, and the Ghost can’t see which. On hold it stays asleep, so you keep your credits.');
-  if(has('dorez')) h.push('<b>Activate</b>: you pay now, and from now on everybody can see what it is.');
-  if(has('doadv')||/>Advance</.test(b)) h.push('<b>Advance</b>: 1 action and 1 credit for 1 advance.');
-  if(has('dorun')) h.push('<b>Run</b>: you see what’s in the way before it starts.');
-  if(has('dotrashc')) h.push('<b>Trash it</b>: only while the Ghost has a tag. It costs 1 action and 2 credits.');
-  return h.length?dlist(h):''; }
+// the buttons under a card on the table, by what they do
+const BTNWHY = {
+  doarm:'<b>Arm it</b> or <b>put it on hold</b>: free, takes no action, and the Ghost can’t see which. On hold it stays asleep, so you keep your credits.',
+  dorez:'<b>Activate</b>: you pay now, and from now on everybody can see what it is. It takes no action.',
+  doadv:'<b>Advance</b>: 1 action and 1 credit for 1 advance.',
+  dorun:'<b>Run</b>: you see what’s in the way before it starts.',
+  dotrashc:'<b>Trash it</b>: only while the Ghost has a tag. It costs 1 action and 2 credits.',
+  douse:'<b>Use it</b>: it does what the card says. The small words on the button are what you get or what it costs.',
+  playarch:'<b>Play it again</b>: this one works from the Archive too, as your first action.',
+  askpurge:'<b>Clear every virus</b>: 3 actions, and every virus counter on the table is gone.'};
+function boardWhy(b){ const l=[...new Set([...b.matchAll(/data-act="(\w*)"/g)].map(m=>m[1]||(/>Advance</.test(b)?'doadv':'')))].filter(Boolean).map(x=>{ if(!BTNWHY[x]) console.error('nothing says what this button does: '+x); return BTNWHY[x]; }).filter(Boolean); return l.length?dlist(l):''; }
 
 // ---------- during a run, and when the game asks something ----------
 // what a line does if it isn't cut. you: it's the Ghost reading
@@ -164,7 +167,7 @@ function askWhy(pd){
 }
 // what this moment is about: {s: the short text in the panel, sec: [heading, text] for the page behind it}
 function stepWhy(){
-  const pd=V.pend[0], R=V.run; if(!pd) return null; const me=live(), you=me&&pd.who==='B';
+  const pd=V.pend[0], R=V.run; if(!pd) return null; const me=live(), you=viewSeat()==='B';      // the voice goes by who is looking, the buttons by whose choice it is
   if(!me&&QUIETQ[pd.k]) return null;                                       // not even that there is something to choose
   if(!FIXEDP[pd.k]) return me?askWhy(pd):{s:'Nothing for you to do: the game goes on as soon as they’ve chosen.',sec:[]};
   if(pd.k==='disc') return null;
