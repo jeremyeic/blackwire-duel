@@ -106,8 +106,9 @@ here are this game's own. A few steps are simplified to suit a phone, so the pri
 The table is a 3D city at night: every server is a tower with a wire running into it, firewalls are gates on the wire,
 and a run flies you down it. Drag cards onto the board and pull the wire from *Run* to a server, or tap instead.
 
-New to the game? *Explain everything* in the settings tells you what each action does before you take it, and what is going on at
-every step of a run. It only explains: it never picks or plays anything for you.
+New to the game? *Explain everything* tells you what each action does, and what is going on at every step of a run. It costs no extra
+touches, and it never picks or plays anything for you. To read about an action first, touch *What can I do?* on the board. It is on
+until you switch it off in the settings.
 
 ## Ways to play
 - **Lessons:** two short played-through lessons, one for each side.
@@ -157,7 +158,7 @@ disagree, tap *Resend everything* in the Connection menu.
 Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.py` (the computer player) and
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
 For the System Gateway cards: `tests/run_gateway.py` (random games, and every card against its rules), `tests/run_ai2.py` and `tests/e2e_gateway.py`.
-For *Explain everything*: `tests/deep.py`. With `DEEP=1` in the environment the browser tests play with it switched on.
+For *Explain everything*: `tests/deep.py`. The other browser tests play with it off, or with it on when `DEEP=1` is in the environment.
 
 Build: {version}
 """

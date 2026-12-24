@@ -144,7 +144,7 @@ function srvSheet(k){
     :st?`${st.root?(E.upsOf(V,k).length?E.plural(1+E.upsOf(V,k).length,'card')+' are':'One card is')+' installed here'+(st.root.prog?`, ${E.upsOf(V,k).length?'one of them ':''}advanced ${st.root.prog===1?'once':st.root.prog+' times'}`:'')+'.':E.upsOf(V,k).length?`${E.plural(E.upsOf(V,k).length,'card')} installed here.`:'Nothing is installed here.'} Projects and assets live in sites like this.`:'';
   const g=ice.length?`<h3>${E.plural(ice.length,'firewall')}, outermost first</h3><div class="piles">${[...ice].reverse().map(I=>I.rez||sees('A')?smallCard(I.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(I,k,ice.indexOf(I))} aria-label="Face-down firewall"></button>`).join('')}</div>`:'<p class="dimt">No firewall in front of it.</p>';
   const inside=st&&st.root||E.upsOf(V,k).length?`<h3>In the ${st?'site':'server'}</h3><div class="piles">${[...(st&&st.root?[[st.root,'r']]:[]),...E.upsOf(V,k).map((x,i)=>[x,'u'+i])].map(([x,p])=>x.rez||sees('A')?smallCard(x.u):`<button class="card a-backA" style="background-size:cover;--kc:var(--syn)" data-act="card" ${cardAt(x,k,p)} aria-label="Face-down card"></button>`).join('')}</div>`:'';
-  return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${inside}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(archCard).join('')}</div>`:''}<div class="stack">${runBtn(k)}</div>`;
+  return `<h2>${E.srvName(V,k)}</h2><p>${what}</p>${g}${inside}${k==='X'&&V.A.arch.length?`<h3>In the Archive</h3><div class="piles">${V.A.arch.slice().reverse().map(archCard).join('')}</div>`:''}${deepOn()&&main()&&V.cur==='B'?ifRun(k):''}<div class="stack">${runBtn(k)}</div>`;
 }
 const archCard = u => E.fd(V).includes(u)&&!sees('A') ? '<div class="card a-backA" style="background-size:cover;--kc:var(--syn)" role="img" aria-label="Face-down card"></div>' : smallCard(u,E.fd(V).includes(u)?{cls:'facedown'}:{});
 function stripSheet(w){
@@ -177,7 +177,7 @@ function menuHTML(){
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;
 function settingsHTML(){
   const q=prefs.gfx;
-  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}${isTable()?'':tog('deep','Explain everything','What each action does before you take it, and every step of a run')}
+  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}${isTable()?'':tog('explain','Explain everything','What each action does, and every step of a run')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
    ${isTable()?'':alertsHTML(ui.home)}
@@ -189,7 +189,7 @@ const soundHTML = () => `<h2>Play by sound</h2><p>Two phones next to each other,
 const lessonsHTML = () => `<h2>Lessons</h2><p class="dimt">About two minutes each.</p><div class="stack"><button class="btn gh" data-act="lesson" data-n="1">Break in<small>your first run as the Ghost</small></button><button class="btn syn" data-act="lesson" data-n="2">Guard a project<small>your first score as the Syndicate</small></button></div>`;
 function primerHTML(){ const s=ui.sheet.s;
   return `<h2>You’re the ${SIDE[s]}</h2>${s==='A'?`<ul class="lines"><li>Put <b>projects</b> face-down in sites.</li><li>Guard them with <b>firewalls</b>. Keep credits to wake them up.</li><li><b>Advance</b> a project until it scores. ${winPts()} points wins.</li></ul>`:`<ul class="lines"><li>Install <b>breakers</b> and save credits.</li><li><b>Run</b> on a server, cut through its firewalls, and look inside.</li><li>Any <b>project</b> you find is yours. ${winPts()} points wins.</li></ul>`}
-  ${tog('deep','Explain everything','What each action does, and every step of a run. You can switch it off in Settings.')}<div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
+  ${tog('explain','Explain everything','What each action does, and every step of a run. You can switch it off in Settings.')}<div class="stack two"><button class="btn" data-act="lesson" data-n="${s==='A'?2:1}">Show me first</button><button class="btn main" data-act="close">Let’s play</button></div>`; }
 function maybePrimer(s){ if(prefs.coach && !prefs.seen.primer && !prefs.seen['les'+(s==='A'?2:1)]){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',s}); } }
 
 // ----- connection
@@ -258,8 +258,8 @@ function dropInfo(u){           // what this card in hand can do right now
   const why=E.ghostInstallOK(S,u); return why?{mode:'bad',verb:'Can’t install it',why:esc(why)+(why==='Not enough memory'?` (${E.memUsed(S)} of ${E.memMax(S)} used)`:'')}:{mode:'all',verb:'Install it',cost:cr(c.cost)+(c.mem&&c.k==='prog'?`, ${c.mem} memory`:''),say:`Let go to install ${esc(c.n)}`,a:{t:'install',u}};
 }
 const uSideOf = u => E.uSide(u);
-function runPlace(u,only){ const t={}; for(const k of E.servers(S)) if(!only||only.includes(k)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`}; }
-function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:isTable()?`${st.root.prog+1} advances`:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'}; }
+function runPlace(u,only){ const t={}; for(const k of E.servers(S)) if(!only||only.includes(k)) t[lk(S,k)]={k,ok:true,s:priceTag(k),warn:pathInfo(k).blocked}; return {act:u==null?'dorun':'doevk',u,t,say:(u==null?'Which server?':`<b>${esc(cardOf(u).n)}</b>: which server?`)+(deepOn()?'<small>Under each one: what its firewalls cost you. An unknown one is still face-down.</small>':'')}; }
+function advPlace(){ const t={}; for(const a of leg()) if(a.t==='adv'){ const st=S.sites[+a.s], c=cardOf(st.root.u); t['s'+st.no]={k:a.s,ok:true,s:isTable()?`${st.root.prog+1} advances`:c.k==='project'?`${st.root.prog+1} of ${c.req}`:`bluff, ${st.root.prog+1}`}; } return {act:'doadv',t,say:'Which card do you want to advance?'+(deepOn()?'<small>1 action and 1 credit. A project scores when it has enough.</small>':'')}; }
 function openPlace(p){ ui.sheet=null; ui.place=p; const o={}; for(const k in p.t) if(p.t[k].ok) o[k]={col:p.t[k].warn?'#ff4d4d':V.cur==='A'?'#ffae3b':'#7fe3ff',k:1}; WORLD.targets(o); syncWorld(); snd('open'); render(); }
 function unplace(){ if(!ui.place) return; ui.place=null; WORLD.targets(null); syncWorld(); render(); }
 
@@ -293,7 +293,8 @@ function startDrag(d,x,y){
 function overStage(x,y){ const r=$('#stage').getBoundingClientRect(); return y<r.bottom+(DR&&DR.k==='card'?-14:6)&&y>r.top-20&&x>r.left&&x<r.right; }
 function moveDrag(x,y){
   const d=DR, lanes=!!ui.place; d.at=[x,y]; let key=null; if(lanes&&overStage(x,y)){ key=WORLD.laneAt(x,y); if(!key||!ui.place.t[key]||!ui.place.t[key].ok) key=null; }
-  if(key!==d.key){ if(d.key){ const o=document.querySelector(`.lane[data-lane="${d.key}"]`); if(o) o.classList.remove('hot'); } d.key=key; if(key){ const o=document.querySelector(`.lane[data-lane="${key}"]`); if(o) o.classList.add('hot'); snd('hover'); hap('light'); } }
+  if(key!==d.key){ if(d.key){ const o=document.querySelector(`.lane[data-lane="${d.key}"]`); if(o) o.classList.remove('hot'); } d.key=key; if(key){ const o=document.querySelector(`.lane[data-lane="${key}"]`); if(o) o.classList.add('hot'); snd('hover'); hap('light'); }
+    if(d.k==='run'&&deepOn()&&ui.place){ if(!d.say) d.say=ui.place.say; ui.place.say=key?runLine(ui.place.t[key].k):d.say; put('say',sayHTML()); } }
   if(d.k==='card'){ d.ok=lanes?!!key:d.info.mode==='all'&&overStage(x,y); d.tilt=(d.tilt||0)*.8+clamp((x-d.lx)*1.6,-16,16)*.2; d.lx=x; const h=d.n.offsetHeight, w=d.n.offsetWidth; d.n.style.transform=`translate(${x-w/2}px,${y-h*.82}px) rotate(${d.tilt.toFixed(1)}deg) scale(${d.ok?.86:1})`; d.n.classList.toggle('ok',d.ok); if(d.o) d.o.classList.toggle('ok',d.ok); }
   else { const [a,b]=d.from, p=d.svg.querySelector('path'), c=d.svg.querySelector('circle'); p.setAttribute('d',`M${a} ${b}C${a} ${(b+y)/2} ${x} ${(b+y)/2} ${x} ${y}`); c.setAttribute('cx',x); c.setAttribute('cy',y); }
 }
@@ -302,7 +303,7 @@ function endDrag(e,cancel){
   const d=DR; if(!d||e.pointerId!==d.id) return; DR=null;
   if(!d.on){ if(d.scrub&&e.pointerType==='mouse'){ ui.focus=null; layoutHand(); } return; }
   const P2=ui.place, key=d.key; let a=null;
-  if(!cancel){ if(d.k==='run'){ if(key){ const k=P2.t[key].k; if(deepOn()) setTimeout(()=>DO.dorun({k}),0); else a={t:'run',k}; } } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
+  if(!cancel){ if(d.k==='run'){ if(key){ const k=P2.t[key].k; a={t:'run',k}; } } else if(d.ok) a=key?(d.info.place.act==='doevk'?{t:'event',u:d.u,k:P2.t[key].k}:{t:'install',u:d.u,to:P2.t[key].k}):d.info.a||null; }
   if(!cancel&&d.ok&&d.info&&d.info.list) setTimeout(()=>openOne(d.info),RM?0:220);                          // which card it goes on, or which way to use it
   if(d.svg) d.svg.remove(); if(d.o) d.o.remove(); document.body.classList.remove('dropping'); const done=a&&act(a);
   if(!done) unplace();

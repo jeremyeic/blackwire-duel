@@ -1,8 +1,8 @@
-"""The switch "Explain everything": what an action does before it's taken, and every step of a run.
+"""The switch "Explain everything": what an action does, and every step of a run, without a single extra touch.
   python tests/deep.py [--only words,true,taps,cards,fit,leaks,page] [--sizes mini,sideways,se,phone]
 words:  whole games in every set: each action, server, step and question has a text, without holes in it, short enough for the panel
 true:   what the texts promise is what happens: credits, cards, actions left, the price of cutting, damage that would lose the game
-taps:   with the switch on the first touch explains and the second acts; with it off nothing changes; dragging a run asks first too
+taps:   with the switch on every action takes exactly the touches it takes with it off, and a line says what it did; reading first is a choice; it's on for anyone who never chose
 cards:  every button under a card has its line, in the hand too; an action that isn't possible says why
 fit:    on small screens and sideways the buttons, the breakers and the lines of the firewall stay on screen and in reach, no text is cut off
 leaks:  the side that isn't choosing reads nothing it doesn't know, not even that there is something to choose
@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 import rules as R, sight as X
 check, name, start = R.check, R.name, X.start
 SRC = lambda f: X.source('../src/' + f)
-ON = "() => { __BW.prefs.deep = true; __BW.prefs.coach = false; __BW.deep.render(); }"
+ON = "() => { __BW.prefs.explain = true; __BW.prefs.coach = false; __BW.deep.render(); }"
 GATE = X.GATE
 # one move further, mostly as the computer would play it, sometimes anything at all
 JS = """() => { const X = __BW, E = X.E, D = X.deep; let s = 7; const T = window.T = {};
@@ -55,13 +55,14 @@ def words(b):
 def true(b):
     for s in SETS:
         w = f'true {name(s)}: '; pg = go(b, s, 'phone'); tot = {}; bad = []
-        for seed in range(1, 11):
+        for seed in range(1, 11 if s else 19):      # Blackwire's own decks meet fewer firewalls they can cut
             r = pg.evaluate("""async seed => { const X = __BW, E = X.E, D = X.deep, T = window.T, bad = [], n = {}; T.seed(seed * 104729); const hit = k => n[k] = (n[k] || 0) + 1; let over = false;
               const num = (l, re) => { for (const t of l) { const m = re.exec(T.plain(t)); if (m) return +m[1]; } return null; };
               for (let i = 0; i < 420; i++) { if (!T.ready()) { over = true; break; } const S = X.S, w = S.cur, pd = S.pend[0]; let say = null, f = null, k = null;
-                if (!S.pend.length) { const all = {}; for (const a of ['credit', 'draw', 'untag', 'purge']) if (D.actList().includes(a)) all[a] = D.actWhy(a); const m = T.rnd() < .25 ? Object.keys(all).filter(a => !all[a].no)[Math.floor(T.rnd() * 9)] : null;
+                if (!S.pend.length) { if (w === 'B') for (const k of E.servers(S)) { const t = T.plain(D.runLine(k)), ice = E.iceOf(S, k) || [], up = ice.filter(I => I.rez), no = up.filter(I => !S.B.rig.some(x => { const c = E.breakCost(S, x.u, I.u, E.cardOf(I.u).subs.length); return c != null && c !== false && isFinite(c); })); hit('pull'); if (/undefined|NaN|null| 0 credits,/.test(t)) bad.push('pull: ' + t); if (!ice.length !== /walk straight in/.test(t)) bad.push('pull, way in: ' + t); if (!!no.length !== /nothing that breaks/.test(t)) bad.push('pull, breaks: ' + t + ' / ' + no.length); }
+                  const all = {}; for (const a of ['credit', 'draw', 'untag', 'purge']) if (D.actList().includes(a)) all[a] = D.actWhy(a); const m = T.rnd() < .25 ? Object.keys(all).filter(a => !all[a].no)[Math.floor(T.rnd() * 9)] : null;
                   if (m && X.act({t: m})) { X.flush(); const N = X.S, y = all[m].now, L = num(y, /(\\d+) actions? left/); hit(m); const q = N.phase === 'play' && !N.pend.length && N.cur === w;
-                    if (m === 'credit' && num(y, /this makes (\\d+)/) !== N[w].cred && q) bad.push('credit: ' + y + ' / ' + N[w].cred); if (m === 'draw' && q && num(y, /this makes (\\d+)/) !== N[w].hand.length) bad.push('draw: ' + y + ' / ' + N[w].hand.length); if (q && (L || 0) !== N.clicks) bad.push(m + ' actions: ' + y + ' / ' + N.clicks); continue; } }
+                    { const t = X.ui.did && X.ui.did.v === N.v ? X.ui.did.t : ''; if (q && !N.run && !S.run && !t) bad.push('no line after ' + m); if (/undefined|NaN|null|\\$\\{/.test(t)) bad.push('hole: ' + t); const a1 = num([t], /You have (\\d+) credit/), a2 = num([t], /You hold (\\d+)/); if (q && a1 != null && a1 !== N[w].cred || q && a2 != null && a2 !== N[w].hand.length) bad.push('line: ' + t); } if (m === 'credit' && num(y, /this makes (\\d+)/) !== N[w].cred && q) bad.push('credit: ' + y + ' / ' + N[w].cred); if (m === 'draw' && q && num(y, /this makes (\\d+)/) !== N[w].hand.length) bad.push('draw: ' + y + ' / ' + N[w].hand.length); if (q && (L || 0) !== N.clicks) bad.push(m + ' actions: ' + y + ' / ' + N.clicks); continue; } }
                 else if (pd.k === 'enc') { const I = E.iceOf(S, S.run.k)[S.run.pos - 1], subs = E.cardOf(I.u).subs, cut = S.set ? S.run.cut : 0, L = E.legal(S), brk = L.filter(a => a.t === 'brk'), fire = L.find(a => a.t === 'fire');
                   if (brk.length && T.rnd() < .6) { const a = brk[Math.floor(T.rnd() * brk.length)], bits = a.m.toString(2).split('1').length - 1, x = D.sumNow(a.u, I.u, bits), av = E.avail(S), d = D.fireSum(subs, cut | a.m); if (X.act(a)) { X.flush(); const N = X.S; hit('cut'); const l = N.log.filter(q => q.v > S.v && /cut/.test(q.t)).map(q => q.t).join(' '), c = /for (\\d+) credit/.exec(l); if (c && +c[1] !== x.all) bad.push('cut: ' + x.w + ' / ' + l); if (x.all !== E.breakCost(S, a.u, I.u, bits) || x.strong + x.cut !== x.all) bad.push('sum: ' + x.w); if (d > S.B.hand.length) { hit('deadly'); if (N.phase === 'play') bad.push('not deadly: ' + JSON.stringify(subs) + ' cut ' + (cut | a.m)); } } continue; }
                   if (fire && T.rnd() < .8) { const d = D.fireSum(subs, cut), h = S.B.hand.length; if (X.act(fire)) { X.flush(); const N = X.S; hit('fire'); if (d > h) { hit('deadly'); if (N.phase === 'play' && !N.pend.length) bad.push('not deadly: ' + JSON.stringify(subs) + ' cut ' + cut + ' d' + d + ' h' + h); } } continue; } }
@@ -79,36 +80,64 @@ def to(b, s, z, want, seeds=(3, 11, 29, 71, 303, 9001, 17, 23, 99, 1234)):
     raise SystemExit('never came to: ' + want)
 moves = lambda pg: pg.evaluate("() => __BW.G.moves.length")
 SYN = "S.turn>2&&S.cur==='A'&&!S.pend.length&&S.clicks>1&&E.legal(S).some(a=>a.t==='adv')"; GH = "S.turn>3&&S.cur==='B'&&!S.pend.length&&S.clicks>1&&S.sites.some(x=>x.ice.length)&&S.B.cred>1"
+SEL = {'credit': '[data-act=do][data-a=credit]', 'draw': '[data-act=do][data-a=draw]', 'untag': '[data-act=do][data-a=untag]', 'adv': '[data-act=advpick]', 'run': '[data-act=runpick]', 'end': '[data-act=endturn]'}
+SAYS = {'credit': r'You have \d+ credits? now', 'draw': r'You hold \d+', 'untag': r'tag', 'adv': r'advance|scored', 'end': r'.'}
+did = lambda pg: pg.evaluate("() => (document.querySelector('#say .did') || {}).innerText || ''")
+def touches(pg, a):
+    """do it by touching what lights up, and count the touches"""
+    n = moves(pg); c = 0
+    while moves(pg) == n and c < 5:
+        c += 1
+        if pg.evaluate("() => !!__BW.ui.place"):
+            k = pg.evaluate("() => { const e = document.querySelector('#pins .lane.t:not(.dimmed), #pins .lane.t.bad'); return e.dataset.lane; }"); r = pg.evaluate("k => { const q = document.querySelector('#pins .lane[data-lane=\"' + k + '\"] .lb').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }", k); pg.mouse.click(*r)
+        elif pg.locator('.sheet').count(): pg.locator('.sheet [data-act=one], .sheet .whyb .btn:last-child, .sheet [data-act=confirmok]').first.click()
+        else: pg.click('#acts ' + SEL[a])
+        if a == 'end' and c == 1 and moves(pg) == n: pg.wait_for_timeout(200); touches.line = did(pg)
+        pg.wait_for_timeout(450)
+    return c
 def taps(b):
+    TAG = "S.cur==='B'&&!S.pend.length&&S.clicks>1&&E.legal(S).some(a=>a.t==='untag')"
     for z, s in (('phone', None), ('mini', 'bmc'), ('sideways', 'e1')):
-        for who, want, acts in (('A', SYN, ('credit', 'draw', 'adv', 'end')), ('B', GH, ('credit', 'draw', 'run', 'end'))):
-            w = f'taps {z}, {name(s)}, {who}: '; pg = to(b, s, z, want)
+        for want, acts in ((SYN, ('credit', 'draw', 'adv', 'end')), (GH, ('credit', 'draw', 'run', 'end')), (TAG, ('untag',))):
             for a in acts:
-                sel = {'credit': '[data-act=do][data-a=credit]', 'draw': '[data-act=do][data-a=draw]', 'adv': '[data-act=advpick]', 'run': '[data-act=runpick]', 'end': '[data-act=endturn]'}[a]; n = moves(pg)
-                pg.click('#acts ' + sel); pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); check(w + a + ': the first touch explains and does nothing', moves(pg) == n and 'Right now' in t, t[:80])
-                r = pg.evaluate("() => { const b = document.querySelector('.sheet .whyb').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 14; }"); check(w + a + ': its button is on screen', r)
-                pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(500)
-                if a == 'run':
-                    k = pg.evaluate("() => 's' + __BW.S.sites.find(x => x.ice.length).no"); pg.evaluate("k => document.querySelector('.lane[data-lane=\"' + k + '\"]').click()", k); pg.wait_for_timeout(400); t = pg.inner_text('.sheet'); check(w + 'run: the server is explained before it starts', moves(pg) == n and 'in the way' in t and 'Right now' in t, t[:120]); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(500)
-                elif a == 'adv' and pg.evaluate("() => !!__BW.ui.place"): pg.evaluate("() => { const e = document.querySelector('#pins .hot, #pins .t, .lane.t'); e && e.click(); }"); pg.wait_for_timeout(500)
-                check(w + a + ': the second touch does it', moves(pg) == n + 1, (n, moves(pg))); 
-                if a == acts[-1]: break
-                if a == 'run' or pg.evaluate("() => __BW.S.pend.length || __BW.S.clicks < 1"): pg.context.close(); pg = to(b, s, z, want); continue
-                pg.evaluate("() => __BW.flush()"); pg.wait_for_timeout(500)
-                if pg.evaluate("() => __BW.S.clicks < 2"): pg.context.close(); pg = to(b, s, z, want)
-            check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
-    for s in ('bmc', 'e1'):                                    # clearing viruses takes a whole turn, so it has a check of its own: from the bar, and from the virus itself
+                c = {}
+                for on in (True, False):
+                    try: pg = to(b, s, z, want, range(3, 60))
+                    except SystemExit:
+                        if a == 'untag' and s is None: c = None; break      # Blackwire's own decks rarely tag
+                        raise
+                    pg.evaluate("on => { __BW.prefs.explain = on; __BW.deep.render(); }", on); one = pg.evaluate("a => __BW.E.legal(__BW.S).filter(x => x.t === a).length", a); touches.line = ''; c[on] = touches(pg, a); pg.wait_for_timeout(900); t = touches.line or did(pg); w = f'taps {z}, {name(s)}, {a}: '
+                    if a == 'adv': c[on] -= one > 1      # picking which card
+                    if on and a != 'run':
+                        st = pg.evaluate("() => ({same: !__BW.S.pend.length && __BW.S.clicks > 0, hand: __BW.S[__BW.S.cur].hand.length, cred: __BW.S[__BW.S.cur].cred})"); hold = re.search(r'You hold (\d+)', t); have = re.search(r'You have (\d+) credit', t)
+                        check(w + 'a line says what it did' if a != 'end' else w + 'between its two touches a line says what ending now means', bool(re.search(SAYS[a], t)) or not st['same'], (t, st)); check(w + 'its numbers are right', a == 'end' or not st['same'] or (not hold or int(hold[1]) == st['hand']) and (not have or int(have[1]) == st['cred']), (t, st))
+                        r = pg.evaluate("() => { const e = document.querySelector('#say .did'); if (!e) return true; const q = e.getBoundingClientRect(), s = document.querySelector('#stage').getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.bottom <= s.bottom && getComputedStyle(e).pointerEvents === 'none'; }"); check(w + 'the line fits on the board and lets touches through', r)
+                    if not on: check(w + 'with it off there is no line', not did(pg), did(pg))
+                    check(w + 'no errors', not pg.errs, pg.errs[:3]); pg.context.close()
+                if c: check(f'taps {z}, {name(s)}, {a}: as many touches with it on as with it off ({c[True]})', c[True] == c[False] and c[True] <= 2, c)
+    for s in ('bmc', 'e1'):                                    # clearing viruses takes a whole turn and always asks once: from the bar, and from the virus itself
         for how in ('bar', 'card'):
             pg = to(b, s, 'mini' if s == 'e1' else 'phone', "S.cur==='A'&&!S.pend.length&&E.legal(S).some(a=>a.t==='purge')", range(3, 40)); n = moves(pg)
             if how == 'bar': pg.click('#acts [data-act=askpurge]')
             else: pg.evaluate("() => { const x = __BW.S.B.rig.find(x => x.vir); document.querySelector('.rig [data-u=\"' + x.u + '\"]').click(); }"); pg.wait_for_selector('.insp [data-act=askpurge]'); pg.click('.insp [data-act=askpurge]')
-            pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); w = f'taps {name(s)}, clearing viruses from the {how}: '; check(w + 'the first touch explains', moves(pg) == n and 'Right now' in t and 'counter' in t, t[:120]); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(500)
-            check(w + 'the second does it', moves(pg) == n + 1 and pg.evaluate("() => (__BW.S.fx || []).some(f => f.k === 'purge') || __BW.S.log.slice(-6).some(l => /virus/.test(l.t))") and not pg.errs, (n, moves(pg), pg.errs)); pg.context.close()
+            pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); w = f'taps {name(s)}, clearing viruses from the {how}: '; check(w + 'the question it always asks explains it', moves(pg) == n and 'Right now' in t and 'counter' in t, t[:120]); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(500)
+            check(w + 'the second touch does it', moves(pg) == n + 1 and pg.evaluate("() => (__BW.S.fx || []).some(f => f.k === 'purge') || __BW.S.log.slice(-6).some(l => /virus/.test(l.t))") and not pg.errs, (n, moves(pg), pg.errs)); pg.context.close()
+    # reading first: the list, an action, a server, and back, without anything happening; its own button then does it at once
     pg = to(b, 'bmc', 'phone', GH); n = moves(pg); pg.click('[data-act=deepall]'); pg.wait_for_selector('.sheet .dl'); pg.click('.sheet .dl[data-a=draw]'); pg.wait_for_timeout(300); check('taps: the list leads to an action', 'Draw a card' in pg.inner_text('.sheet')); pg.click('.sheet .whyb [data-act=close]'); pg.wait_for_timeout(300); check('taps: and back to the list', pg.locator('.sheet .dl').count() > 3 and moves(pg) == n)
-    a, c = pg.locator('.sheet [data-act=deepoff]'), None; a.click(); pg.wait_for_timeout(300); check('taps: “Stop explaining” switches it off', not pg.evaluate("() => __BW.prefs.deep") and not pg.locator('.sheet').count()); pg.click('#acts [data-act=do][data-a=credit]'); pg.wait_for_timeout(400); check('taps: with it off the first touch acts', moves(pg) == n + 1)
-    pg.click('[data-act=menu]'); pg.wait_for_timeout(200); pg.click('.sheet [data-act=settings]'); pg.wait_for_timeout(300); check('taps: the settings have the switch', 'Explain everything' in pg.inner_text('.sheet')); pg.context.close()
+    pg.click('.sheet .dl[data-a=run]'); pg.wait_for_timeout(300); check('taps: a run lists the servers', pg.locator('.sheet .dl[data-s]').count() >= 3); pg.click('.sheet .dl[data-s=H]'); pg.wait_for_timeout(300); t = pg.inner_text('.sheet'); check('taps: and each one can be read first', 'Boardroom' in t and 'Right now' in t and moves(pg) == n, t[:120]); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(600); check('taps: its button starts the run at once', moves(pg) == n + 1 and pg.evaluate("() => __BW.S.v > 0 && !__BW.ui.sheet"), (n, moves(pg))); pg.context.close()
+    # the buttons in what you read first lead on: to the servers, and to the end of the turn
+    pg = to(b, 'e1', 'mini', GH); n = moves(pg); pg.click('[data-act=deepall]'); pg.click('.sheet .dl[data-a=run]'); pg.wait_for_timeout(300); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(400); check('taps: “Pick a server” lights up the servers', not pg.locator('.sheet').count() and pg.evaluate("() => !!__BW.ui.place && __BW.ui.place.act === 'dorun'") and moves(pg) == n); pg.click('[data-act=unplace]'); pg.wait_for_timeout(300)
+    pg.click('[data-act=deepall]'); pg.click('.sheet .dl[data-a=end]'); pg.wait_for_timeout(300); check('taps: ending the turn can be read first', 'Right now' in pg.inner_text('.sheet') and moves(pg) == n); pg.click('.sheet .whyb .btn:last-child'); pg.wait_for_timeout(600); check('taps: and its button ends it', moves(pg) == n + 1 and not pg.errs, (n, moves(pg), pg.errs)); pg.context.close()
+    # a server on the board says what a run there means, and its button runs
+    pg = to(b, 'e1', 'mini', GH); n = moves(pg); pg.evaluate("() => document.querySelector('#pins .lane[data-lane=R]').click()"); pg.wait_for_timeout(350); t = pg.inner_text('.sheet'); check('taps: a server says what running there means', 'If you run here' in t, t[-200:]); pg.click('.sheet [data-act=dorun]'); pg.wait_for_timeout(500); check('taps: and its button runs', moves(pg) == n + 1); pg.context.close()
+    pg = to(b, 'bmc', 'phone', GH); n = moves(pg); pg.click('[data-act=deepall]'); pg.click('.sheet [data-act=deepoff]'); pg.wait_for_timeout(300); check('taps: “Stop explaining” switches it off', not pg.evaluate("() => __BW.prefs.explain") and not pg.locator('.sheet').count()); pg.reload(); pg.wait_for_timeout(900); check('taps: and it stays off', pg.evaluate("() => __BW.prefs.explain") is False)
+    pg.evaluate("() => { const g = document.querySelector('[data-act=gateok]'); g && g.click(); }"); pg.wait_for_timeout(300); pg.click('[data-act=menu]'); pg.wait_for_timeout(200); pg.click('.sheet [data-act=settings]'); pg.wait_for_timeout(300); check('taps: the settings have the switch', 'Explain everything' in pg.inner_text('.sheet')); pg.context.close()
+    # on for a new player, and for everybody whose device had only noted the old "off"
+    for what, saved in (('a new player', None), ('someone who played before', '{"fast":true,"gfx":1,"coach":false,"deep":false}')):
+        c = b.new_context(); q = c.new_page(); q.goto(R.URL); q.evaluate("s => s ? localStorage.setItem('blackwire.prefs', s) : localStorage.clear()", saved); q.goto(R.URL); q.wait_for_function('() => window.__BW'); check(f'taps: it is on for {what}', q.evaluate("() => __BW.prefs.explain") is True); c.close()
+    # a run pulled to a server: the line under the finger tells about that server, and letting go runs
     pg = to(b, None, 'phone', GH); n = moves(pg); p = pg.evaluate("() => { const r = document.querySelector('#acts [data-act=runpick]').getBoundingClientRect(), l = document.querySelector('.lane[data-lane=H] .lb').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, l.x + l.width / 2, l.y + l.height / 2]; }")
-    pg.mouse.move(p[0], p[1]); pg.mouse.down(); [pg.mouse.move(p[0] + (p[2] - p[0]) * i / 12, p[1] + (p[3] - p[1]) * i / 12) for i in range(1, 13)]; pg.wait_for_timeout(200); pg.mouse.up(); pg.wait_for_timeout(500); t = pg.inner_text('.sheet') if pg.locator('.sheet').count() else ''; check('taps: a run dragged to the Boardroom asks first', moves(pg) == n and 'Run on the Boardroom' in t or 'Run on Boardroom' in t, t[:90]); pg.context.close()
+    pg.mouse.move(p[0], p[1]); pg.mouse.down(); [pg.mouse.move(p[0] + (p[2] - p[0]) * i / 12, p[1] + (p[3] - p[1]) * i / 12) for i in range(1, 13)]; pg.wait_for_timeout(250); t = pg.inner_text('#say'); check('taps: pulling the wire over the Boardroom tells about it', 'Boardroom' in t and 'hand' in t and moves(pg) == n, t); pg.mouse.up(); pg.wait_for_timeout(600); check('taps: letting go runs, without asking', moves(pg) == n + 1 and not pg.locator('.sheet').count(), (n, moves(pg))); check('taps: no errors while pulling', not pg.errs, pg.errs[:3]); pg.context.close()
 FIT = """() => { const W = innerWidth, H = innerHeight, out = [], r = e => e.getBoundingClientRect(), P = document.querySelector('#panel'); if (!P) return ['no panel']; const seen = e => { const q = r(e), x = q.left + q.width / 2, y = q.top + q.height / 2; const t = document.elementFromPoint(x, y); return q.left >= -1 && q.right <= W + 1 && q.top >= -1 && q.bottom <= H + 1 && !!t && (e.contains(t) || t.contains(e)); };
  for (const e of P.querySelectorAll('.bs .btn')) if (!seen(e)) out.push('button: ' + e.innerText); const d = P.querySelector('.deep'); if (!d) out.push('no text'); else { const q = r(d), bs = P.querySelector('.bs'), top = bs ? r(bs).top : H; if (q.bottom > top + 3) out.push('text under the buttons by ' + Math.round(q.bottom - top)); }
  for (const e of P.querySelectorAll('.brk')) { const q = r(e), bs = P.querySelector('.bs'); if (bs && q.bottom - r(bs).top > q.height / 2) out.push('breaker under the buttons: ' + e.innerText.replace(/\\n/g, ' ')); }
@@ -186,7 +215,7 @@ def leaks(b):
 def page(b):
     for z, s in (('phone', None), ('mini', 'bmc'), ('sideways', 'e1')):
         for deep in (False, True):
-            w = f'page {z}, {name(s)}{", explaining" if deep else ""}: '; pg = to(b, s, z, "S.turn>5&&S.cur==='B'&&!S.pend.length&&S.B.hand.length>0&&S.B.rig.length>0&&S.sites.some(x=>x.ice.some(i=>!i.rez))&&S.B.heap.length>0"); pg.evaluate("d => { __BW.prefs.deep = d; __BW.deep.render(); }", deep); pg.wait_for_timeout(200)
+            w = f'page {z}, {name(s)}{", explaining" if deep else ""}: '; pg = to(b, s, z, "S.turn>5&&S.cur==='B'&&!S.pend.length&&S.B.hand.length>0&&S.B.rig.length>0&&S.sites.some(x=>x.ice.some(i=>!i.rez))&&S.B.heap.length>0"); pg.evaluate("d => { __BW.prefs.explain = d; __BW.deep.render(); }", deep); pg.wait_for_timeout(200)
             for what, sel in (('a card in your hand', '#hand .card'), ('a card in your rig', '.rig .rc, [data-act=rig], [data-rig]')):
                 pg.evaluate("q => document.querySelector(q).click()", sel); pg.wait_for_selector('.insp .big'); pg.wait_for_timeout(350); nme = pg.inner_text('.insp .big h3'); n = moves(pg); pg.evaluate("() => document.querySelector('.insp .big .ba').click()"); pg.wait_for_timeout(350); t = pg.inner_text('.sheet') if pg.locator('.sheet').count() else ''
                 check(w + what + ': a touch opens its page', nme in t and len(t) > len(nme) + 120 and moves(pg) == n, t[:100]); check(w + what + ': “Back to the card”', 'Back to the card' in t, t[-60:]); X.shut(pg); check(w + what + ': closing goes back to it', pg.locator('.insp .big').count() == 1 and pg.inner_text('.insp .big h3') == nme); X.shut(pg); check(w + what + ': and then to the board', not pg.locator('.insp, .sheet').count())

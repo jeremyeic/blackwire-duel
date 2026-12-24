@@ -7,7 +7,7 @@ const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('blackwire.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
             set(k,v){ try{ localStorage.setItem('blackwire.'+k, JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({coach:true, deep:false, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1, gw:true, exp:'b'}, (p=>p.gw&&p.exp==null?Object.assign({},p,{exp:''}):p)(LS.get('prefs',{})||{}));      // gw, exp: the cards of the next game. System Gateway with its boosters, unless you chose otherwise
+const prefs = Object.assign({coach:true, explain:true, hide:true, gate:true, recap:true, flash:true, alerts:false, seen:{}, fx:true, music:true, haptic:true, gfx:'auto', fast:false, lvl:1, gw:true, exp:'b'}, (p=>p.gw&&p.exp==null?Object.assign({},p,{exp:''}):p)(LS.get('prefs',{})||{}));      // gw, exp: the cards of the next game. System Gateway with its boosters, unless you chose otherwise
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
 function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }

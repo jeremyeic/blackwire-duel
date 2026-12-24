@@ -12,7 +12,7 @@ used = {}                                                    # kinds of moves ma
 
 def prefs(ph, **kw):
     if kw.get('exp') == 'e1': kw.update(el=True, exp='b')
-    ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc',deep:!!window.__deep}, p)))", kw); ph.page.goto(URL)
+    ph.page.goto(URL); ph.ev("p => localStorage.setItem('blackwire.prefs', JSON.stringify(Object.assign({fast:true,gfx:1,coach:false,gw:true,exp:'bmc',explain:%s}, p)))" % ('true' if e2e.DEEP else 'false'), kw); ph.page.goto(URL)
 def setof(exp): return 'e1' if exp == 'e1' else 's' + exp
 WAITS = [0]                                                   # DEEP=1: scans of a screen that only waits, with an explanation on it
 def leaks(ph, who, deep=False):
@@ -36,7 +36,7 @@ def gmove(p, a):
         if left > 1: p.click(f'[data-act=bsub][data-i="{a["i"]}"]')
     elif t == 'purge':
         p.click('[data-act=askpurge]')
-        if not ui.explains(p): p.click('[data-act=confirmok]')
+        p.click('.sheet .whyb .btn:last-child' if ui.explains(p) else '[data-act=confirmok]')
     elif t in ('use', 'trashc'):
         q = p.evaluate("u => { const S=__BW.S; for(const k of __BW.E.servers(S)){ const s=__BW.E.site(S,k); if(s&&s.root&&s.root.u===u) return k; } return null; }", a['u'])
         if q is None: p.locator(f'#g [data-act=card][data-u="{a["u"]}"]').first.dispatch_event('click')

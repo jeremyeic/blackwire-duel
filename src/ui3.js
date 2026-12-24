@@ -187,7 +187,7 @@ function act(a){
   flush(); if(G.lesson && !lessonAllows(a)) return false;
   if(a.t==='undo') return commit('u',true);
   let code; try{ code=P.encode(a); }catch(e){ return false; }
-  return commit(code,true);
+  const was=S, ok=commit(code,true); if(ok) didNote(a,was,S); return ok;
 }
 // ---------- the computer's turn ----------
 let aiT=0;

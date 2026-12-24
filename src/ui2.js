@@ -57,7 +57,7 @@ function actsHTML(){
   if(a==='B'){ if(V.B.tags) h+=b('do','data-a="untag"','tag','Untag','2 credits',!has('untag')); h+=b('runpick','id="runb"','run','Run','',!has('run'),'run'); }
   else { h+=b('advpick',`aria-label="Advance${advTo(L)?', '+advTo(L):''}"`,'adv','Advance',advTo(L),!has('adv'),has('adv')?'adv':''); if(has('purge')) h+=`<button class="ab" style="flex:0 0 46px" data-act="askpurge" aria-label="Clear every virus counter">${ic('virus')}</button>`; }
   const sure=ui.sure===V.v;
-  return h+b('endturn','','',sure?'End it?':'End turn',sure?`${E.plural(V.clicks,'action')} left`:'',!m,sure?'end sure':'end');
+  return h+b('endturn','','',sure?'End it?':'End turn',sure?(innerWidth<350?V.clicks+' left':`${E.plural(V.clicks,'action')} left`):'',!m,sure?'end sure':'end');
 }
 // Under the Advance button: the one card it would advance, or that it asks first.
 function advTo(L){
@@ -97,7 +97,8 @@ function sayHTML(){
   const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.${deepOn()?` <small>That’s the most you can keep at the end of a turn. ${pd.who==='A'?(V.set?'What you throw away goes to the Archive, face-down. A project there can be stolen by a run on it.':'What you throw away goes to the Archive, where a run can find it.'):'What you throw away goes to your used cards.'}</small>`:''}</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
   const s=hint(), d=deepOn()&&main(), t=s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
-  return !d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
+  const did=didLine(), row=!d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
+  return did?`<div class="says">${row}<p class="did" role="status">${did}</p></div>`:row;
 }
 // the coach's suggestions, worked out once per position and off the drawing path
 let hintFor=null, hints=[], hintT=0;

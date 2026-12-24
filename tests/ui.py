@@ -43,8 +43,8 @@ def tap_site(p, k):
         a = b; p.wait_for_timeout(50)
     p.mouse.click(*b)
 def explains(p):
-    """DEEP=1: does this device explain an action first? (Then its sheet has the second touch, pressed by the page itself. A table device never explains.)"""
-    return p.evaluate('() => !!(window.__deep && window.__BW.prefs.deep && !window.__BW.G.table)')
+    """is "Explain everything" on, on this device? (Then "Clear every virus" asks with a sheet of its own. Nothing else takes other touches. A table never explains.)"""
+    return p.evaluate('() => !!(window.__BW.prefs.explain && !window.__BW.G.table)')
 def move(p, a, by='tap'):
     """a: a legal action as the engine writes it"""
     t = a['t']; card = f'#hand .card[data-u="{a.get("u")}"]'
@@ -52,7 +52,7 @@ def move(p, a, by='tap'):
     elif t in ('go', 'jack', 'fire', 'take', 'trash', 'leave'): p.click(f'#panel [data-a={t}]')
     elif t == 'end':
         p.click('[data-act=endturn]')
-        if not explains(p): p.click('[data-act=endturn]')
+        p.click('[data-act=endturn]')
     elif t == 'run':
         if by == 'drag': drag(p, '#runb', lambda: lane(p, a['k']))
         else: p.click('#runb'); tap_lane(p, a['k'])

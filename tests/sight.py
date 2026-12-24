@@ -80,8 +80,8 @@ def labels(b):
         for st in ('on', 'off', 'place'):
             if st == 'place':
                 if not pg.query_selector('#acts [data-act=runpick]'): continue
-                pg.evaluate("() => { __BW.prefs.deep = false; __BW.deep.render(); document.querySelector('#acts [data-act=runpick]').click(); }")
-            else: pg.evaluate("on => { __BW.prefs.deep = on; __BW.deep.render(); }", st == 'on')
+                pg.evaluate("() => { __BW.prefs.explain = false; __BW.deep.render(); document.querySelector('#acts [data-act=runpick]').click(); }")
+            else: pg.evaluate("on => { __BW.prefs.explain = on; __BW.deep.render(); }", st == 'on')
             pg.wait_for_timeout(800); r = pg.evaluate(LABELS); looks += 1
             if r['over'] or r['min'] < 9 or any(c > 6 for _, c, _ in r['cut']): out.append((st, r))
         check(f'labels {z}, {name(s)}, {"a question open" if want is Q else "a full board"}: every name stays on its own lane', not out, out); pg.context.close()

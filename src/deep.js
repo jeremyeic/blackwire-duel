@@ -1,8 +1,9 @@
-// ===== "Explain everything", a switch in the settings: what an action does before you take it, and every step of a run as it happens.
+// ===== "Explain everything", a switch in the settings, on unless somebody turns it off: what an action does, and every step of a run as it happens.
+// It costs no extra touches: an action happens at once and a line over the board says what it did. Reading about one first is what "What can I do?" is for.
 // It only explains. The buttons are the ones that are there anyway, and nothing here ends up in a move, so it doesn't matter what the other device has set.
 // All of it is worked out from V, for the side that is looking: whoever isn't choosing gets no more than the panel already tells them.
 // {id} in a text is a card you can touch (LK in guide.js). tests/deep.py plays every kind of move and question past these texts. =====
-const deepOn = () => !!(prefs.deep && G && V && !G.lesson && !isTable() && !ui.theirs && !ui.home);
+const deepOn = () => !!(prefs.explain && G && V && !G.lesson && !isTable() && !ui.theirs && !ui.home);
 const one1 = s => s[0].toUpperCase()+s.slice(1), dots = s => /[.!?]$/.test(s)?s:s+'.', dlist = l => `<ul class="lines">${l.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const holdNow = () => V.B.hand.length;
 // what damage would do to the Ghost right now
@@ -19,18 +20,18 @@ const WHYS = {credit:()=>'1 action, 1 credit. It always works.',draw:w=>w==='A'?
 const actList = () => { const L=leg(), has=t=>L.some(a=>a.t===t), A=V.cur==='A'; return ['credit','draw',...(A?['adv',...(has('purge')?['purge']:[])]:['run',...(V.B.tags?['untag']:[])]),'end']; };
 // {p: what it does, now: the numbers at this moment, no: why it can't be done, go: the button that does it}
 function actWhy(a,k){
-  const w=V.cur, A=w==='A', p=V[w], L=leg(), has=t=>L.some(x=>x.t===t), n=V.clicks, max=E.handMax(V,w), g=!!V.set, D=(x,t,s)=>({act:'do',x:`data-a="${x}" data-sure="1"`,t,s});
+  const w=V.cur, A=w==='A', p=V[w], L=leg(), has=t=>L.some(x=>x.t===t), n=V.clicks, max=E.handMax(V,w), g=!!V.set, D=(x,t,s)=>({act:'do',x:`data-a="${x}"`,t,s});
   switch(a){
     case 'credit': return {p:['Credits pay for almost everything: cards, waking firewalls up, getting through them. This is the slow and safe way to get one.',A?'Keep some at the end of your turn. An armed firewall only wakes up if you can pay for it when the Ghost gets there.':'Count what a run will cost before you start. On the way you can only spend what you have.'],now:[`You have ${cr(p.cred)}, so this makes ${p.cred+1}.`,lastOne(n-1)],go:D('credit','Take 1 credit')};
     case 'draw': { const two=!A&&g&&E.rigHas(V,'plastic')&&!V.flags.dr, h=p.hand.length+(two?2:1);
       return {p:[`${two?'With {plastic}, your first draw each turn brings 2 cards':`The top card of ${A?'Research, your deck,':'your deck'} goes into your hand`}. Only you see it.`,A?'You also get a free card at the start of every turn, so you don’t have to draw to keep going. But if you must draw and Research is empty, the Ghost wins.':'You get no free card at the start of a turn. And your hand is what keeps you alive: damage throws cards out of it, and more damage than cards loses you the game.','Once you’ve seen a new card, the draw can’t be taken back.'],
         now:[`You hold ${E.plural(p.hand.length,'card')}, so this makes ${h}. ${handWhy(h,max)}`,`${E.plural(p.deck.length,'card')} left in ${A?'Research':'your deck'}. ${lastOne(n-1)}`],no:has('draw')?'':`There’s nothing left in ${A?'Research':'your deck'}.`,go:D('draw','Draw a card')}; }
     case 'untag': return {p:[`A tag means the Syndicate knows where you are. While you have one they can trash your contacts, for 1 action and 2 credits each${g?', and some of their cards hit harder':', and play {kill}'}.`,'Losing one takes 1 action and 2 credits. Tags don’t go away by themselves.'],now:[`You have ${E.plural(V.B.tags,'tag')} and ${cr(p.cred)}.`,lastOne(n-1)],no:has('untag')?'':'You need 2 credits.',go:D('untag','Lose 1 tag','1 action and 2 credits')};
-    case 'run': return k==null?{p:['This is how you win. You pick a server, get past the firewalls in front of it, and look inside. Any project you see there is yours, with its points.','A run costs 1 action, however far you get. You meet the firewalls one at a time, the outermost first. After each one you can go on or leave.','A face-down firewall is a risk: if it’s armed and they can pay, it wakes up in front of you.'],now:[`You have ${cr(E.avail(V))} to spend on the way, and ${E.plural(holdNow(),'card')} in hand to take damage with.`,lastOne(n-1)],no:has('run')?'':'You can’t run right now.',go:{act:'runpick',x:'data-sure="1"',t:'Pick a server'}}:runWhy(k,n);
+    case 'run': return k==null?{p:['This is how you win. You pick a server, get past the firewalls in front of it, and look inside. Any project you see there is yours, with its points.','A run costs 1 action, however far you get. You meet the firewalls one at a time, the outermost first. After each one you can go on or leave.','A face-down firewall is a risk: if it’s armed and they can pay, it wakes up in front of you.'],now:[`You have ${cr(E.avail(V))} to spend on the way, and ${E.plural(holdNow(),'card')} in hand to take damage with.`,lastOne(n-1)],no:has('run')?'':'You can’t run right now.',go:{act:'runpick',x:'',t:'Pick a server'}}:runWhy(k,n);
     case 'adv': { const l=L.filter(x=>x.t==='adv'), at=x=>x.p==null||x.p==='r'?(E.site(V,x.s)||{}).root:E.iceOf(V,x.s)[+x.p];
       return {p:['You put 1 advance on a card on the table. It costs 1 action and 1 credit. When a project has all the advances it needs, it scores and you get its points.','The Ghost sees how many advances a card has, not what it is. Two or three of them say that something is about to happen, so guard it well, or finish it before they can get there.'],
         now:[...l.map(x=>{ const o=at(x), c=cardOf(o.u), m=o.prog||0, S1=E.srvName(V,x.s); return `<b>${esc(c.n)}</b>, ${S1}: ${c.k==='project'?`${m} of ${c.req} now. ${m+1<c.req?`${E.plural(c.req-m-1,'more advance')} after this one.`:V.flags.nos?'It has enough, but no other project can score this turn.':c.div?'It has enough. This kind waits until you say so, and more advances give it counters.':`This one scores it: ${E.plural(c.pts,'point')}.`}`:`${m} now. It isn’t a project, so it won’t score. ${c.k==='fw'?'Advances make this firewall better.':'It gets stronger, and it looks like a project.'}`}`; }),lastOne(n-1)],
-        no:l.length?'':V.A.cred<1?'You need 1 credit.':'There’s nothing on the table you can advance. Install a project first: drag it from your hand to a site.',go:{act:'advpick',x:'data-sure="1"',t:l.length>1?'Pick a card':'Advance it',s:'1 action and 1 credit'}}; }
+        no:l.length?'':V.A.cred<1?'You need 1 credit.':'There’s nothing on the table you can advance. Install a project first: drag it from your hand to a site.',go:{act:'advpick',x:'',t:l.length>1?'Pick a card':'Advance it',s:'1 action and 1 credit'}}; }
     case 'purge': { const v=V.B.rig.reduce((s,x)=>s+(x.vir||0),0); return {p:['The Ghost’s viruses collect counters, and get better with each one. This takes away all of them at once. The programs stay, and start again from nothing.','It takes 3 actions, so usually a whole turn.'],now:[`There ${v===1?'is 1 counter':`are ${v} counters`} out there.`,lastOne(n-3)],no:has('purge')?'':'You need 3 actions.',go:{act:'dopurge',x:'',t:'Clear them',s:'3 actions'}}; }
     case 'end': { const over=p.hand.length-max, o=nm(opp(w)), arm=A?E.servers(V).flatMap(q=>(E.iceOf(V,q)||[]).filter(I=>!I.rez&&I.arm).map(I=>cardOf(I.u).rez)):[], sum=arm.reduce((x,y)=>x+y,0);
       return {p:[`${o} plays next. Actions you haven’t used are gone.`,A?'While they play, your firewalls work by themselves: an armed one wakes up when the Ghost gets to it, if you can pay for it then.':'While they play, you can’t do anything. What protects you is the cards in your hand.'],
@@ -51,11 +52,43 @@ function wallWhy(q,i,m){ const pos=m===1?'':i===0?', outermost':i===m-1?', inner
 function runWhy(k,n){
   const i=pathInfo(k), S1=E.srvName(V,k), have=E.avail(V);
   return {t:`Run on ${S1}`,p:[insideWhy(k),i.n?'':'No firewall in front of it: you walk straight in.'],list:i.list.map((q,j)=>wallWhy(q,j,i.n)),lt:i.n?`${E.plural(i.n,'firewall')} in the way`:'',
-    now:[i.known?`The firewalls you know cost ${cr(i.known)} to get through, and you have ${have}.`:`You have ${cr(have)} to spend on the way.`,`You hold ${E.plural(holdNow(),'card')}. Damage takes cards from your hand, and more damage than cards loses you the game.`,`They have ${cr(V.A.cred)} to wake things up with.`,lastOne(n-1)],go:{act:'dorun',x:`data-k="${k}" data-sure="1"`,t:`Run on ${S1}`,s:'1 action'}};
+    now:[i.known?`The firewalls you know cost ${cr(i.known)} to get through, and you have ${have}.`:`You have ${cr(have)} to spend on the way.`,`You hold ${E.plural(holdNow(),'card')}. Damage takes cards from your hand, and more damage than cards loses you the game.`,`They have ${cr(V.A.cred)} to wake things up with.`,lastOne(n-1)],go:{act:'dorun',x:`data-k="${k}"`,t:`Run on ${S1}`,s:'1 action'}};
 }
+// what's in front of a server and behind it, in a line: while the wire is being pulled over it
+function runLine(k){
+  const i=pathInfo(k), st=E.site(V,k), r=st&&st.root, known=i.n-i.unknown, have=E.avail(V);
+  const none=i.list.filter(q=>q.c&&q.cost==null).length, other=i.unknown?(known===1?'the other one':'the others'):known===1?'it':'them';      // none: awake, and nothing in the rig breaks it
+  const way=!i.n?'No firewall: you walk straight in.':`${E.plural(i.n,'firewall')}${i.unknown?`, ${i.unknown===i.n?(i.n===1?'face-down':'all face-down'):i.unknown+' face-down'}`:''}.${none?` You have nothing that breaks ${none===known?other:none===1?'one of them':none+' of them'}${i.blocked?', and that can end the run':`, so ${none===1?'its':'their'} lines will happen`}.`:known?` ${i.known?`Getting past ${other} costs ${cr(i.known)}, and you have ${have}.`:`Getting past ${other} costs nothing.`}`:''}`;
+  const inside={R:'Inside: the top card of their deck.',H:'Inside: a random card from their hand.',X:`Inside: all ${E.plural(V.A.arch.length,'used card')}.`}[k]||(r?(r.rez?`Inside: ${esc(cardOf(r.u).n)}.`:`Inside: a face-down card${r.prog?`, advanced ${r.prog===1?'once':r.prog+' times'}`:''}.`):E.upsOf(V,k).length?'':'Nothing is inside.');
+  return `<b>${E.srvName(V,k)}</b> <small>${way} ${inside}</small>`;
+}
+const ifRun = k => { const y=runWhy(k,V.clicks); return `<h3>If you run here</h3>${LK(dlist([...y.list,...y.now]))}`; };
+// the one who just did it reads what it did, until their next move
+let didT=0;
+function didWhy(m,a,b){
+  const w=a.cur, A=w==='A', p=b[w], max=E.handMax(b,w), h=p.hand.length;
+  switch(m.t){
+    case 'credit': return `You have ${cr(p.cred)} now. ${A?'Keep some: an armed firewall only wakes up if you can pay for it.':'They pay for your cards, and for getting through firewalls.'}`;
+    case 'draw': { const n=h-a[w].hand.length; return `${n===1?'The new card is':`${n} new cards are`} in your hand: touch ${n===1?'it':'one'} to read it. You hold ${h}${h>max?`, and at the end of your turn you keep ${max}.`:` and can keep ${max}.`}`; }
+    case 'untag': return b.B.tags?`One tag less. You still have ${b.B.tags}.`:'No tags left, so the Syndicate can’t use them against you any more.';
+    case 'adv': { if(b.A.pts>a.A.pts) return `That scored it. You have ${b.A.pts} of the ${winPts()} points you need.`;
+      const o=m.p==null||m.p==='r'?(E.site(b,m.s)||{}).root:E.iceOf(b,m.s)[+m.p]; if(!o) return ''; const c=cardOf(o.u), n=o.prog||0;
+      return `<b>${esc(c.n)}</b> has ${c.k==='project'?`${n} of the ${c.req} advances it needs`:E.plural(n,'advance')}.${o.rez?'':' The Ghost sees how many, but not what card it is.'}`; }
+  }
+  return '';
+}
+function didNote(m,a,b){
+  clearTimeout(didT); ui.did=null; if(!deepOn()||b.phase!=='play'||b.cur!==a.cur||a.pend.length||b.pend.length) return;
+  let t=''; try{ t=didWhy(m,a,b); }catch(e){ console.error(e); } if(!t) return;
+  ui.did={v:b.v,t}; didT=setTimeout(()=>{ ui.did=null; if(V&&!ui.home) put('say',sayHTML()); },10000);
+}
+// End turn asks twice anyway: between the two touches, what ending it now means
+function endLine(){ const p=V[V.cur], max=E.handMax(V,V.cur), y=actWhy('end').now; return [y[0],p.hand.length>max?y[1]:'',y[2],y[4]].filter(Boolean).join(' '); }
+const didLine = () => !deepOn()||!main()?'':ui.sure===V.v?endLine():ui.did&&V===S&&ui.did.v===V.v?ui.did.t:'';
 function whySheet(s){
-  const y=actWhy(s.a,s.s), g=y.go, cl=V.cur==='A'?'syn':'gh';
+  const y=actWhy(s.a,s.s), g=y.go, cl=V.cur==='A'?'syn':'gh', to=s.a==='run'&&s.s==null&&!y.no?E.servers(V):[];
   return `<h2>${ic(WHYI[s.a])} ${y.t||WHYT[s.a]}</h2>${LK(y.p.filter(Boolean).map(para).join('')+(y.list&&y.list.length?`<h3>${y.lt}</h3>${dlist(y.list)}`:'')+`<h3>Right now</h3>${dlist(y.now)}`)}
+   ${to.length?`<h3>Read about one first</h3><div class="dls">${to.map(k=>`<button class="dl" data-act="why" data-a="run" data-s="${k}">${ic('run')}<span><b>${E.srvName(V,k)}</b>${one1(pathWords(k))}</span></button>`).join('')}</div>`:''}
    <div class="stack two whyb"><button class="btn" data-act="close">${s.back?'Back':'Not now'}</button><button class="btn ${cl}" data-act="${g.act}" ${g.x} ${y.no||!main()?'disabled':''}>${g.t}${y.no||g.s?`<small>${y.no?'not possible now':g.s}</small>`:''}</button></div>${y.no?`<p class="dimt">${y.no}</p>`:''}${s.back?'':'<div class="stack"><button class="btn" data-act="deepall">Everything you can do</button></div>'}`;
 }
 function deepAll(){
@@ -232,7 +265,9 @@ function runNote(a,b){
 let nameRx=null, nameSet=0;
 function linkNames(h){ const set=V.set||0; if(nameRx===null||nameSet!==set){ nameSet=set; const ids=Object.keys(C).filter(i=>set?C[i].g:!C[i].g).sort((x,y)=>C[y].n.length-C[x].n.length); nameRx=[new RegExp('('+ids.map(i=>esc(C[i].n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g'),Object.fromEntries(ids.map(i=>[esc(C[i].n),i]))]; }
   return h.replace(nameRx[0],m=>cardLink(nameRx[1][m],m)); }
+// an action that isn't possible right now says why, when it's touched
+const cantYet = a => { if(!deepOn()||!main()||!WHYT[a]||leg().some(x=>x.t===a)) return false; DODEEP.why({a}); return true; };
 const DODEEP={
-  why:d=>openSheet({k:'why',a:d.a,s:d.s??null,live:1,back:ui.sheet&&ui.sheet.k==='deepall'?ui.sheet:null}), deepall:()=>openSheet({k:'deepall',live:1}), deepmore:()=>openSheet({k:'deep',live:1}),
+  why:d=>openSheet({k:'why',a:d.a,s:d.s??null,live:1,back:ui.sheet&&(ui.sheet.k==='deepall'||ui.sheet.k==='why')?ui.sheet:null}), deepall:()=>openSheet({k:'deepall',live:1}), deepmore:()=>openSheet({k:'deep',live:1}),
   endsure:()=>{ closeSheet(true); act({t:'end'}); }, dopurge:()=>{ closeSheet(true); act({t:'purge'}); },
-  deepoff:()=>{ prefs.deep=false; savePrefs(); ui.sheet=null; render(); toast('Explanations off','Turn them back on in Settings.'); }};
+  deepoff:()=>{ prefs.explain=false; savePrefs(); ui.sheet=null; render(); toast('Explanations off','Turn them back on in Settings.'); }};
