@@ -27,6 +27,6 @@ with ThreadPoolExecutor(opt.jobs) as p:
         m = re.search(r'^DONE (.*)$', out, re.M)
         if not m: bad += 1; print('FAIL no result', job, out[-300:], err[-600:]); continue
         o = json.loads(m.group(1)); bad += o['fails']; n.update(o['n']); seen.update(o['seen']); won[str(o['won'])] += 1; print(f"{o['set']}: {o['turns']} turns, {o['won']}, {o['s']:.0f} s", flush=True)
-print(f"\n{len(jobs)} games {dict(won)}\nsuggestions: {n['given']} ({n['runs']} during runs), {n['two']} with a second idea, {n['close']} of them close calls\nplans: {n['plans']}, {n['steps']} next steps as announced, {n['kept']} promises to score carried out\nmoves suggested: {dict(seen.most_common())}")
+print(f"\n{len(jobs)} games {dict(won)}\nsuggestions: {n['given']} ({n['runs']} during runs), {n['two']} with a second idea, {n['close']} of them close calls\nplans: {n['plans']}, {n['steps']} next steps as announced, {n['kept']} promises to score carried out, {n['late']} of them only after something else\nmoves suggested: {dict(seen.most_common())}")
 if len(jobs) > 8 and (n['kept'] < 5 or n['runs'] < 50 or n['steps'] < 100): bad += 1; print('FAIL: too few of them met')
 print('COACH TESTS FAILED: %d' % bad if bad else 'COACH TESTS PASSED'); sys.exit(1 if bad else 0)

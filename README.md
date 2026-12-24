@@ -78,4 +78,4 @@ For the System Gateway cards: `tests/run_gateway.py` (random games, and every ca
 For the suggestions: `tests/run_coach.py` (whole games that follow them) and `tests/coachui.py` (on the screen).
 For *Explain everything*: `tests/deep.py`. The other browser tests play with it off, or with it on when `DEEP=1` is in the environment.
 
-Build: 20261224-1234-356db629
+Build: 20261224-1255-13d2fd22
