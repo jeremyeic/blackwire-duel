@@ -145,7 +145,7 @@ def play_two(A, B, rng, steps, undo_at=(), label='online'):
         if A.hash() != B.hash():
             time.sleep(0.5)
             if A.hash() != B.hash(): mism += 1; check(label + ': hashes match after move %d' % n0, False, (A.hash(), B.hash()))
-    if undo_at: check(label + ': a take-back was allowed and made', took > 0)
+    if undo_at: check(label + ': a take-back was allowed and made' + ('' if took else ' (the game was over after %d moves of this stretch)' % i), took > 0 or over and i < undo_at[0] + 20, (i, over))
     return mism == 0
 
 # ---------------- tests ----------------

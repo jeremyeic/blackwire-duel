@@ -171,7 +171,11 @@ SCORE = """async () => { const X = __BW, E = X.E, S = X.S, a = E.legal(S).find(a
   await wait(() => !X.playing && X.canAct(), 8000); const did = X.act(a) && X.S.A.scored.length === S.A.scored.length + 1, shown = await wait(up, 6000), can = X.canUndo(); X.act({t: 'undo'}); await wait(() => (X.V.fx || []).some(f => f.k === 'undo'), 3000); await new Promise(r => setTimeout(r, 60)); return {n, did, shown, can, still: up(), back: X.S.A.scored.length === S.A.scored.length}; }"""
 def leaks(b):
     for z, s in (('phone', None), ('mini', 'bmc'), ('se', 'e1')):
-        pg = to(b, s, z, SCORES); r = pg.evaluate(SCORE); check(f"leaks {z}, {name(s)}: a score taken back takes its announcement along", r['did'] and r['shown'] and r['can'] and r['back'] and not r['still'], r); pg.context.close()
+        for go_ in range(6):                                       # some scores show something new and so can't be taken back: then another table
+            pg = to(b, s, z, SCORES, range(go_ * 40 + 1, go_ * 40 + 40)); r = pg.evaluate(SCORE)
+            if r['can'] or not r['did']: break
+            pg.context.close()
+        check(f"leaks {z}, {name(s)}: a score taken back takes its announcement along", r['did'] and r['shown'] and r['can'] and r['back'] and not r['still'], r); pg.context.close()
     for s in SETS:
         w = f'leaks {name(s)}: '; pg = go(b, s, 'phone'); bad = []; tot = {}
         for seed in range(1, 13):
