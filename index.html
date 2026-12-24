@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261224-1255-13d2fd22">
+<meta name="build" content="20261224-1309-e7985722">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -7345,10 +7345,15 @@ const two = s => s.match(/.*?[.](?= |$)/g)||[s];      // its sentences
 function tell(V,seat,a){ let l=a.t==='end'?'End the turn':label(V,a), w=V.pend.length?whyRunStep(V,a):a.t==='end'?PLAIN.end:seat==='B'?whyB(V,a):whyA(V,a);
   if(isE(V)){ if(l.length>52) l=l.replace(/ at (?!.* at ).*$/,''); w=two(w).slice(0,2).join(''); }
   return {label:l, why:w, say:w||PLAIN[a.t]||a.u!=null&&(!isE(V)||(card(a.u).d||'').length<150)&&card(a.u).d||'It’s the most useful thing you can do now.'}; }
+// letting it fire: what the uncut lines do to you, and what cutting them would cost
+const HITS={dmg:s=>['take',s[1]],dj:s=>['take',s[1]],odd:()=>['take',1],core:()=>['do','take 1 lasting damage'],tag:()=>['do','get a tag'],tagpay:s=>['do',`get a tag or pay ${s[1]}`],lose:s=>['do',`lose up to ${crs(s[1])}`],tprog:()=>['do','lose a program'],bal:()=>['do','lose a program if it doesn’t'],ant:()=>['do','lose an installed card'],lockd:()=>['do','can steal and trash nothing this run']};
+function whyFire(S,I,f){ const R=S.run, left=f.subs.filter((s,i)=>!(R.cut&(1<<i))); if(!left.length) return 'Every line is cut, so nothing happens.'; let d=0, cash=S.B.cred, may=false;
+  for(const s of left){ if(s[0]==='lose') cash=Math.max(0,cash-s[1]); if(s[0]==='poor'&&cash<=s[1]) return 'Getting past this one is not worth what it would cost you now.'; if(s[0]==='odd'||s[0]==='bal') may=true; } const t=[]; for(const s of left){ const h=HITS[s[0]]&&HITS[s[0]](s); if(!h) continue; if(h[0]==='take') d+=h[1]; else t.push(h[1]); } if(d) t.unshift(`take ${d} damage`);
+  const c=SG.legal(S).filter(a=>a.t==='brk'&&bits(a.m)===left.length).map(a=>SG.breakCost(S,a.u,I.u,left.length)).sort((x,y)=>x-y)[0], price=c==null?'':`, and cutting it all would cost ${crs(c)}`; return t.length?`It ${may?'may or may not':'won’t'} stop you. You ${t.length>1?t.slice(0,-1).join(', ')+' and '+t[t.length-1]:t[0]}${price}.`:`It won’t stop you or hurt you${price}.`; }
 function whyRunStep(S,a){ const R=S.run, G=ctxB(S), pd=S.pend[0];
   if(pd.k==='acc'){ const c=card(R.acc[R.ai]), n=c.trash==null?0:SG.trashCost(S,R.acc[R.ai]), q=G.e?n-Math.min(G.azi,n-Math.min(R.oc||0,n)):n; return a.t==='take'?`${c.n} is worth ${E.plural(c.pts,'point')}${S.B.pts+c.pts>=G.WIN?' and wins you the game':`, which takes you to ${S.B.pts+c.pts} of ${G.WIN}`}.`:a.t==='trash'?(q?`For ${crs(q)} you take ${c.n} away from them.`:`${n?'Azimat pays for it':'It costs nothing'}, and you take ${c.n} away from them.`):a.t==='leave'?c.trash!=null&&SG.where(S,R.acc[R.ai])!=='X'?q?`Trashing it costs ${crs(q)}, and you have better uses for them.`:`Taking ${c.n} away from them would not help you now.`:'It cannot be stolen or trashed, so move on.':''; }
   if(pd.k==='jack'){ const n=R.pos; let act=0, down=0; for(let i=0;i<n;i++) SG.iceOf(S,R.k)[i].rez?act++:down++; const w=n?`${act?`${up1(wd(act))} ${act>1?'firewalls are':'firewall is'} still awake ahead`:''}${act&&down?' and ':''}${down?`${act?wd(down):up1(wd(down))} face-down ${down>1?'firewalls':'firewall'} could wake up`:''}`:'Nothing else is in the way'; return a.t==='go'?`${w}${n?', and what lies behind is worth it':''}.`:n?`${w}, and you have ${crs(SG.avail(S))}.`:'What may be inside is not worth the harm it could do.'; }
-  const I=SG.iceOf(S,R.k)[R.pos-1], f=card(I.u), p=EFF[f.id][R.cut|(a.t==='brk'?a.m:0)]; if(a.t==='brk') return `It costs ${crs(SG.breakCost(S,a.u,I.u,bits(a.m)))}${p.end?' and softens the blow, though the run still ends':' and keeps the run alive'}.`; if(a.t==='fire') return p.end?'Getting past this one is not worth what it would cost you now.':'What is left of it will not stop you, and you keep your credits.'; return a.t==='weak'?'It makes this firewall 1 weaker, so breaking it costs less.':'It gets you past without spending credits.'; }
+  const I=SG.iceOf(S,R.k)[R.pos-1], f=card(I.u), p=EFF[f.id][R.cut|(a.t==='brk'?a.m:0)]; if(a.t==='brk') return `It costs ${crs(SG.breakCost(S,a.u,I.u,bits(a.m)))}${p.end?' and softens the blow, though the run still ends':' and keeps the run alive'}.`; if(a.t==='fire') return p.end?'Getting past this one is not worth what it would cost you now.':whyFire(S,I,f); return a.t==='weak'?'It makes this firewall 1 weaker, so breaking it costs less.':'It gets you past without spending credits.'; }
 // what the coach (coach.js) needs to think with this game's rules of thumb
 const kit={PRM, sure:900, begin:(S,seat)=>{ tune(S); return r=>view(S,seat,r); }, deal:()=>{}, end:()=>{}, scored, same, skip:()=>false, play:(V,a)=>SG.exec(SG.copy(V),a),
   on:(T,H)=>{ const n=spent; spent=0; const w=rollout(T,H), d=spent; spent=n; return [w,d]; }, label, why:(V,seat,a)=>tell(V,seat,a).say, first:2};
