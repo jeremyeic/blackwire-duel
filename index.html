@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261224-1309-e7985722">
+<meta name="build" content="20261224-1314-6e316a74">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -7389,13 +7389,13 @@ const diceOf = (S,seat) => { let h=2166136261; for(const c of seen(S,seat)) h=Ma
 function* look(S,seat){
   const K=kitOf(S), rand=diceOf(S,seat); let deal=K.begin(S,seat); const V0=deal(rand), all=K.scored(V0).sort((x,y)=>y.v-x.v), top=all[0], pd=S.pend[0], c=[];
   for(const a of all){ if(a.v<-20&&c.length) break; if(K.skip(V0,a)&&all.length>1) continue; if(!c.some(x=>K.same(x.a,a))) c.push({a,w:[],s:0}); if(c.length>=X.most) break; }
-  if(!pd) for(const a of all) if(inReach(S,a)&&!c.some(x=>K.same(x.a,a))) c.push({a,w:[],s:0});      // a project that could be finished this turn is always looked at
+  const cc=pd&&cheapCut(S,all), must=a=>pd?!!cc&&cc.a===a:inReach(S,a); for(const a of all) if(must(a)&&!c.some(x=>K.same(x.a,a))) c.push({a,w:[],s:0});      // a project that could be finished this turn, a cheap cut: always looked at
   if(!c.length) c.push({a:top,w:[],s:0}); const done=(l,sure)=>({V:V0,sure,list:l.map(x=>({a:x.a,v:x.a.v,gap:sure?1:0,n:x.w.length,w:x.w}))});
   if(c.length<2||top.v>=K.sure) return done(c.slice(0,1),true);
   const H=S.turn+K.PRM.H+(S.turn?0:K.first), rounds=Math.max(1,Math.ceil(Math.log2(c.length))), lim=K.PRM.steps*X.times*(pd?.6:1), val=x=>x.s/x.w.length+X.prior*Math.max(-8,x.a.v-top.v); let alive=c, out=[], used=0, i=0;
   for(let r=1;r<=rounds;r++){
     do { K.begin(S,seat); const V=deal(rand), rng=V.rng; i++; for(const x of alive){ K.deal(i,seat); const T=K.play(V,x.a); T.rng=rng; const [w,d]=K.on(T,H), q=seat==='A'?w:1-w; K.end(); used+=d; x.s+=q; x.w.push(q); yield; } } while(used<lim*r/rounds);
-    alive.sort((x,y)=>val(y)-val(x)); const keep=r===rounds?1:Math.ceil(alive.length/2), stay=(x,j)=>j<keep||r<rounds&&inReach(S,x.a); out=alive.filter((x,j)=>!stay(x,j)).concat(out); alive=alive.filter(stay); }
+    alive.sort((x,y)=>val(y)-val(x)); const keep=r===rounds?1:Math.ceil(alive.length/2), stay=(x,j)=>j<keep||r<rounds&&must(x.a); out=alive.filter((x,j)=>!stay(x,j)).concat(out); alive=alive.filter(stay); }
   const R=done(alive.concat(out),false), b=R.list[0]; for(const x of R.list){ const n=Math.min(b.n,x.n); let d=0; for(let j=0;j<n;j++) d+=b.w[j]-x.w[j]; x.gap=d/n; }      // how much worse than the best, on the deals both were tried on
   return R; }
 
@@ -7404,7 +7404,13 @@ const FIRM = {take:9,adv:5,op:5,event:5,install:5,use:5,trashc:4,run:4,untag:4,p
 const finishes = (S,a) => { if(a.t!=='adv'||a.p!=null&&a.p!=='r') return false; const r=S.sites[+a.s].root, c=r&&card(S,r.u); return !!(c&&c.pts&&!c.div&&c.req-r.prog<=1); };
 // a project that can be finished this turn is finished, unless something else is clearly better
 const inReach = (S,a) => { if(a.t!=='adv'||a.p!=null&&a.p!=='r') return false; const r=S.sites[+a.s].root, c=r&&card(S,r.u); return !!(c&&c.pts&&!c.div&&c.req-r.prog<=Math.min(S.clicks,S.A.cred)); };
-function order(S,R){ const l=R.list.slice(); if(R.sure||S.pend.length||l.length<2) return l; const b=l[0], s=inReach(S,b.a)?null:l.filter(x=>inReach(S,x.a)&&x.gap<=(finishes(S,x.a)?X.now:X.near)).sort((x,y)=>finishes(S,y.a)-finishes(S,x.a)||x.gap-y.gap)[0]; if(s){ l.splice(l.indexOf(s),1); l.unshift(s); return l; } if(FIRM[b.a.t]<=1){ const o=l.filter(x=>x.gap<=X.tie&&FIRM[x.a.t]>=3&&x.v>b.v-3).sort((x,y)=>x.gap-y.gap)[0]; if(o){ l.splice(l.indexOf(o),1); l.unshift(o); } } return l; }
+// a firewall that hurts and can be cut for little is cut, unless letting it fire is clearly better: a hand and a rig are worth more than a few credits
+const MILD=['end','poor','gain','inst','bran','ani','padv'];
+function cheapCut(S,L){ if(!S.pend.length||S.pend[0].k!=='enc') return null; const I=E.iceOf(S,S.run.k)[S.run.pos-1], f=card(S,I.u), all=(1<<f.subs.length)-1, cut=S.set?S.run.cut:0, left=f.subs.filter((s,i)=>!(cut&(1<<i))); if(!left.some(s=>!MILD.includes(s[0]))||left.some(s=>s[0]==='end')) return null;
+  const hit=left.reduce((n,s)=>n+(['dmg','dj'].includes(s[0])?s[1]:0),0), c=L.filter(a=>a.t==='brk'&&(cut|a.m)===all&&(hit>1||card(S,a.u).id!=='mayfly')).map(a=>({a,n:E.breakCost(S,a.u,I.u,left.length)})).sort((x,y)=>x.n-y.n)[0]; return c&&c.n*3<=E.avail(S)?{a:c.a,n:c.n,margin:hit>1?X.now:X.near}:null; }
+function order(S,R){ const l=R.list.slice(); if(R.sure||l.length<2) return l;
+  if(S.pend.length){ if(l[0].a.t==='fire'){ const c=cheapCut(S,l.map(x=>x.a)), o=c&&l.find(x=>x.a===c.a); if(o&&o.gap<=c.margin){ l.splice(l.indexOf(o),1); l.unshift(o); } } return l; }
+  const b=l[0], s=inReach(S,b.a)?null:l.filter(x=>inReach(S,x.a)&&x.gap<=(finishes(S,x.a)?X.now:X.near)).sort((x,y)=>finishes(S,y.a)-finishes(S,x.a)||x.gap-y.gap)[0]; if(s){ l.splice(l.indexOf(s),1); l.unshift(s); return l; } if(FIRM[b.a.t]<=1){ const o=l.filter(x=>x.gap<=X.tie&&FIRM[x.a.t]>=3&&x.v>b.v-3).sort((x,y)=>x.gap-y.gap)[0]; if(o){ l.splice(l.indexOf(o),1); l.unshift(o); } } return l; }
 const real=(L,a)=>L.find(y=>kitSame(y,a)&&y.u===a.u)||L.find(y=>kitSame(y,a)), kitSame=(x,y)=>['t','u','k','s','p','m','i','to','x'].every(q=>(x[q]==null?null:String(x[q]))===(y[q]==null?null:String(y[q])));
 // the table after a move that shows nothing new and leaves the turn with this seat, or null
 const go = (T,a,seat) => { const N=a&&E.apply(T,a); return N&&N.phase==='play'&&N.cur===T.cur&&E.actor(N)===seat&&!N.pend.length&&!N.run?N:null; };
@@ -7479,9 +7485,9 @@ function* steps(S,seat){
     if(shows(T,seat,a)){ out.more=runOf(a)!=null?'run':'new'; break; } const N=E.apply(T,a); if(N.phase!=='play'||N.cur!==T.cur||E.actor(N)!==seat) break; if(N.pend.length||N.run){ out.more='ask'; break; }
     T=N; a=real(E.legal(T),(yield* lead(T,seat)).l[0].a); if(!a) break; }
   out.list=[say(first,out.plan.slice(1))]; second(out.plan.map(x=>x.idea));
-  out.aim=aimOf(S,seat,out.plan); out.ready=true; return out; }
+  if(out.plan.some(x=>x.done!=null)) out.close=false; out.aim=aimOf(S,seat,out.plan); out.ready=true; return out; }
 function advise(S,seat){ const it=steps(S,seat); for(;;){ const r=it.next(); if(r.done) return r.value; } }
-return {steps, advise, seen, X, look, finishes, inReach};      // (the last three for the tests)
+return {steps, advise, seen, X, look, finishes, inReach, cheapCut};      // (the last four for the tests)
 })();
 AI.advise = COACH.advise;
 
@@ -7798,7 +7804,7 @@ addEventListener('pointerdown',()=>{ pressing=true; },true); for(const e of ['po
 const advisable = () => !!(prefs.coach && G && !G.lesson && !isTable() && live() && V.phase==='play' && !ui.home && (!V.pend.length||['jack','enc','acc'].includes(V.pend[0].k)));
 function hint(){ if(!advisable()) return null; if(hintFor===V) return hints; const v=V, it=COACH.steps(v,E.actor(v)); hintFor=v; hints=null; clearTimeout(hintT);
   const on=()=>{ if(pressing){ hintT=setTimeout(on,90); return; } if(V!==v||!advisable()){ if(hintFor===v&&!(hints&&hints.ready)) hintFor=null; return; } const t=performance.now(); let r; try{ do r=it.next(); while(!r.done&&!r.value&&performance.now()-t<6); }catch(e){ console.error(e); r={done:true}; }
-    if(r.value){ hints=r.value; if(v.run) put('panel',withDeep(panelHTML())); else put('say',sayHTML()); if(ui.sheet&&ui.sheet.k==='tips') renderLayer(); } if(!r.done) hintT=setTimeout(on,8); };
+    if(r.value){ hints=r.value; if(!v.run) put('say',sayHTML()); else if(inRun()) put('panel',withDeep(panelHTML())); if(ui.sheet&&ui.sheet.k==='tips') renderLayer(); } if(!r.done) hintT=setTimeout(on,8); };
   hintT=setTimeout(on,220); return null; }
 // the suggestion on the board, with its reason while there is no other line to read
 const brief = s => { const f=(s.match(/^.*?[.](?= |$)/)||[s])[0], i=f.length>72?f.search(/, and |; /):-1; return i>24?f.slice(0,i)+'.':f; };      // its first sentence, or the first half of a long one

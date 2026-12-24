@@ -108,7 +108,7 @@ addEventListener('pointerdown',()=>{ pressing=true; },true); for(const e of ['po
 const advisable = () => !!(prefs.coach && G && !G.lesson && !isTable() && live() && V.phase==='play' && !ui.home && (!V.pend.length||['jack','enc','acc'].includes(V.pend[0].k)));
 function hint(){ if(!advisable()) return null; if(hintFor===V) return hints; const v=V, it=COACH.steps(v,E.actor(v)); hintFor=v; hints=null; clearTimeout(hintT);
   const on=()=>{ if(pressing){ hintT=setTimeout(on,90); return; } if(V!==v||!advisable()){ if(hintFor===v&&!(hints&&hints.ready)) hintFor=null; return; } const t=performance.now(); let r; try{ do r=it.next(); while(!r.done&&!r.value&&performance.now()-t<6); }catch(e){ console.error(e); r={done:true}; }
-    if(r.value){ hints=r.value; if(v.run) put('panel',withDeep(panelHTML())); else put('say',sayHTML()); if(ui.sheet&&ui.sheet.k==='tips') renderLayer(); } if(!r.done) hintT=setTimeout(on,8); };
+    if(r.value){ hints=r.value; if(!v.run) put('say',sayHTML()); else if(inRun()) put('panel',withDeep(panelHTML())); if(ui.sheet&&ui.sheet.k==='tips') renderLayer(); } if(!r.done) hintT=setTimeout(on,8); };
   hintT=setTimeout(on,220); return null; }
 // the suggestion on the board, with its reason while there is no other line to read
 const brief = s => { const f=(s.match(/^.*?[.](?= |$)/)||[s])[0], i=f.length>72?f.search(/, and |; /):-1; return i>24?f.slice(0,i)+'.':f; };      // its first sentence, or the first half of a long one
