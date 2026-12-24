@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Blackwire">
-<meta name="build" content="20261224-1315-b1742e8f">
+<meta name="build" content="20261224-1356-e2119ec0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -7476,7 +7476,7 @@ function* steps(S,seat){
   const say=(a,plan,or)=>({a,label:K.label(R.V,a),why:or&&pd&&other(S,a)||reason(S,R.V,seat,a,plan)}); out.list.push(say(first,null));
   const alts=R.sure?[]:l.slice(1).filter(x=>x.gap<=X.near&&x.a.t!=='end').map(x=>({gap:x.gap,a:real(legal,x.a)})).filter(x=>x.a&&idea(S,x.a)!==idea(S,first));
   // the other idea: not one that comes later in the same plan, and never with the same reason
-  const second=done=>{ out.list.length=1; out.close=false; for(const x of alts){ if(done.includes(idea(S,x.a))) continue; const s=say(x.a,null,true); if(!s.label||s.why===out.list[0].why) continue; out.list.push(s); out.close=Math.abs(x.gap)<X.close&&!finishes(S,first)&&first.t!=='take'; break; } }; second([]);
+  const second=done=>{ out.list.length=1; out.close=false; for(const x of alts){ if(done.includes(idea(S,x.a))) continue; const s=say(x.a,null,true); if(!s.label||s.label===out.list[0].label||s.why===out.list[0].why) continue; out.list.push(s); out.close=Math.abs(x.gap)<X.close&&!finishes(S,first)&&first.t!=='take'; break; } }; second([]);
   if(pd){ out.ready=true; return out; }
   yield out;
   // the rest of the turn: what it would say after each of these moves, for as long as nothing new turns up
