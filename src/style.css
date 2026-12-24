@@ -108,7 +108,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 #pins>*{position:absolute;left:0;top:0;pointer-events:auto}
 .lane{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .lane .lb{width:100%;padding:3px 1px 5px;text-align:center;font:600 15px/1.05 var(--cond);text-shadow:0 1px 4px #000,0 0 10px #000;border-radius:7px;white-space:nowrap}
-.lane .lb small{display:block;font:500 13px/1.15 Barlow,sans-serif;color:var(--dim)}
+.lane .lb small{display:block;font:500 var(--ls,13px)/1.15 Barlow,sans-serif;color:var(--dim)}.lane .lb.one small{display:none}.lane .lb{overflow:hidden}
 .lane.t .lb{background:color-mix(in srgb,var(--me) 88%,#000);color:#120d06;text-shadow:none}
 .lane.t .lb small{color:rgba(18,13,6,.85);font-weight:600}
 .lane.t.bad .lb{background:rgba(60,20,18,.92);color:#ffb3a8}.lane.t.bad .lb small{color:#ffb3a8}
@@ -117,7 +117,7 @@ body.nogl #world{background:linear-gradient(#1a0f08,#0b0c11 38%,#0a0a0c)}
 .gate{display:grid;grid-template-columns:100%;place-items:end center}
 .gate b{display:block;width:max-content;max-width:120%;padding:2px 4px;border-radius:4px;background:rgba(10,10,12,.78);font:600 13px/1.05 var(--cond);text-align:center;color:var(--kc,var(--dim));transform:translateY(.6em)}
 .gate u{text-decoration:none}
-.gate.nar b{font-size:11px;padding:1px 3px}.gate.tin b{font-size:10px;padding:1px}.root.nar b{display:none}.root.nar .prg,.gate.nar .prg{font-size:12px;padding:1px 5px}.root.nar .prg .ic{display:none}.lane.nar .lb{font-size:13px}.lane.nar .lb small{font-size:11px}
+.gate.nar b{font-size:11px;padding:1px 3px}.gate.tin b{font-size:10px;padding:1px}.root.nar b{display:none}.root.nar .prg,.gate.nar .prg{font-size:12px;padding:1px 5px}.root.nar .prg .ic{display:none}
 .gate b i{font-style:normal;color:var(--dim);display:block}
 .gate b i.on{color:var(--ok)}.gate b i.off{color:#ff9d8f}
 .root::before{content:"";position:absolute;inset:var(--hit,-14px -6px -4px)}
@@ -428,7 +428,7 @@ button.whoc:active{transform:scale(.985)}
 @media (min-width:760px) and (min-height:600px){
  #dock{align-self:center;width:min(760px,100%)}#dock>*:first-child,#dock .rig:first-child .rig{border-radius:14px 14px 0 0}
  #top,#rival .who,.rig{padding-left:14px;padding-right:14px}
- .lane .lb{font-size:19px}.lane .lb small{font-size:15px}.gate b,.root b{font-size:16px}
+ .gate b,.root b{font-size:16px}
  .scrim{align-items:center}.sheet{border-radius:16px;padding-bottom:18px}
  .table #dock{width:min(980px,100%)}.tstrip{grid-template-columns:1fr minmax(0,1.25fr) 1fr;gap:6px 22px}
  .tlog{display:block;max-height:118px;overflow:hidden;font-size:15px;line-height:1.35;color:var(--dim)}.tlog p{margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlog p:first-child{color:var(--text)}.tlog .A b{color:var(--syn)}.tlog .B b{color:var(--gh)}

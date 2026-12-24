@@ -15,7 +15,7 @@ const ok = new Set([...S.A.arch.filter(u => !fd.includes(u)), ...S.B.heap, ...S.
 const secret = [...new Set(hid.map(name))].filter(n => !ok.has(n) && !log.includes(n));
 const says = (t, n) => new RegExp('(^|[^\\p{L}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u').test(t);
 // sentences that name a card to anyone, whatever is where
-const rules = /[Ii]t wakes up if it’s armed and they can afford it|if it’s armed and they can pay, it wakes up|If the Syndicate armed it and can pay, it wakes up|If it’s an Urtica Cipher, that’s \d+ damage|Broken by [^.]*\.|It wakes if it’s armed and they can pay/g;
+const rules = /They couldn’t pay for it, or put it on hold, so the Ghost walked right past\.|[Ii]t wakes up if it’s armed and they can afford it|if it’s armed and they can pay, it wakes up|If the Syndicate armed it and can pay, it wakes up|If it’s an Urtica Cipher, that’s \d+ damage|Broken by [^.]*\.|It wakes if it’s armed and they can pay/g;
 function scan(where) {
   for (const root of roots) for (const e of root.querySelectorAll('*')) if (!e.closest('.gone')) for (const a of e.attributes) {      // (.gone: a card on its way out of this player's hand)
     if (e.dataset.act === 'cardref' && !e.closest('.big')) { if (a.name === 'data-u' && secret.includes(name(+a.value))) bad('a link to ' + name(+a.value), where); }      // a name in a text leads to the page of that kind of card, not to one card in the game

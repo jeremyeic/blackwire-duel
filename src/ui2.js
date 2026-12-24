@@ -196,11 +196,18 @@ function drawPins(){
   }
   if(h!==pinH){ pinH=h; $('#pins').innerHTML=h; }
 }
+// A server's label is never wider than its lane: the words shrink with it, and the small line goes when it would be too small to read (never while placing a card: it holds the price)
+const PEN=document.createElement('canvas').getContext('2d'), wide1=(t,f)=>{ PEN.font=f.replace('$','100px'); return PEN.measureText(t).width/100; };
+function fitLabel(lb,bw,low){
+  let w=lb._w; if(!w){ const sm=lb.querySelector('small'); w=[wide1(lb.firstChild.data||'','600 $ "Barlow Condensed"'),wide1(sm?sm.textContent.trim():'','500 $ Barlow')]; if(document.fonts.status==='loaded') lb._w=w; }
+  const big=innerWidth>=760&&innerHeight>=600, room=bw-4, a=clamp(room/(w[0]||.1),9,big?19:15), b=w[1]?room/w[1]:99, one=!ui.place&&(low||b<9.5), v=`${a.toFixed(1)} ${clamp(b,9,big?15:13).toFixed(1)} ${one}`;
+  if(lb.dataset.f===v) return; lb.dataset.f=v; lb.style.fontSize=a.toFixed(1)+'px'; lb.style.setProperty('--ls',clamp(b,9,big?15:13).toFixed(1)+'px'); lb.classList.toggle('one',one);
+}
 function posPins(){
   if(!V || ui.home) return; const A=WORLD.anchors(); if(!A) return; const R=Math.round, sr=$('#stage').getBoundingClientRect();
   const roots=[], first={};                                            // first: where each lane's innermost firewall begins
   for(const n of $('#pins').children){ const d=n.dataset; let x,y,w,h;
-    if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; n.classList.toggle('nar',bw<48); lb.style.width=R(bw)+'px'; lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
+    if(d.lane){ const L=A.lanes[d.lane]; if(!L){ n.style.display='none'; continue; } const bw=L.bw||L.w; x=Math.min(L.x-L.w/2,L.nx-bw/2); w=Math.max(L.x+L.w/2,L.nx+bw/2)-x; y=Math.max(sr.top,L.top); h=sr.bottom-2-y; const lb=n.firstElementChild; n.classList.toggle('nar',bw<48); lb.style.width=R(bw)+'px'; fitLabel(lb,bw,sr.height<130); lb.style.transform=`translateX(${R(L.nx-(x+w/2))}px)`; }
     else if(d.gate){ const g=A.gates[unpin(d.gate)]; if(!g){ n.style.display='none'; continue; } x=g.x0; w=g.x1-g.x0; const top=Math.min(g.y0,g.y1-26); y=top; h=g.y1-top; n.classList.toggle('nar',w<48); n.classList.toggle('tin',w<32); if(!first[d.ln]||top<first[d.ln][0]) first[d.ln]=[top,h]; }
     else if(d.root){ const g=A.roots[unpin(d.root)]; if(!g){ n.style.display='none'; continue; } w=g.w*.72; h=Math.max(40,g.h); n.classList.toggle('nar',w<38); x=g.x-w/2; y=g.y-h/2; roots.push([n,x,y,w,h]); }
     else if(d.ups){ const L=A.lanes[d.ups]; if(!L){ n.style.display='none'; continue; } w=L.bw||L.w; h=n.children.length*30; x=L.nx-w/2; y=sr.bottom-48-h; n.classList.toggle('nar',w<74); }

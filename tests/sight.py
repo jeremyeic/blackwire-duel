@@ -69,6 +69,22 @@ def hidden(b):
             now = pg.evaluate("() => ({n: __BW.G.moves.length, hand: document.querySelectorAll('#hand .card').length, on: !!__BW.ui.theirs})")
             if now['n'] != was['n'] or now['hand'] != was['all'] or now['on']: back.append((was, now))
         check(w + f'nothing private in {sum(seats.values())} looks', not leaks and min(seats.values()) >= 2, (seats, leaks[:6])); check(w + 'your own view comes back as it was', not back, back[:3]); check(w + 'no errors', not pg.errs, pg.errs); pg.context.close()
+LABELS = """() => { const B = [...document.querySelectorAll('#pins .lane')].filter(e => e.style.display !== 'none').map(e => { const l = e.querySelector('.lb'), b = l.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(l); const r = g.getBoundingClientRect(), sm = l.querySelector('small'); return {n: l.firstChild.data, l: Math.max(r.left, b.left), r: Math.min(r.right, b.right), cut: Math.round(r.width - b.width), fs: parseFloat(getComputedStyle(l).fontSize), small: !!sm && getComputedStyle(sm).display !== 'none', w: Math.round(b.width)}; }).sort((a, b) => a.l - b.l);
+  const over = []; for (let i = 1; i < B.length; i++) if (B[i].l < B[i - 1].r - 1) over.push([B[i - 1].n, B[i].n, Math.round(B[i - 1].r - B[i].l)]); return {over, cut: B.filter(x => x.cut > 1).map(x => [x.n, x.cut, x.w]), min: Math.min(...B.map(x => x.fs)), small: B.filter(x => x.small).length + '/' + B.length, h: Math.round(document.querySelector('#stage').getBoundingClientRect().height)}; }"""
+def labels(b):
+    """the servers' names never run into each other, however small a question makes the board (explaining on and off, and while choosing a server)"""
+    import deep as D
+    Q = "S.pend[0]&&!S.run&&['drag','hb','tao','kpi','sca','ant'].includes(S.pend[0].k)&&S.sites.length>1"; N = "S.turn>6&&!S.pend.length&&S.sites.length>2"; looks = 0
+    for i, (z, s, want) in enumerate((('phone', 'e1', Q), ('se', 'e1', Q), ('mini', 'e1', Q), ('se', 'bmc', N), ('mini', None, N), ('phone', 'e1', N), ('sideways', 'bmc', N), ('se', 'e1', Q), ('mini', 'e1', Q))):
+        pg = D.to(b, s, z, want, range(i * 40 + 1, i * 40 + 80)); out = []
+        for st in ('on', 'off', 'place'):
+            if st == 'place':
+                if not pg.query_selector('#acts [data-act=runpick]'): continue
+                pg.evaluate("() => { __BW.prefs.deep = false; __BW.deep.render(); document.querySelector('#acts [data-act=runpick]').click(); }")
+            else: pg.evaluate("on => { __BW.prefs.deep = on; __BW.deep.render(); }", st == 'on')
+            pg.wait_for_timeout(800); r = pg.evaluate(LABELS); looks += 1
+            if r['over'] or r['min'] < 9 or any(c > 6 for _, c, _ in r['cut']): out.append((st, r))
+        check(f'labels {z}, {name(s)}, {"a question open" if want is Q else "a full board"}: every name stays on its own lane', not out, out); pg.context.close()
 def aim(b):
     for z, s in (('phone', None), ('phone', 'bmc'), ('mini', None), ('mini', 'bmc'), ('sideways', 'bmc')):
         for seat in 'AB':
@@ -152,7 +168,7 @@ def hints(b):
             pg.evaluate("() => { const X = __BW; if (X.canAct() && !X.playing && (X.S.run || X.S.pend.length || !document.querySelector('[data-act=tips]'))) { const L = X.E.legal(X.S); if (X.S.run || X.S.pend.length) X.act(L[0]); } }")
         check(f'hints {name(s)}, {how}: one on every free move ({got} followed)', got >= 8 and not none and not pg.errs, (got, none, pg.errs)); pg.context.close()
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,full,read,advance,hints'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', default='cards,hidden,aim,full,read,advance,hints,labels'); o = ap.parse_args()
     srv = ThreadingHTTPServer(('127.0.0.1', 0), R.H); threading.Thread(target=srv.serve_forever, daemon=True).start(); R.URL = R.LIVE or f'http://127.0.0.1:{srv.server_port}/index.html'
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')

@@ -75,4 +75,4 @@ Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.p
 For the System Gateway cards: `tests/run_gateway.py` (random games, and every card against its rules), `tests/run_ai2.py` and `tests/e2e_gateway.py`.
 For *Explain everything*: `tests/deep.py`. With `DEEP=1` in the environment the browser tests play with it switched on.
 
-Build: 20261223-1514-f1643072
+Build: 20261223-1702-b1853222
