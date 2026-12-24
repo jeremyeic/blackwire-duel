@@ -80,11 +80,13 @@ function lastMoveLabel(){
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
 const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${deepOn()?linkNames(said(l)):said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
+// which lines of a firewall a suggested cut is about, when it isn't all of them
+function whichLines(a){ if(a.t!=='brk'||!V.run) return ''; const f=cardOf(E.iceOf(V,V.run.k)[V.run.pos-1].u), all=(1<<f.subs.length)-1, cut=V.set?V.run.cut:0; return (cut|a.m)===all?'':` Cut this: <b>${f.subs.filter((s,i)=>a.m&(1<<i)).map(s=>esc(subShort(s))).join(', ')}</b>.`; }
 function tipsHTML(){
   const h=hintFor===V?hints:null, off='<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>'; if(!h) return `<h2>What to do now</h2><p>${advisable()?'Thinking it over…':'Nothing to suggest right now.'}</p>${off}`;
   const rest=[]; for(const x of h.plan.slice(1)){ const l=rest[rest.length-1]; if(l&&l[0]===x.label) l[1]++; else rest.push([x.label,1]); }       // three times the same step is one line
   const plan=V.run?'':!h.ready?'<p class="then dimt">Thinking about the rest of the turn…</p>':rest.length?`<p class="then"><b>Then</b></p><ul class="lines">${rest.map(([l,n])=>`<li>${esc(l)}${n>1?`, ${['','','twice','three times','four times'][n]||n+' times'}`:''}</li>`).join('')}</ul>${h.more?'<p class="dimt">After that it depends on what you see.</p>':''}`:'';
-  const box=(x,i)=>`<div class="box">${i?'<span class="or">Or</span> ':''}<b>${esc(x.label)}</b><br>${esc(x.why)}${i?'':plan}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it${!i&&rest.length&&!V.run?'<small>only this step</small>':''}</button></div></div>`;
+  const box=(x,i)=>`<div class="box">${i?'<span class="or">Or</span> ':''}<b>${esc(x.label)}</b><br>${esc(x.why)}${whichLines(x.a)}${i?'':plan}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it${!i&&rest.length&&!V.run?'<small>only this step</small>':''}</button></div></div>`;
   return `<h2>What to do now</h2>${h.aim?`<p class="aim">This turn: <b>${esc(h.aim)}</b>.</p>`:''}${h.list.map(box).join('')}${h.close&&h.list.length>1?'<p class="dimt">Both are about equally good.</p>':''}${off}`; }
 
 // ----- one card, up close
