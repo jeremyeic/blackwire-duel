@@ -96,15 +96,27 @@ function sayHTML(){
   if(!live()) return '';
   const pd=V.pend[0]; if(pd&&pd.k==='disc') return isTable()?'':`<div class="cap"><span>Your hand is over ${E.handMax(V,pd.who)} cards. Choose one to discard.${deepOn()?` <small>That’s the most you can keep at the end of a turn. ${pd.who==='A'?(V.set?'What you throw away goes to the Archive, face-down. A project there can be stolen by a run on it.':'What you throw away goes to the Archive, where a run can find it.'):'What you throw away goes to your used cards.'}</small>`:''}</span></div>`;
   if(ui.peek && V.run) return `<div class="cap"><span>The run is waiting.</span><button data-act="unpeek">Back to the run</button></div>`;
-  const s=hint(), d=deepOn()&&main(), t=s?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(s.label)}</b></span></button>`:'';
-  const did=didLine(), row=!d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
+  const did=didLine(), s=main()?hint():null, d=deepOn()&&main(), t=tipPill(s,!!did);
+  const row=!d?t:s?`<div class="tips2">${t}<button class="tip" data-act="deepall" aria-label="What can I do?">${ic('book')}</button></div>`:`<button class="tip" data-act="deepall">${ic('book')}<span>What can I do?</span></button>`;
   return did?`<div class="says">${row}<p class="did" role="status">${did}</p></div>`:row;
 }
-// the coach's suggestions, worked out once per position and off the drawing path
-let hintFor=null, hints=[], hintT=0;
-function hint(){ if(!prefs.coach || isTable() || !main()) return null;             // on the table: its suggestions come from a hand
-  if(hintFor===V) return hints[0]||null;
-  clearTimeout(hintT); hintT=setTimeout(()=>{ if(!main()||ui.home) return; const v=V; try{ hints=AI.advise(v,E.actor(v),Math.random)||[]; }catch(_){ hints=[]; } hintFor=v; if(V===v){ put('say',sayHTML()); } },260); return null; }
+// The coach's suggestions (coach.js): on a free move and at the steps of a run. Worked out once per position, a few milliseconds
+// at a time between two pictures: first the suggestion itself, then what the rest of the turn could look like. Not on the table:
+// they would come from a hand.
+let hintFor=null, hints=null, hintT=0, pressing=false;                               // (nothing is redrawn under a finger: the touch would be lost)
+addEventListener('pointerdown',()=>{ pressing=true; },true); for(const e of ['pointerup','pointercancel']) addEventListener(e,()=>setTimeout(()=>{ pressing=false; },60),true);
+const advisable = () => !!(prefs.coach && G && !G.lesson && !isTable() && live() && V.phase==='play' && !ui.home && (!V.pend.length||['jack','enc','acc'].includes(V.pend[0].k)));
+function hint(){ if(!advisable()) return null; if(hintFor===V) return hints; const v=V, it=COACH.steps(v,E.actor(v)); hintFor=v; hints=null; clearTimeout(hintT);
+  const on=()=>{ if(pressing){ hintT=setTimeout(on,90); return; } if(V!==v||!advisable()){ if(hintFor===v&&!(hints&&hints.ready)) hintFor=null; return; } const t=performance.now(); let r; try{ do r=it.next(); while(!r.done&&!r.value&&performance.now()-t<6); }catch(e){ console.error(e); r={done:true}; }
+    if(r.value){ hints=r.value; if(v.run) put('panel',withDeep(panelHTML())); else put('say',sayHTML()); if(ui.sheet&&ui.sheet.k==='tips') renderLayer(); } if(!r.done) hintT=setTimeout(on,8); };
+  hintT=setTimeout(on,220); return null; }
+// the suggestion on the board, with its reason while there is no other line to read
+const brief = s => { const f=(s.match(/^.*?[.](?= |$)/)||[s])[0], i=f.length>72?f.search(/, and |; /):-1; return i>24?f.slice(0,i)+'.':f; };      // its first sentence, or the first half of a long one
+function tipPill(h,quiet){ const x=h&&h.list[0]; return x?`<button class="tip" data-act="tips">${ic('bulb')}<span>Try: <b>${esc(x.label)}</b>${h.ready&&!quiet?`<small>${esc(brief(x.why))}</small>`:''}</span></button>`:''; }
+// in a run: a light on the button it means, and one small button beside "See the board" for the reason
+const runTip = () => { const h=hint(); return h&&h.list[0]?`<button class="try" data-act="tips">${ic('bulb')}<span>%TIP%</span></button>`:''; };
+function lit(html){ const h=hints&&hintFor===V&&advisable()?hints.list[0]:null, a=h&&h.a; if(!a||!V.run) return html; const b=ui.brk;
+  const r=a.t==='brk'?b&&b.u===a.u&&b.m===a.m?html.replace('data-act="dobrk"','data-act="dobrk" data-try="1"'):html:html.replace(`data-act="do" data-a="${a.t}"`,'$& data-try="1"'); return r.replace('%TIP%',r!==html?'Why?':`Try: ${esc(h.label)}`); }
 
 // ----- a run: what's in front of you, and what you can do about it
 function pathHTML(R,p,at){
@@ -116,12 +128,12 @@ function panelHTML(){
   if(ui.moving){ const m=ui.moving; return `${pathHTML({k:m.k},m.p,m.at)}<div class="pt">${m.t}</div><p class="pp">${m.s||'&nbsp;'}</p>`; }
   if(asking()) return choiceHTML();
   const R=V.run, pd=V.pend[0], me=live(), srv=E.srvName(V,R.k); if(!pd) return '';
-  const minis=me?`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`:`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${V.set&&canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`;
+  const minis=me?`<div class="mini">${runTip()}<button data-act="peek">${ic('eye')}See the board</button>${canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`:`<div class="mini"><button data-act="peek">${ic('eye')}See the board</button>${V.set&&canUndo()?`<button data-act="undo">${ic('undo')}Take back</button>`:''}</div>`;
   if(pd.k==='jack'){ const ice=E.iceOf(V,R.k), nx=R.pos>0?ice[R.pos-1]:null, c=nx&&cardOf(nx.u);
     const t=!nx?`The way into ${srv} is clear.`:nx.rez?`Next is <b>${esc(c.n)}</b>, a ${FWT[c.t]} of strength ${E.strOf(V,nx.u)}.`:sees('A')?`Next is your <b>${esc(c.n)}</b>, ${nx.arm?'armed':'on hold'}.`:`Next is a <b>face-down firewall</b>. It wakes if it’s armed and they can pay. They have ${cr(V.A.cred)}.`;
-    return `${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':isTable()?`${nm('B')} is at the door`:'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`; }
-  if(pd.k==='enc') return encounterHTML(R,me)+minis;
-  if(pd.k==='acc') return accessHTML(R,me)+minis;
+    return lit(`${pathHTML(R,R.pos-1,'gap')}<div class="pt">${me?(nx?'Keep going?':isTable()?`${nm('B')} is at the door`:'You’re at the door'):`${nm('B')} is deciding`}</div><p class="pp">${t}</p>${me?`<div class="bs"><button class="btn gh" data-act="do" data-a="go">${nx?'Keep going':'Break in'}</button><button class="btn" data-act="do" data-a="jack">Jack out<small>safe, but empty-handed</small></button></div>`:''}${minis}`); }
+  if(pd.k==='enc') return lit(encounterHTML(R,me)+minis);
+  if(pd.k==='acc') return lit(accessHTML(R,me)+minis);
   return '';
 }
 function encounterHTML(R,me){

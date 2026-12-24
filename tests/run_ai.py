@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the computer opponent: take the ENGINE section out of the single source file, add src/ai.js and run tests/ai_test.js with macOS jsc.
+"""Test the computer opponent: take the ENGINE section out of the single source file, add src/ai.js (and src/coach.js for the suggestions) and run tests/ai_test.js with macOS jsc.
 
   python3 tests/run_ai.py                 rules, no-peeking, and a short match for every pair of levels
   python3 tests/run_ai.py --games 200     the same with 200 games per pair (slow: level 3 thinks)
@@ -14,9 +14,9 @@ opt = ap.parse_args()
 src = open(os.path.join(ROOT, 'src', 'blackwire.src.html'), encoding='utf-8').read()
 src = src.replace('/*@@INCLUDE gateway.js@@*/', open(os.path.join(ROOT, 'src', 'gateway.js'), encoding='utf-8').read())   # the second set of rules
 engine = re.search(r'/\*@@ENGINE-BEGIN@@\*/(.*?)/\*@@ENGINE-END@@\*/', src, re.S).group(1)
-ai = open(os.path.join(ROOT, 'src', 'ai.js'), encoding='utf-8').read(); tail = 'return {LEVELS, choose, advise};'
+ai = open(os.path.join(ROOT, 'src', 'ai.js'), encoding='utf-8').read(); tail = 'return {LEVELS, choose, kit};'
 assert ai.count(tail) == 1, 'src/ai.js must end with: ' + tail
-code = 'var self = this; var AI_INNER;\n' + engine + ai.replace(tail, 'AI_INNER = {sim, copy}; ' + tail)   # the tests also look inside
+code = 'var self = this; var AI_INNER;\n' + engine + ai.replace(tail, 'AI_INNER = {sim, copy}; ' + tail) + ''.join('\n' + open(os.path.join(ROOT, *f), encoding='utf-8').read() for f in (('src', 'ai2.js'), ('src', 'coach.js'), ('tests', 'coach_test.js')))   # the tests also look inside
 test = open(os.path.join(ROOT, 'tests', 'ai_test.js'), encoding='utf-8').read()
 def run(part):
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:

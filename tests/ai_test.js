@@ -50,7 +50,7 @@ if(AI_PART.part==='match'){
 } else {
   // levels as shown to players
   ok(AI.LEVELS.length===3 && AI.LEVELS.every((l,i)=>l.id===i+1 && l.name && l.blurb && l.blurb.length<60), 'LEVELS');
-  const kinds={}; let checks=0, hidden=0, tips=0; const r=gen(AI_PART.from+99);
+  const TIPS=COACHT(ok), kinds={}; let checks=0, hidden=0, tips=0; const r=gen(AI_PART.from+99);
   const probe=(S,w,lv,a)=>{
     const pk=(S.pend.length?S.pend[0].k:'main')+w; kinds[pk+lv]=(kinds[pk+lv]||0)+1;
     const rate=S.pend.length?.25:.08; if(r()>rate) return; checks++;
@@ -60,10 +60,7 @@ if(AI_PART.part==='match'){
       ok(key(AI.choose(S,w,l,gen(seed)))===key(x), 'same inputs, different answer, level '+l);
       const T=scramble(S,w,r); if(T){ hidden++; const y=AI.choose(T,w,l,gen(seed)); ok(key(y)===key(x), `hidden cards changed the choice, level ${l} ${pk}: ${J(x)} then ${J(y)}`); }
     }
-    if(r()<.5){ const seed=Math.floor(r()*1e9), before=J(S), L=AI.advise(S,w,gen(seed)); tips++;
-      ok(J(S)===before, 'advise changed the state'); ok(L.length>=1 && L.length<=2, 'advise gave '+L.length);
-      const T=scramble(S,w,r); if(T) ok(J(AI.advise(T,w,gen(seed)))===J(L), 'hidden cards changed the advice');
-      for(const s of L){ ok(E.legal(S).some(q=>key(q)===key(s.a)), 'advice is not legal '+J(s)); ok(s.label && s.label.length<=48 && !/undefined|NaN|null|!/.test(s.label), 'label '+s.label); ok(s.why && /[.]$/.test(s.why) && s.why.length<=190 && !/undefined|NaN|null|!|  /.test(s.why), 'why '+s.why); } }
+    if(r()<.3){ tips++; TIPS.tip(S,w,scramble(S,w,r),'turn '+S.turn+' '+pk); }
   };
   for(const [a,b] of [[1,2],[2,1],[3,3]]){ const o=match(a,b,AI_PART.from,AI_PART.n,probe); ok(o.max<700, 'a game took '+o.max+' moves'); }
   // the look-ahead has its own fast copy of the rules: it must agree with E.apply on every kind of move
@@ -71,6 +68,6 @@ if(AI_PART.part==='match'){
   for(let g=0; g<60; g++){ let S=E.newGame({gid:'sim'+AI_PART.from+g}), n=0; const T=AI_INNER.copy(S);
     while(S.phase==='play' && n++<900){ const L=E.legal(S).filter(a=>(a.t!=='end'&&a.t!=='arm')||r()<.1), a=L[Math.floor(r()*L.length)]; S=E.apply(S,a); AI_INNER.sim(T,a); simmed++;
       if(same(S)!==same(T)){ ok(false,'fast rules differ from the engine after '+J(a)); break; } } }
-  ok(AI.choose(E.newGame({gid:'wait1'}),'B',3,gen(1))===null && AI.advise(E.newGame({gid:'wait1'}),'B',gen(1)).length===0, 'answers when it is not that seat’s move');
+  ok(AI.choose(E.newGame({gid:'wait1'}),'B',3,gen(1))===null && AI.advise(E.newGame({gid:'wait1'}),'B')===null, 'answers when it is not that seat’s move');
   print('RULES '+J({checks,hidden,tips,simmed,kinds,fails}));
 }

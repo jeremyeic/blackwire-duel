@@ -62,7 +62,8 @@ disagree, tap *Resend everything* in the Connection menu.
 | `src/world.js` | the 3D city: towers, gates, runs, weather, camera (three.js, in `src/vendor`) |
 | `src/art.js` | card pictures, drawn in code |
 | `src/sfx.js` | sound effects and music, made in code |
-| `src/ai.js` | the computer player and the suggestions |
+| `src/ai.js` | the computer player |
+| `src/coach.js` | the suggestions: what to do now, why, and the rest of the turn |
 | `src/gateway.js` | the System Gateway cards and their rules |
 | `src/guide.js`, `src/deep.js` | the rules and the pages of the cards, and the texts of *Explain everything* |
 | `src/uig.js` | the Cards menu, choices and playback for those cards |
@@ -74,6 +75,7 @@ disagree, tap *Resend everything* in the Connection menu.
 Tests: `python3 tests/run_engine.py` (rules, macOS jsc), `python3 tests/run_ai.py` (the computer player) and
 `python3 tests/e2e.py` (Playwright and Chrome: two simulated phones, played by taps and drags through `tests/ui.py`).
 For the System Gateway cards: `tests/run_gateway.py` (random games, and every card against its rules), `tests/run_ai2.py` and `tests/e2e_gateway.py`.
+For the suggestions: `tests/run_coach.py` (whole games that follow them) and `tests/coachui.py` (on the screen).
 For *Explain everything*: `tests/deep.py`. The other browser tests play with it off, or with it on when `DEEP=1` is in the environment.
 
-Build: 20261223-1743-a93836bc
+Build: 20261224-1234-356db629

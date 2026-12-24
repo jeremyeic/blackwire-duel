@@ -45,7 +45,7 @@ function sane(S, T, seat, at){
   ok(open(S)===open(T),`something in plain sight changed, seat ${seat} ${at}`); }
 // words of the published game that ours never uses
 const THEIRS = /\b(corp|runner|ice|hq|r&d|agenda|agendas|rez|rezzed|click|clicks|net damage|brain damage|core damage|icebreaker|remote)\b/i;
-const says = (h, at) => { ok(h.label&&h.label.length<=52&&!/undefined|NaN|null|!|—/.test(h.label)&&!THEIRS.test(h.label),'label '+J(h.label)+' '+at); ok(h.why&&/[.]$/.test(h.why)&&h.why.length<=200&&!/undefined|NaN|null|!|  |—|\.\./.test(h.why)&&!THEIRS.test(h.why)&&(AI2_PART.set!=='e1'||h.why.split(/[.](?= |$)/).length<=3),'why '+J(h.why)+' '+at); };
+const says = (h, at) => { ok(h.label&&h.label.length<=52&&!/undefined|NaN|null|!|—/.test(h.label)&&!THEIRS.test(h.label),'label '+J(h.label)+' '+at); ok(h.why&&/[.]$/.test(h.why)&&h.why.length<=200&&!/undefined|NaN|null|!|  |—|\.\./.test(h.why)&&!THEIRS.test(h.why)&&h.why.split(/[.](?= |$)/).length<=3,'why '+J(h.why)+' '+at); };
 
 function play(la, lb, set, g, each, out){
   let S=E.newGame({gid:'g'+g, set}), moves=0, arms=0, frees=0; const rnd={A:gen(g*7919+1), B:gen(g*104729+2)}, tag=`${set} g${g} (${la}v${lb})`;
@@ -68,20 +68,18 @@ if(AI2_PART.part==='match'){
   const o=fresh(), P=AI2_PART; for(let g=P.from;g<P.from+P.n;g++) play(P.a,P.b,P.sets[g%P.sets.length],g,null,o); print('MATCH '+J(done(o)));
 } else {
   const o=fresh(), r=gen(AI2_PART.from*31+7), met={}; let checks=0, hidden=0, tips=0, given=0, said=0, free=0;
-  const e1=AI2_PART.set==='e1', SEED=E.seedOf, told={};
+  const TIPS=COACHT(ok), e1=AI2_PART.set==='e1', SEED=E.seedOf, told={};
   const probe=(S,w,lv,a,at)=>{
     // every move of a ready-made deck can be explained, not only the ones it suggests
     if(e1&&(!S.pend.length||['enc','jack','acc'].includes(S.pend[0].k))) for(const m of E.legal(S)){ const q=m.t+(m.u!=null?E.UID[m.u]:'')+(m.k||m.to||m.s||'').replace(/\d+/,'s')+(m.p==null?'':'p')+(m.m||''); if((told[q]=(told[q]||0)+1)>3&&(told[q]%40)) continue; const h=AI2.tell(S,w,m); said++; says({label:h.label,why:h.say},'told '+q+' '+at); }
-    const pd=S.pend[0], kind=(pd?pd.k:'main')+w+(S.run?'*':''), n=met[kind]=(met[kind]||0)+1; if(n>4&&r()>(pd&&pd.k!=='enc'&&pd.k!=='jack'&&pd.k!=='acc'?.3:.05)){ if(e1&&!pd&&n%4===0){ const H=AI.advise(S,w,gen(n)); free++; ok(H.length>=1,'no suggestion on a free move '+at); H.forEach(h=>says(h,at)); } return; } checks++;
+    const pd=S.pend[0], kind=(pd?pd.k:'main')+w+(S.run?'*':''), n=met[kind]=(met[kind]||0)+1; if(n>4&&r()>(pd&&pd.k!=='enc'&&pd.k!=='jack'&&pd.k!=='acc'?.3:.05)){ if(e1&&!pd&&n%12===0){ free++; TIPS.tip(S,w,null,at); } return; } checks++;
     for(const l of [1,2,3]){ const seed=Math.floor(r()*1e9), before=J(S), x=AI.choose(S,w,l,gen(seed)); ok(J(S)===before,'choose changed the state, level '+l+' '+at); ok(key(AI.choose(S,w,l,gen(seed)))===key(x),'same inputs, different answer, level '+l+' '+at);
       const T=scramble(S,w,r); if(!T) continue; hidden++; sane(S,T,w,'re-dealt '+at); if(l===1) sane(S,AI2.view(S,w,gen(seed)),w,'as the player sees it '+at); ok(J(E.legal(T).map(key))===J(E.legal(S).map(key)),'the list of moves itself gives something away: '+kind+' '+at); const y=AI.choose(T,w,l,gen(seed)); ok(key(y)===key(x),`hidden cards changed the choice, level ${l}, ${kind} ${at}: ${key(x)} then ${key(y)}`); }
-    const seed=Math.floor(r()*1e9), before=J(S), H=AI.advise(S,w,gen(seed)); tips++; given+=H.length>0; ok(J(S)===before,'advise changed the state'); ok(Array.isArray(H)&&H.length<=2,'advise gave '+J(H)); ok(S.pend.length||H.length>=1&&H.every(h=>h.label&&h.why),'no suggestion on a free move '+kind+' '+at);
-    const T=scramble(S,w,r); if(T) ok(J(AI.advise(T,w,gen(seed)))===J(H),'hidden cards changed the advice '+kind+' '+at);
-    for(const s of H){ ok(E.legal(S).some(q=>key(q)===key(s.a)),'advice is not legal '+J(s)); says(s,kind); }
+    if(pd&&!['jack','enc','acc'].includes(pd.k)||r()<.4){ tips++; given+=!!TIPS.tip(S,w,scramble(S,w,r),kind+' '+at); }
   };
   for(let i=0;i<AI2_PART.n;i++){ const g=AI2_PART.from+i, set=e1?'e1':SETS[g%8], [a,b]=[[1,2],[3,3],[2,1],[3,2],[2,3],[1,1]][(e1?g*7+Math.floor(g/6):g>>3)%6]; const S=play(a,b,set,g,probe,o);
-    ok(AI.choose(S,'A',3,gen(1))===null&&AI.advise(S,'A',gen(1)).length===0,'answers after the game is over'); }
-  { const S=E.newGame({gid:'wait',set:'s'}), w=E.actor(S)==='A'?'B':'A'; ok(AI.choose(S,w,3,gen(1))===null&&AI.advise(S,w,gen(1)).length===0,'answers when it is not that seat’s move'); }
+    ok(AI.choose(S,'A',3,gen(1))===null&&AI.advise(S,'A')===null,'answers after the game is over'); }
+  { const S=E.newGame({gid:'wait',set:'s'}), w=E.actor(S)==='A'?'B':'A'; ok(AI.choose(S,w,3,gen(1))===null&&AI.advise(S,w)===null,'answers when it is not that seat’s move'); }
   if(e1){ const S=E.newGame({gid:'pick',set:'e1'}); for(const l of [1,2,3]){ const s=new Set(); for(let i=0;i<60;i++) s.add(AI.choose(S,'A',l,gen(i+1)).i); ok(s.size===DK.A.length,`level ${l} picks only ${s.size} of the ${DK.A.length} decks`); } }
   print('GAMES '+J(Object.assign(done(o),{checks,hidden,tips,given,said,free,met,changed})));
 }

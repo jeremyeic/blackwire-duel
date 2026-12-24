@@ -328,7 +328,7 @@ const DO={
   undono:()=>{ snd('error'); toast('That move stays',UNDOWHY[undoWhy()]||''); },
   undo:()=>{ if(isNet()&&!shared()) openSheet({k:'undo',live:1}); else act({t:'undo'}); }, undook:()=>{ closeSheet(true); act({t:'undo'}); },
   tips:()=>openSheet({k:'tips',live:1}), coachoff:()=>{ prefs.coach=false; savePrefs(); ui.sheet=null; render(); toast('Suggestions off','Turn them back on in Settings.'); },
-  hintgo:d=>{ const h=hints[+d.i]; ui.sheet=null; if(h&&h.a) act(h.a); else render(); },
+  hintgo:d=>{ const h=hintFor===V&&hints&&hints.list[+d.i]; ui.sheet=null; if(h&&h.a) act(h.a); else render(); },
   // ----- settings
   pref:d=>{ prefs[d.p]=!prefs[d.p]; savePrefs(); if(d.p==='fx'||d.p==='music') SFX.set({fx:prefs.fx,music:prefs.music}); snd('tap'); if(d.p==='haptic') hap('medium'); if(d.p==='hide'&&V){ ui.gate=null; lastModel=''; syncWorld(); handW=''; } if(ui.home) renderLayer(); else render(); },
   gfx:d=>{ prefs.gfx=d.q==='auto'?'auto':+d.q; savePrefs(); WORLD.setQuality(prefs.gfx); renderLayer(); },
@@ -424,7 +424,7 @@ SFX.set({fx:prefs.fx,music:prefs.music});
 new ResizeObserver(onSize).observe($('#stage')); addEventListener('resize',onSize);
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, deep:{render,runLine,didLine,stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
+window.__BW = { nameAt, get G(){ return G; }, get S(){ return S; }, get V(){ return V; }, get playing(){ return playing; }, get games(){ return games; }, get stack(){ return stack; }, onText, NET, SND, SFX, WORLD, AI, P, E, act, canAct, canUndo, tableMay, flush, prefs, ui, guide:{NOTES,WHONOTES,guideParts,breakSum,inSet}, get hints(){ return hintFor===V?hints:null; }, deep:{render,runLine,didLine,stepWhy,actWhy,actList,cardWhy,sumNow,fireSum,runNote,QWHY,WHYT,qCard,LK} };
 // alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open=
 { const q=new URLSearchParams(location.search), g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }

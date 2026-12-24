@@ -80,7 +80,12 @@ function lastMoveLabel(){
   return l?(l.w?S.names[l.w]+' ':'')+l.t:'the last move';
 }
 const logHTML = () => `<h2>What happened</h2>${V.log.slice().reverse().map(l=>`<div class="logl ${l.w||''}"><span class="t">${Math.ceil((l.n||1)/2)}</span><span>${deepOn()?linkNames(said(l)):said(l)}${l.x&&rivalOf()&&sees(l.xs)?` <em class="only">${ic('eyeoff')} only you see this</em>`:''}</span></div>`).join('')}`;
-function tipsHTML(){ return `<h2>What to do now</h2>${hints.map((x,i)=>`<div class="box"><b>${esc(x.label)}</b><br>${esc(x.why||'')}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it</button></div></div>`).join('')||'<p>Nothing to suggest right now.</p>'}<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>`; }
+function tipsHTML(){
+  const h=hintFor===V?hints:null, off='<div class="stack"><button class="btn" data-act="coachoff">Stop suggesting moves</button></div>'; if(!h) return `<h2>What to do now</h2><p>${advisable()?'Thinking it over…':'Nothing to suggest right now.'}</p>${off}`;
+  const rest=[]; for(const x of h.plan.slice(1)){ const l=rest[rest.length-1]; if(l&&l[0]===x.label) l[1]++; else rest.push([x.label,1]); }       // three times the same step is one line
+  const plan=V.run?'':!h.ready?'<p class="then dimt">Thinking about the rest of the turn…</p>':rest.length?`<p class="then"><b>Then</b></p><ul class="lines">${rest.map(([l,n])=>`<li>${esc(l)}${n>1?`, ${['','','twice','three times','four times'][n]||n+' times'}`:''}</li>`).join('')}</ul>${h.more?'<p class="dimt">After that it depends on what you see.</p>':''}`:'';
+  const box=(x,i)=>`<div class="box">${i?'<span class="or">Or</span> ':''}<b>${esc(x.label)}</b><br>${esc(x.why)}${i?'':plan}<div class="stack"><button class="btn ${i?'':'main'}" data-act="hintgo" data-i="${i}">Do it${!i&&rest.length&&!V.run?'<small>only this step</small>':''}</button></div></div>`;
+  return `<h2>What to do now</h2>${h.aim?`<p class="aim">This turn: <b>${esc(h.aim)}</b>.</p>`:''}${h.list.map(box).join('')}${h.close&&h.list.length>1?'<p class="dimt">Both are about equally good.</p>':''}${off}`; }
 
 // ----- one card, up close
 function locate(u){
@@ -177,7 +182,7 @@ function menuHTML(){
 const tog=(k,t,s='')=>`<div class="set"><span>${t}${s?`<small>${s}</small>`:''}</span><button class="sw ${prefs[k]?'on':''}" data-act="pref" data-p="${k}" role="switch" aria-checked="${!!prefs[k]}" aria-label="${t}"></button></div>`;
 function settingsHTML(){
   const q=prefs.gfx;
-  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','And explain new things as they come up')}${isTable()?'':tog('explain','Explain everything','What each action does, and every step of a run')}
+  return `<h2>Settings</h2>${tog('fx','Sound effects')}${tog('music','Music')}${tog('haptic','Vibration')}${tog('fast','Faster animations')}${tog('coach','Suggest moves','What you could do next, and why. New things are explained too')}${isTable()?'':tog('explain','Explain everything','What each action does, and every step of a run')}
    <h3>Graphics</h3><div class="seg">${[['auto','Automatic'],['2','Best'],['0','Save battery']].map(([k,t])=>`<button data-act="gfx" data-q="${k}" class="${String(q)===k?'on':''}">${t}</button>`).join('')}</div>
    <h3>Two players</h3>${tog('hide','Hide the other side’s cards','On one phone. Turn off to play open-handed.')}${tog('gate','“Pass the phone” screen')}${tog('recap','Recap between turns')}${tog('flash','Light up when it’s my turn')}
    ${isTable()?'':alertsHTML(ui.home)}

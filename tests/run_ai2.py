@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the computer player for the System Gateway decks: ENGINE (with src/gateway.js), src/ai.js and src/ai2.js, run by macOS jsc.
+"""Test the computer player for the System Gateway decks: ENGINE (with src/gateway.js), src/ai.js, src/ai2.js and src/coach.js, run by macOS jsc.
 
   python3 tests/run_ai2.py                    whole games on all 8 mixes and with the ready-made decks (e1), no peeking, advice, then short matches
   python3 tests/run_ai2.py --quick            only the first part
@@ -13,7 +13,7 @@ ap = argparse.ArgumentParser(); ap.add_argument('--games', type=int, default=64,
 ap.add_argument('--from', dest='frm', type=int, default=0); ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 4) - 3)); opt = ap.parse_args()
 rd = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read(); sets = opt.sets.split(',')
 src = rd('src', 'blackwire.src.html').replace('/*@@INCLUDE gateway.js@@*/', rd('src', 'gateway.js'))
-code = 'var self = this;\n' + re.search(r'/\*@@ENGINE-BEGIN@@\*/(.*?)/\*@@ENGINE-END@@\*/', src, re.S).group(1) + '\n' + rd('src', 'ai.js') + '\n' + rd('src', 'ai2.js') + '\n'
+code = 'var self = this;\n' + re.search(r'/\*@@ENGINE-BEGIN@@\*/(.*?)/\*@@ENGINE-END@@\*/', src, re.S).group(1) + '\n' + rd('src', 'ai.js') + '\n' + rd('src', 'ai2.js') + '\n' + rd('src', 'coach.js') + '\n' + rd('tests', 'coach_test.js') + '\n'
 def run(part):
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f: f.write(code + 'const AI2_PART = ' + json.dumps(part) + ';\n' + rd('tests', 'ai2_test.js'))
     r = subprocess.run([JSC, f.name], capture_output=True, text=True); os.unlink(f.name); return r.stdout, r.stderr

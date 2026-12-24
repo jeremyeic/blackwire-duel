@@ -1,5 +1,5 @@
-// ===== AI: the computer opponent and the coach's advice. Plain script, uses only the rules engine E. =====
-// AI.choose(S, seat, level, rand) -> one legal action for that seat.   AI.advise(S, seat, rand) -> up to 2 suggestions.
+// ===== AI: the computer opponent, and the words of the coach's advice (coach.js). Plain script, uses only the rules engine E. =====
+// AI.choose(S, seat, level, rand) -> one legal action for that seat.
 // It never cheats: every decision is made on view(S, seat, rand), a copy of the table in which everything that seat
 // cannot see (the rival's hand, both decks, face-down cards, arm switches, coming dice) has been dealt again at random.
 const AI = (() => {
@@ -508,29 +508,30 @@ function label(S,a){ const at=k=>E.srvName(S,k);
   switch(a.t){
     case 'credit': return 'Take a credit'; case 'draw': return 'Draw a card'; case 'end': return 'End the turn';
     case 'install': { const c=C[cid(a.u)]; return c.s==='B'?`Install ${c.n}`:c.k==='fw'?`Guard ${at(a.to)} with ${c.n}`:`Install ${c.n} in ${at(a.to)}`; }
-    case 'op': return `Play ${nm(a.u)}`; case 'adv': return `Advance ${at(a.s)}`;
+    case 'op': return `Play ${nm(a.u)}`; case 'adv': { const u=E.site(S,a.s).root.u; return `Advance ${nm(u)}${S.sites.filter(x=>x.root&&cid(x.root.u)===cid(u)).length>1?` in ${at(a.s)}`:''}`; }
     case 'rez': return `Activate ${a.p==='r'?nm(E.site(S,a.k).root.u):nm(E.iceOf(S,a.k)[+a.p].u)}`;
     case 'arm': { const I=E.iceOf(S,a.k)[+a.p]; return `${I.arm?'Hold back':'Ready'} ${nm(I.u)} at ${at(a.k)}`; }
     case 'trashc': return `Trash their ${nm(a.u)}`; case 'untag': return 'Clear a tag';
     case 'event': return a.k?`Play ${nm(a.u)} on ${at(a.k)}`:`Play ${nm(a.u)}`; case 'run': return `Run ${at(a.k)}`;
-    case 'go': return 'Keep going'; case 'jack': return 'Jack out'; case 'fire': return 'Let it fire';
-    case 'brk': { const f=C[cid(E.iceOf(S,S.run.k)[S.run.pos-1].u)], all=(1<<f.subs.length)-1; return a.m===all?`Break it with ${nm(a.u)}`:`Break only part of it with ${nm(a.u)}`; }
+    case 'go': return S.run.pos?'Keep going':'Break in'; case 'jack': return 'Jack out'; case 'fire': return 'Let it fire';
+    case 'brk': { const f=C[cid(E.iceOf(S,S.run.k)[S.run.pos-1].u)], all=(1<<f.subs.length)-1; return a.m===all?`Cut through with ${nm(a.u)}`:`Cut only part of it with ${nm(a.u)}`; }
     case 'take': return 'Steal it'; case 'trash': return 'Trash it'; case 'leave': return 'Leave it'; case 'disc': return `Discard ${nm(a.u)}`;
   } return ''; }
 // what stands between the Ghost and a server, from the Ghost's side of the table
 function wayIn(S,k,from,byp){ const ice=E.iceOf(S,k), T=table(S); let act=0,cost=0,hurt=0,stuck=null,dor=0,skip=null;
   for(let i=(from==null?ice.length:from)-1;i>=0;i--){ const I=ice[i]; if(!I.rez){ dor++; continue; } if(byp){ byp=0; skip=nm(I.u); continue; } act++; let b=null; for(const o of T[cid(I.u)].pass) if(!b||o.pay+o.lose<b.pay+b.lose) b=o; if(!b) stuck=nm(I.u); else { cost+=b.pay+b.lose; if(b.t||b.d||b.x) hurt=1; } }
   const p=[]; if(skip) p.push(`you bypass ${skip}`);
-  if(stuck) p.push(`${stuck} can stop you`); else if(act) p.push(hurt&&!cost?`the active ${act>1?'firewalls hurt but do':'firewall hurts but does'} not stop you`:`the active ${act>1?'firewalls cost':'firewall costs'} about ${crs(cost)} to pass`);
-  const d=`${wd(dor)} dormant ${dor>1?'firewalls':'firewall'}`; if(dor) p.push(p.length?`${d} could still activate`:`${d} could activate`);
+  if(stuck) p.push(`${stuck} can stop you`); else if(act) p.push(hurt&&!cost?`the ${act>1?'firewalls':'firewall'} you can see will hurt a little but not stop you`:`the ${act>1?'firewalls':'firewall'} you can see will cost about ${crs(cost)}`);
+  const d=`${wd(dor)} face-down ${dor>1?'firewalls':'firewall'}`; if(dor) p.push(p.length?`${d} could still wake up`:`${d} could wake up`);
   return {t:p.length?p.length>2?p.slice(0,-1).join(', ')+', and '+p[p.length-1]:p.join(', and '):'nothing guards it',act,cost,stuck,dor}; }
 function whyRun(V,k,more,byp){ const G=ghostCtx(V), v=srvVal(V,k,more,G), hon=vHon, dmg=vDmg, w=wayIn(V,k,null,byp), U=G.U, p=U.n?U.proj/U.n:0, cards=V.B.hand.length;
   if(k==='X'){ let n=0; for(const u of V.A.arch) n+=PTS[u]; return n?`${pts(n)} of projects lie in the Archive, and ${w.t}.`:`Any successful run counts, and ${w.t}.`; }
   if(k==='R'){ const n=Math.max(1,1+(G.has.probe?1:0)+more-V.m.top.length); return n>1?`You see up to ${wd(n)} new cards and ${oneIn(p)} is a project; ${w.t}.`.replace('cards is','cards are'):`${up(oneIn(p))} there is a project, and ${w.t}.`.replace('cards there is a project','cards there are projects'); }
-  if(k==='H') return V.A.hand.length===1?`They hold a single card, which could be a project, and ${w.t}.`:`They hold ${V.A.hand.length} cards, ${oneIn(p)} should be a project, and ${w.t}.`.replace('cards should be a project','cards should be projects');
+  if(k==='H') return !V.A.hand.length?`Their hand is empty, and ${w.t}.`:V.A.hand.length===1?`They hold a single card, which could be a project, and ${w.t}.`:`They hold ${V.A.hand.length} cards, ${oneIn(p)} should be a project, and ${w.t}.`.replace('cards should be a project','cards should be projects');
   const st=V.sites[+k], r=st&&st.root; if(!r) return `There is nothing to take, but ${w.t}.`;
   if(rootKnown(V,st)){ const c=C[cid(r.u)]; return c.trap?`You know this is a Honeypot Server.`:`Trashing ${c.n} costs ${crs(c.trash)} and ends its benefit; ${w.t}.`; }
-  const soon=V.A.pts+3>=7; if(r.prog){ return `${up(wd(r.prog))} progress ${r.prog>1?'counters mean':'counter means'} a project${hon>.12?' or a trap':''}, and ${w.t}${hon>.12&&dmg>=cards?`; a trap would deal ${dmg} damage and you hold ${cards}`:soon?'; if it is scored they may win':''}.`; }
+  const soon=V.A.pts+3>=7; if(r.prog){ const t=`That card has been advanced ${r.prog===1?'once':r.prog===2?'twice':wd(r.prog)+' times'}, so it is probably a project${hon>.12?' or a trap':''}`;
+    return hon>.12&&dmg>=cards?`${t}. A trap would deal ${dmg} damage and you hold ${cards}.`:`${t}, and ${w.t}${soon?'; if it is scored they may win':''}.`; }
   return `The face-down card could be a project, and ${w.t}.`; }
 function why(V,seat,a){
   const me=V[seat], c=a.u!=null?C[cid(a.u)]:null, pd=V.pend[0], cr=me.cred;
@@ -565,12 +566,12 @@ function why(V,seat,a){
     case 'credit': { let dorm=0; for(const k of E.servers(V)) for(const I of E.iceOf(V,k)) if(!I.rez&&I.arm) dorm+=C[cid(I.u)].rez; const s=V.sites.find(x=>x.root&&PTS[x.root.u]); const left=s?C[cid(s.root.u)].req-s.root.prog:0;
       return dorm>cr?`Your dormant firewalls need ${crs(dorm)} to activate and you have ${cr}.`:s&&left>cr?`Finishing ${nm(s.root.u)} takes ${crs(left)} and you have ${cr}.`:cr<5?`You have ${crs(cr)}, and scoring and defending both cost credits.`:'Nothing else is pressing, and credits keep your firewalls working.'; }
     case 'draw': return !G.np&&!V.sites.some(x=>x.root&&PTS[x.root.u])?'You have no project to work on, so go and find one.':me.hand.length<=2?`You hold only ${E.plural(me.hand.length,'card')} and need more options.`:'More cards give you more ways to protect and score.';
-    case 'adv': { const r=V.sites[+a.s].root, x=C[cid(r.u)]; if(x.trap) return `Progress makes it look like a project, and it will deal ${2*(r.prog+1)} damage to a Ghost who holds ${E.plural(ghost,'card')}.`; const left=x.req-r.prog-1;
-      if(!left) return `This finishes ${x.n} for ${pts(x.pts)}${me.pts+x.pts>=7?' and wins the game':''}.`; if(left<=V.clicks-1&&left<=cr-1) return `${up(wd(left))} more after this and ${x.n} scores ${pts(x.pts)} this turn.`; return left<=3?`${x.n} then needs ${wd(left)} more, which you can finish next turn.`:`${x.n} needs ${wd(left+1)} more progress counters, so make a start.`; }
+    case 'adv': { const r=V.sites[+a.s].root, x=C[cid(r.u)]; if(x.trap) return `Advances make it look like a project, and it will deal ${2*(r.prog+1)} damage to a Ghost who holds ${E.plural(ghost,'card')}.`; const left=x.req-r.prog-1;
+      if(!left) return `This finishes ${x.n} for ${pts(x.pts)}${me.pts+x.pts>=7?' and wins the game':''}.`; if(left<=V.clicks-1&&left<=cr-1) return `${up(wd(left))} more after this and ${x.n} scores ${pts(x.pts)} this turn.`; return left<=3?`${x.n} then needs ${wd(left)} more, which you can finish next turn.`:`${x.n} needs ${wd(left+1)} more advances, so make a start.`; }
     case 'op': if(c.id==='quick'||c.id==='surge') return c.cost?`It turns ${crs(c.cost)} into ${c.gain}.`:`${up(wd(c.gain))} credits for a single action.`; if(c.id==='overtime') return 'The two extra actions let you finish a project this turn.'; if(c.id==='kill') return G.lethal?`The Ghost holds ${E.plural(ghost,'card')}, so 4 damage flatlines them.`:`It strips the Ghost of 4 of their ${ghost} cards.`;
       return G.has.kill!=null&&G.lethal&&cr>=5&&V.clicks>1?`A tag lets you follow with Kill Switch, and the Ghost holds only ${E.plural(ghost,'card')}.`:V.B.rig.some(x=>C[cid(x.u)].k==='contact')?'A tag lets you trash their contacts, and costs them an action and 2 credits to clear.':'A tag costs the Ghost an action and 2 credits to clear.';
     case 'rez': if(a.p!=='r') return 'It is then ready whatever happens to your credits.'; { const x=C[cid(V.sites[+a.k].root.u)]; return x.id==='bond'?'It uses no action, costs 2 and pays 3 credits a turn for three turns.':x.id==='recruit'?'It uses no action and pays 1 credit every turn.':'It uses no action and draws you an extra card every turn.'; }
-    case 'arm': return E.iceOf(V,a.k)[+a.p].arm?'It saves your credits for the firewalls that matter more.':'You can afford to activate it now.';
+    case 'arm': return E.iceOf(V,a.k)[+a.p].arm?'It saves your credits for the firewalls that matter more.':'You can afford to wake it up now.';
     case 'trashc': return `The Ghost is tagged, so 2 credits removes ${c.n} and the income or help it gives.`.replace('the income or help it gives',c.id==='insider'?'their extra Boardroom card':'its income');
     case 'install': {
       const k=a.to, nw=k==='n', n=nw?0:E.iceOf(V,k).length, name=E.srvName(V,k);
@@ -582,12 +583,8 @@ function why(V,seat,a){
       return {bond:'It costs 2 to activate and pays back 9 over three turns.',recruit:'It pays 1 credit every turn once active.',tower:'It draws you an extra card every turn once active.',honey:'It looks like a project, and hurts the Ghost if they fall for it after you advance it.'}[c.id]; }
   }
   return c&&c.d||'It is the most useful thing you can do now.'; }
-function advise(S,seat,rand){
-  if(E.actor(S)!==seat) return [];
-  const legal=E.legal(S); if(!legal.length) return [];
-  const find=a=>legal.find(x=>x.t===a.t&&x.u===a.u&&x.to===a.to&&x.k===a.k&&x.s===a.s&&x.p===a.p&&x.m===a.m);
-  const V=view(S,seat,rand); let R; try { R=think(S,seat,rand,PRM); } catch(e){ R=[{a:best(scored(V)),q:null}]; }
-  const out=[]; for(const x of R){ const a=find(x.a); if(!a) continue; if(out.length && (x.q==null || x.q<R[0].q-.08)) break; const l=label(V,a); if(out.some(o=>o.label===l)) continue; out.push({a,label:l,why:why(V,seat,a)}); if(out.length===2) break; }
-  return out; }
-return {LEVELS, choose, advise};
+// what the coach (coach.js) needs to think with this game's rules of thumb
+const kit={PRM, sure:250, begin:(S,seat)=>{ WB=WB1; const lg=readLog(S); return r=>view(S,seat,r,lg); }, deal:(i,seat)=>{ WB=seat==='A'&&PRM.mix&&i%PRM.mix===0?WB2:WB1; }, end:()=>{ WB=WB1; },
+  scored, same, skip:pointless, play:(V,a)=>sim(copy(V),a), on:(T,H)=>{ const n=rollout.n; rollout.n=0; const w=rollout(T,H), d=rollout.n+1.5; rollout.n=n; return [w,d]; }, label, why, first:0};
+return {LEVELS, choose, kit};
 })();
